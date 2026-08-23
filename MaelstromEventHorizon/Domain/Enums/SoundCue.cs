@@ -55,6 +55,7 @@ internal enum SoundCue
     PlayerShipDestruction,
     ShipCrash,
     ShipBlast,
+    SupernovaDetonation,
     BonusFailed,
     GiantGrow,
     GiantShrink,

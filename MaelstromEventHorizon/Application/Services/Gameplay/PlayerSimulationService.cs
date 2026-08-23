@@ -234,7 +234,7 @@ internal sealed class PlayerSimulationService
 
         if (game.Player.Shielding)
         {
-            game.Player.Shield = Math.Max(0, game.Player.Shield - 22 * dt);
+            game.Player.Shield = Math.Max(0, game.Player.Shield - 11 * dt);
         }
 
         UpdateShieldHum(game, wasShielding, dt);
@@ -315,7 +315,7 @@ internal sealed class PlayerSimulationService
 
         if (game.Player.Shielding)
         {
-            game.Player.Shield = Math.Max(0, game.Player.Shield - 22 * dt);
+            game.Player.Shield = Math.Max(0, game.Player.Shield - 11 * dt);
         }
 
         UpdateShieldHum(game, wasShielding, dt);

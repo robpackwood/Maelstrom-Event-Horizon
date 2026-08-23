@@ -403,6 +403,7 @@ internal sealed class PowerupService
         game.TriggerScreenShake(1, 16);
         game.Audio.Play(SoundCue.ShipBlast);
         game.Audio.Play(SoundCue.Nova);
+        game.Audio.Play(SoundCue.SupernovaDetonation);
     }
 
     internal void DetonateNova(GameEngine game, Nova nova)
@@ -471,6 +472,7 @@ internal sealed class PowerupService
         game.TriggerScreenShake(1, 16);
         game.Audio.Play(SoundCue.ShipBlast);
         game.Audio.Play(SoundCue.Nova);
+        game.Audio.Play(SoundCue.SupernovaDetonation);
         game.ShowBanner("SUPERNOVA", 2.2);
     }
 

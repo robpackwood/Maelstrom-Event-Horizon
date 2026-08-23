@@ -648,6 +648,7 @@ internal sealed class SynthAudio : IAudioService
                 [SoundCue.CometCelebration] = "sfx_05c.wav",
                 [SoundCue.ShipCrash] = "ship-explosion-retro.wav",
                 [SoundCue.ShipBlast] = "sfx_17a.wav",
+                [SoundCue.SupernovaDetonation] = "supernova-detonation.mp3",
                 [SoundCue.BonusFailed] = "sfx_18a.wav",
                 [SoundCue.VortexHit] = "sfx_13b.wav",
                 [SoundCue.NovaHit] = "sfx_09b.wav",
@@ -689,7 +690,7 @@ internal sealed class SynthAudio : IAudioService
                         SoundCue.BonusFailed or SoundCue.GiantGrow or SoundCue.GiantShrink or
                         SoundCue.ShieldImpact or SoundCue.ShieldSave or SoundCue.ReflectionBreak or SoundCue.VortexHit or
                         SoundCue.NovaHit or SoundCue.RicochetBounce or SoundCue.EnemyHit or SoundCue.EnemyDestroyed or
-                        SoundCue.MineHit or SoundCue.ShipCrash or SoundCue.ShipBlast or SoundCue.Coin or
+                        SoundCue.MineHit or SoundCue.ShipCrash or SoundCue.ShipBlast or SoundCue.SupernovaDetonation or SoundCue.Coin or
                         SoundCue.SludgeMawHit or SoundCue.EyeTyrantHit or SoundCue.BoneBroodmotherHit or
                         SoundCue.VoidLeechHit or SoundCue.DreadHarvesterHit or SoundCue.SolarWardenHit or
                         SoundCue.SludgeMawFire or SoundCue.EyeTyrantFire or SoundCue.BoneBroodmotherFire or

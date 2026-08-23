@@ -17,6 +17,7 @@ All newly added or enabled audio is commercially usable CC0/public-domain materi
 - **English “thank you” pronunciation** from Wikimedia Commons, CC0 — rescue-ship voice: https://commons.wikimedia.org/wiki/File:En-us-thank_you_1.ogg
 - **8bit fanfare jingle “The Lick”** by Haley Halcyon, CC0 — 50K extra-ship award: https://opengameart.org/content/8bit-fanfare-jingle-the-lick
 - **Dynamite sound effect** by Listener, CC0 — player-ship destruction blast: https://opengameart.org/content/dynamite-sound-effect
+- **Basic Sound Effects** by n4, CC0 — Supernova and Smart Bomb detonation blast: https://opengameart.org/content/basic-sound-effects
 - **Mechanical Explosion** by Spring Spring, CC0 — enemy-ship destruction blast: https://opengameart.org/content/mechanical-explosion
 - **Boings** by EZduzziteh, CC0 — Ricochet Arena ship wall impacts: https://opengameart.org/content/boings
 

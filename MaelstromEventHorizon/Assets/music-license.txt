@@ -26,6 +26,13 @@ Source: https://opengameart.org/content/explosion-0
 Released under CC0 1.0 Universal / Public Domain.
 https://creativecommons.org/publicdomain/zero/1.0/
 
+Basic Sound Effects
+Explosion sound effect by n4
+Source: https://opengameart.org/content/basic-sound-effects
+
+Released under CC0 1.0 Universal / Public Domain.
+https://creativecommons.org/publicdomain/zero/1.0/
+
 Singularity (Action)
 Music by Vitalezzz
 Source: https://opengameart.org/content/singularity-0
