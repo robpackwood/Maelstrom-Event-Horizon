@@ -184,6 +184,17 @@ internal sealed class SceneRenderer
                 x = PositiveModulo(x + view.Game.BonusTravelTime * starDrift.X * depthSpeed, GameEngine.Width);
                 y = PositiveModulo(y + view.Game.BonusTravelTime * starDrift.Y * depthSpeed, GameEngine.Height);
             }
+            else
+            {
+                int waveIndex = Math.Max(0, view.Game.Wave - 1);
+                int backgroundWaveIndex = waveIndex switch { 0 => 1, 1 => 0, _ => waveIndex };
+                V2 panDirection = BackgroundPanDirections[backgroundWaveIndex % BackgroundPanDirections.Length];
+                double travel = (view.Game.TotalTime * .05 + backgroundWaveIndex * .37) % 2;
+                double drift = (1 - Math.Abs(travel - 1) * 2) * (42 + backgroundWaveIndex % 3 * 5);
+                double parallax = .28 + star.Depth * .36;
+                x = PositiveModulo(x + panDirection.X * drift * parallax, GameEngine.Width);
+                y = PositiveModulo(y + panDirection.Y * drift * parallax, GameEngine.Height);
+            }
 
             double twinkle = .48 + .52 * Math.Sin(view.Game.TotalTime * (1.2 + star.Depth * 2.5) + star.Phase);
             double size = .65 + star.Depth * 1.55 + twinkle * .6;

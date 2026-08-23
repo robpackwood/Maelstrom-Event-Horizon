@@ -487,15 +487,20 @@ internal sealed class PlayerSimulationService
 
             V2 toShip = game.ArenaDelta(fighter.Position, game.Player.Position);
             V2 tangent = new(-toShip.Y, toShip.X);
-            double weave = Math.Sin(fighter.Age * (fighter.Kind == FighterKind.Interceptor ? 2.8 : 1.5));
             bool retreating = game.PlayerRespawning || game.ThreatRetreatTime > 0;
             V2 pursuit = retreating ? -toShip.Normalized : toShip.Normalized;
             double eliteScale = fighter.Elite ? 1.18 : 1;
+            (double pursuitSpeed, double tangentSpeed, double weaveFrequency) = fighter.Kind switch
+            {
+                FighterKind.Wisp => (56, 112, 3.8),
+                FighterKind.Bulwark => (42, 24, .9),
+                FighterKind.Lancer => (76 + 64 * Math.Max(0, Math.Sin(fighter.Age * 1.55)), 34, 2.15),
+                FighterKind.Interceptor => (68, 38, 2.8),
+                _ => (72, 68, 1.5)
+            };
+            double weave = Math.Sin(fighter.Age * weaveFrequency);
 
-            V2 desired = pursuit * (fighter.Kind == FighterKind.Interceptor ? 68 : 72) * eliteScale +
-                         tangent.Normalized * weave * (fighter.Kind == FighterKind.Interceptor
-                             ? 38
-                             : 68) * eliteScale;
+            V2 desired = pursuit * pursuitSpeed * eliteScale + tangent.Normalized * weave * tangentSpeed * eliteScale;
 
             desired += AsteroidAvoidance(game, fighter, desired);
             fighter.Velocity += (desired - fighter.Velocity) * Math.Min(1, dt * 1.15);
@@ -516,13 +521,8 @@ internal sealed class PlayerSimulationService
             if (!retreating && fighter.FireDelay <= 0 && toShip.Length < 720 && Math.Abs(angleError) < .1)
             {
                 V2 direction = V2.FromAngle(fighter.Angle);
-                double spread = fighter.Kind == FighterKind.Interceptor ? .23 : .32;
-                direction = game.Rotate(direction, (game.Random.NextDouble() * 2 - 1) * spread);
-                game.SpawnShot(fighter.Position + direction * 22, direction * enemyShotSpeed, true, 2.35);
-
-                fighter.FireDelay = (fighter.Kind == FighterKind.Interceptor
-                    ? 1.2 + game.Random.NextDouble() * .65
-                    : 1.85 + game.Random.NextDouble() * .9) * (fighter.Elite ? .78 : 1);
+                FireFighterPattern(game, fighter, direction, enemyShotSpeed);
+                fighter.FireDelay = FighterFireInterval(game, fighter);
 
                 game.Audio.Play(SoundCue.EnemyFire, .55);
             }
@@ -648,7 +648,14 @@ internal sealed class PlayerSimulationService
                 ? new V2(asteroidDirection.Y, -asteroidDirection.X)
                 : new V2(-asteroidDirection.Y, asteroidDirection.X);
 
-            double force = (fighter.Kind == FighterKind.Interceptor ? 62 : 82) * (fighter.Elite
+            double force = (fighter.Kind switch
+            {
+                FighterKind.Wisp => 76,
+                FighterKind.Bulwark => 115,
+                FighterKind.Lancer => 92,
+                FighterKind.Interceptor => 62,
+                _ => 82
+            }) * (fighter.Elite
                 ? 1.16
                 : 1) * proximity;
 
@@ -656,6 +663,58 @@ internal sealed class PlayerSimulationService
         }
 
         return avoidance;
+    }
+
+    private static void FireFighterPattern(GameEngine game, Fighter fighter, V2 direction, double baseSpeed)
+    {
+        switch (fighter.Kind)
+        {
+            case FighterKind.Wisp:
+                SpawnEnemyShot(game, fighter, direction, baseSpeed * .93, -.20, 1);
+                SpawnEnemyShot(game, fighter, direction, baseSpeed, 0, 1);
+                SpawnEnemyShot(game, fighter, direction, baseSpeed * .93, .20, 1);
+                break;
+
+            case FighterKind.Bulwark:
+                SpawnEnemyShot(game, fighter, direction, baseSpeed * .79, -.27, 2);
+                SpawnEnemyShot(game, fighter, direction, baseSpeed * .82, 0, 2);
+                SpawnEnemyShot(game, fighter, direction, baseSpeed * .79, .27, 2);
+                break;
+
+            case FighterKind.Lancer:
+                SpawnEnemyShot(game, fighter, direction, baseSpeed * 1.28, -.075, 1);
+                SpawnEnemyShot(game, fighter, direction, baseSpeed * 1.28, .075, 1);
+                break;
+
+            case FighterKind.Interceptor:
+                SpawnEnemyShot(game, fighter, direction, baseSpeed, (game.Random.NextDouble() * 2 - 1) * .23, 1);
+                break;
+
+            default:
+                SpawnEnemyShot(game, fighter, direction, baseSpeed, (game.Random.NextDouble() * 2 - 1) * .32, 1);
+                break;
+        }
+    }
+
+    private static void SpawnEnemyShot(GameEngine game, Fighter fighter, V2 direction, double speed, double spread, int damage)
+    {
+        V2 shotDirection = game.Rotate(direction, spread);
+        Shot shot = game.SpawnShot(fighter.Position + shotDirection * (fighter.Radius + 5), shotDirection * speed, true, 2.35);
+        shot.Damage = damage;
+    }
+
+    private static double FighterFireInterval(GameEngine game, Fighter fighter)
+    {
+        double interval = fighter.Kind switch
+        {
+            FighterKind.Wisp => 1.95 + game.Random.NextDouble() * .65,
+            FighterKind.Bulwark => 3.05 + game.Random.NextDouble() * .9,
+            FighterKind.Lancer => 1.55 + game.Random.NextDouble() * .55,
+            FighterKind.Interceptor => 1.2 + game.Random.NextDouble() * .65,
+            _ => 1.85 + game.Random.NextDouble() * .9
+        };
+
+        return interval * (fighter.Elite ? .78 : 1);
     }
 
     private static void UpdateShots(GameEngine game, double dt, bool playerShotsOnly)

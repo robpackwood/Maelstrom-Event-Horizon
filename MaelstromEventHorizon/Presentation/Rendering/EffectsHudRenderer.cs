@@ -112,8 +112,8 @@ internal sealed class EffectsHudRenderer
 
             if (!shot.Enemy && playerProjectileSprite is not null)
             {
-                double width = shot.Laser ? radius * 8.5 : radius * 3.8;
-                double height = shot.Laser ? radius * 6.4 : radius * 3.8;
+                double width = shot.Laser ? radius * 9.4 : radius * 3.8;
+                double height = shot.Laser ? radius * 16.2 : radius * 3.8;
 
                 if (!shot.Laser)
                 {
@@ -121,7 +121,21 @@ internal sealed class EffectsHudRenderer
                     dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius * 1.25, radius * 1.25);
                 }
 
+                if (shot.Laser)
+                {
+                    double strobe = .78 + .22 * Math.Sin(view.Game.TotalTime * 30 + shot.Age * 17);
+                    dc.PushOpacity(.42 + strobe * .28);
+                    DrawProjectileSprite(dc, playerProjectileSprite, shot, width * 1.14, height * 1.14);
+                    dc.Pop();
+                    dc.PushOpacity(strobe);
+                }
+
                 DrawProjectileSprite(dc, playerProjectileSprite, shot, width, height);
+
+                if (shot.Laser)
+                {
+                    dc.Pop();
+                }
 
                 if (shot.PowerLevel > 0)
                 {

@@ -472,8 +472,24 @@ internal sealed partial class CollisionService
             game.DemoEnemyDestroyed = true;
         }
 
-        game.AwardImmediateScore(fighter.Kind == FighterKind.Interceptor ? 1000 : 500, fighter.Position);
-        game.Explosion(fighter.Position, 24, fighter.Kind == FighterKind.Interceptor ? 0xff58e9ff : 0xffff4f83);
+        int score = fighter.Kind switch
+        {
+            FighterKind.Wisp => 1_100,
+            FighterKind.Bulwark => 1_500,
+            FighterKind.Lancer => 1_250,
+            FighterKind.Interceptor => 1_000,
+            _ => 500
+        };
+        uint tint = fighter.Kind switch
+        {
+            FighterKind.Wisp => 0xffa97cff,
+            FighterKind.Bulwark => 0xffffaa4a,
+            FighterKind.Lancer => 0xffff5ab8,
+            FighterKind.Interceptor => 0xff58e9ff,
+            _ => 0xffff4f83
+        };
+        game.AwardImmediateScore(score, fighter.Position);
+        game.Explosion(fighter.Position, 24, tint);
         game.SpawnShipDestructionCloud(fighter.Position, fighter.Velocity, fighter.Elite ? .9 : .72);
         game.RollDrop(fighter.Position, .24);
         game.Audio.Play(SoundCue.ShipCrash, .72);

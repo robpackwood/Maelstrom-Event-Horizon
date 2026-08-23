@@ -3,5 +3,8 @@
 internal enum FighterKind
 {
     Raider,
-    Interceptor
+    Interceptor,
+    Wisp,
+    Bulwark,
+    Lancer
 }

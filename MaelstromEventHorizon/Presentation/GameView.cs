@@ -46,7 +46,7 @@ internal sealed class GameView : FrameworkElement
         (TickerIcon.Shield, "SHIELD ENERGY", "restores shield charge", 0xff64edff),
         (TickerIcon.ReflectionShield, "REFLECTION SHIELD", "bounces one enemy shot back, then breaks", 0xffffc65b),
         (TickerIcon.Freeze, "TIME FREEZE", "stops everything except your ship for eight seconds", 0xffb18cff),
-        (TickerIcon.SmartBomb, "SMART BOMB", "fractures asteroids and clears nearby threats", 0xffff7b68),
+        (TickerIcon.SmartBomb, "SMART BOMB", "supernova blast: fractures every asteroid once and destroys all enemies", 0xffff7b68),
         (TickerIcon.RicochetArena, "RICOCHET ARENA", "seals the screen and makes every moving object bounce for four waves",
             0xff74f3c5),
         (TickerIcon.GiantShip, "GIANT SHIP", "doubles ship size and absorbs one lethal hit", 0xffffd85a),
@@ -62,6 +62,9 @@ internal sealed class GameView : FrameworkElement
         (TickerIcon.SteelAsteroid, "STEEL ASTEROID", "resists gunfire and hits hard", 0xffd4edf5),
         (TickerIcon.Raider, "RAIDER", "pursues the ship and fires scattered shots", 0xffff6984),
         (TickerIcon.Interceptor, "INTERCEPTOR", "moves faster and leads its fire", 0xff69e8ff),
+        (TickerIcon.Wisp, "WISP", "orbits targets and fires three-shot arcs", 0xff9f7bff),
+        (TickerIcon.Bulwark, "BULWARK", "armored and slow; unleashes a heavy spread", 0xffffad54),
+        (TickerIcon.Lancer, "LANCER", "dashes in and fires paired lance bolts", 0xffff63bd),
         (TickerIcon.Mine, "HOMING MINE", "tracks the ship and takes five shots to destroy", 0xffffdf58),
         (TickerIcon.BlackHole, "BLACK HOLE", "pulls the ship inward; contact is fatal", 0xffc187ff),
         (TickerIcon.Supernova, "SUPERNOVA", "shoot it before it detonates", 0xffff8c50),
@@ -83,6 +86,9 @@ internal sealed class GameView : FrameworkElement
     internal readonly GameEngine Game;
     internal readonly BitmapSource GiantPlayerShipSprite;
     internal readonly BitmapImage? InterceptorSprite;
+    internal readonly BitmapImage? WispSprite;
+    internal readonly BitmapImage? BulwarkSprite;
+    internal readonly BitmapImage? LancerSprite;
     internal readonly BitmapImage? LaserShotSprite;
     internal readonly BitmapImage? MetalAsteroidSprite;
     internal readonly BitmapSource MineBodySprite;
@@ -130,6 +136,9 @@ internal sealed class GameView : FrameworkElement
         MetalAsteroidSprite = LoadSprite("asteroid-metal.png");
         RaiderSprite = LoadSprite("enemy-raider.png");
         InterceptorSprite = LoadSprite("enemy-interceptor.png");
+        WispSprite = LoadSprite("enemy-wisp.png");
+        BulwarkSprite = LoadSprite("enemy-bulwark.png");
+        LancerSprite = LoadSprite("enemy-lancer.png");
         CanisterSprite = LoadSprite("item-canister.png");
         DollarSprite = LoadSprite("bonus-dollar.png");
         MultiplierSprite = LoadSprite("bonus-multiplier.png");
@@ -818,6 +827,9 @@ internal sealed class GameView : FrameworkElement
         SteelAsteroid,
         Raider,
         Interceptor,
+        Wisp,
+        Bulwark,
+        Lancer,
         Mine,
         BlackHole,
         Supernova,

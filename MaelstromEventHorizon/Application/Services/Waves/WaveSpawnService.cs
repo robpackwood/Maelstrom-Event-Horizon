@@ -417,9 +417,7 @@ internal sealed class WaveSpawnService
 
         game.FighterSpawnedThisWave = true;
 
-        FighterKind kind = game.Wave >= 3 && game.Random.Next(5 + game.Wave) > 6
-            ? FighterKind.Interceptor
-            : FighterKind.Raider;
+        FighterKind kind = SelectFighterKind(game);
 
         V2 pos = game.SafeEdgePosition();
         game.Fighters.Add(CreateFighter(game, pos, game.RandomDirection() * 80, kind));
@@ -438,9 +436,7 @@ internal sealed class WaveSpawnService
 
         for (int i = 0; i < 3; i++)
         {
-            FighterKind kind = game.Wave >= 4 && game.Random.NextDouble() < .45
-                ? FighterKind.Interceptor
-                : FighterKind.Raider;
+            FighterKind kind = SelectFighterKind(game);
 
             game.Fighters.Add(CreateFighter(
                 game, game.SafeEdgePosition(), game.RandomDirection() * game.Random.Next(70, 105), kind));
@@ -456,6 +452,38 @@ internal sealed class WaveSpawnService
         // Elite variants are driven solely by wave number, not player upgrades.
         bool elite = game.Wave >= 7 && game.Random.NextDouble() < Math.Min(.65, .12 + (game.Wave - 7) * .04);
         return new Fighter(position, velocity, kind, elite);
+    }
+
+    private static FighterKind SelectFighterKind(GameEngine game)
+    {
+        if (game.Wave < 3)
+        {
+            return FighterKind.Raider;
+        }
+
+        if (game.Wave < 6)
+        {
+            return game.Random.NextDouble() < .42 ? FighterKind.Interceptor : FighterKind.Raider;
+        }
+
+        if (game.Wave < 9)
+        {
+            return game.Random.Next(4) switch
+            {
+                0 => FighterKind.Wisp,
+                1 => FighterKind.Interceptor,
+                _ => FighterKind.Raider
+            };
+        }
+
+        return game.Random.Next(100) switch
+        {
+            < 18 => FighterKind.Wisp,
+            < 34 => FighterKind.Bulwark,
+            < 52 => FighterKind.Lancer,
+            < 72 => FighterKind.Interceptor,
+            _ => FighterKind.Raider
+        };
     }
 
     internal void SpawnMine(GameEngine game)

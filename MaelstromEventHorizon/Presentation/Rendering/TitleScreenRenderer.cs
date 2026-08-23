@@ -132,13 +132,18 @@ internal sealed class TitleScreenRenderer
             GameView.TickerIcon.SteelAsteroid or GameView.TickerIcon.MetalStorm => view.MetalAsteroidSprite,
             GameView.TickerIcon.Raider => view.RaiderSprite,
             GameView.TickerIcon.Interceptor => view.InterceptorSprite,
+            GameView.TickerIcon.Wisp => view.WispSprite,
+            GameView.TickerIcon.Bulwark => view.BulwarkSprite,
+            GameView.TickerIcon.Lancer => view.LancerSprite,
             _ => null
         };
 
         if (sprite is not null)
         {
-            double width = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor ? 30 : 27;
-            double height = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor ? 24 : 27;
+            double width = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor or GameView.TickerIcon.Wisp or
+                GameView.TickerIcon.Bulwark or GameView.TickerIcon.Lancer ? 30 : 27;
+            double height = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor or GameView.TickerIcon.Wisp or
+                GameView.TickerIcon.Bulwark or GameView.TickerIcon.Lancer ? 24 : 27;
             dc.DrawImage(sprite, new Rect(center.X - width / 2, center.Y - height / 2, width, height));
             return;
         }

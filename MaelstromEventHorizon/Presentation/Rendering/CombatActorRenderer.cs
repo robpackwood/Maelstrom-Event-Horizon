@@ -14,8 +14,15 @@ internal sealed class CombatActorRenderer
     {
         foreach (Fighter fighter in view.Game.Fighters)
         {
-            bool little = fighter.Kind == FighterKind.Interceptor;
-            Color glow = little ? Color.FromRgb(63, 228, 255) : Color.FromRgb(255, 57, 112);
+            bool little = fighter.Kind is FighterKind.Interceptor or FighterKind.Wisp;
+            Color glow = fighter.Kind switch
+            {
+                FighterKind.Interceptor => Color.FromRgb(63, 228, 255),
+                FighterKind.Wisp => Color.FromRgb(157, 112, 255),
+                FighterKind.Bulwark => Color.FromRgb(255, 165, 64),
+                FighterKind.Lancer => Color.FromRgb(255, 63, 175),
+                _ => Color.FromRgb(255, 57, 112)
+            };
             view.DrawGlowEllipse(dc, fighter.Position, fighter.Radius * .78, glow, 3, .2);
 
             if (fighter.Elite)
@@ -25,11 +32,25 @@ internal sealed class CombatActorRenderer
 
             dc.PushTransform(new TranslateTransform(fighter.Position.X, fighter.Position.Y));
             dc.PushTransform(new RotateTransform(fighter.Angle * 180 / Math.PI));
-            BitmapImage? sprite = little ? view.InterceptorSprite : view.RaiderSprite;
+            BitmapImage? sprite = fighter.Kind switch
+            {
+                FighterKind.Interceptor => view.InterceptorSprite,
+                FighterKind.Wisp => view.WispSprite,
+                FighterKind.Bulwark => view.BulwarkSprite,
+                FighterKind.Lancer => view.LancerSprite,
+                _ => view.RaiderSprite
+            };
 
             if (sprite is not null)
             {
-                double span = little ? 52 : 72;
+                double span = fighter.Kind switch
+                {
+                    FighterKind.Interceptor => 52,
+                    FighterKind.Wisp => 50,
+                    FighterKind.Bulwark => 86,
+                    FighterKind.Lancer => 62,
+                    _ => 72
+                };
                 dc.DrawImage(sprite, new Rect(-span / 2, -span / 2, span, span));
             }
             else

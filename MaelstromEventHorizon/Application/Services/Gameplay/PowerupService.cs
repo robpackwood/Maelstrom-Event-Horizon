@@ -348,46 +348,30 @@ internal sealed class PowerupService
 
     private void SmartBomb(GameEngine game)
     {
-        List<Asteroid> fragments = [];
+        // Match a supernova: process only the original asteroids, so every
+        // surviving rock fractures once and newly created fragments remain.
+        int asteroidCount = game.Asteroids.Count;
 
-        foreach (Asteroid asteroid in game.Asteroids.Where(a => a.Alive).ToArray())
+        for (int i = 0; i < asteroidCount; i++)
         {
-            if (asteroid.Steel)
+            Asteroid asteroid = game.Asteroids[i];
+
+            if (!asteroid.Alive)
             {
-                asteroid.HitPoints = Math.Max(1, asteroid.HitPoints - 3);
-                game.Spark(asteroid.Position, 0xffd9f7ff, 12);
                 continue;
             }
 
-            if (asteroid.Mega)
+            if (asteroid.ExitsArena)
             {
-                game.HitAsteroid(asteroid, 3);
+                asteroid.Alive = false;
+                game.AsteroidBreakup(asteroid.Position, 16, 0xffe8c17a);
                 continue;
             }
 
-            if (asteroid.Size <= 1)
-            {
-                asteroid.Velocity += game.RandomDirection() * 85;
-                continue;
-            }
-
-            asteroid.Alive = false;
-            game.AddScore(asteroid.Size switch { 3 => 20, 2 => 50, _ => 100 });
-            game.Explosion(asteroid.Position, 12, 0xffffbd5a);
-            int fragmentCount = game.RollAsteroidFragmentCount();
-
-            for (int i = 0; i < fragmentCount; i++)
-            {
-                V2 direction = game.RandomDirection();
-
-                fragments.Add(new Asteroid(
-                    asteroid.Position + direction * 8,
-                    asteroid.Velocity * .45 + direction * game.Random.Next(105, 190), asteroid.Size - 1, false,
-                    game.Random.Next()));
-            }
+            asteroid.Steel = false;
+            asteroid.HitPoints = 1;
+            game.HitAsteroid(asteroid);
         }
-
-        game.Asteroids.AddRange(fragments);
 
         foreach (Fighter fighter in game.Fighters.Where(f => f.Alive).ToArray())
         {
@@ -399,12 +383,25 @@ internal sealed class PowerupService
             game.DestroyMine(mine);
         }
 
+        game.BossInvulnerability = 0;
+
         foreach (AlienBoss boss in game.Bosses.Where(b => b.Alive).ToArray())
         {
-            game.DamageBoss(boss, 4, boss.Position);
+            game.DamageBoss(boss, boss.HitPoints, boss.Position);
         }
 
-        game.SpawnShockwave(game.Player.Position, 1.1, 0xffffffff, 900);
+        foreach (Shot shot in game.Shots)
+        {
+            if (shot.Enemy)
+            {
+                shot.Alive = false;
+            }
+        }
+
+        game.SpawnShockwave(game.Player.Position, 1.45, 0xffffe8a0, 1250);
+        game.Explosion(game.Player.Position, 80, 0xffffffff);
+        game.TriggerScreenShake(1, 16);
+        game.Audio.Play(SoundCue.ShipBlast);
         game.Audio.Play(SoundCue.Nova);
     }
 
