@@ -12,7 +12,6 @@ internal sealed class Fighter(V2 position, V2 velocity, FighterKind kind, bool e
         FighterKind.Interceptor => 18,
         FighterKind.Wisp => 16,
         FighterKind.Bulwark => 31,
-        FighterKind.Lancer => 20,
         _ => 20
     };
 

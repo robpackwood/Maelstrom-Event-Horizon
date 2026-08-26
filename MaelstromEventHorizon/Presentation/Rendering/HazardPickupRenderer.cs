@@ -338,8 +338,7 @@ internal sealed class HazardPickupRenderer
                 view.DrawCenteredText(dc, value, 0, 6.5, 11, Brushes.White, FontWeights.Black);
             }
 
-        PickupComplete:
-
+            PickupComplete:
             if (urgentPickup)
             {
                 dc.Pop();

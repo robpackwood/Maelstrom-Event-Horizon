@@ -256,7 +256,6 @@ internal sealed class TitleScreenRenderer
                 dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(255, 220, 71)), 2), new Point(8, -6), 4, 85, 75);
 
                 dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(70, 183, 255)), 2), new Point(8, -6), 4, 205, 75);
-
                 break;
 
             case GameView.TickerIcon.GiantShip:
