@@ -397,7 +397,8 @@ internal sealed class GameEngine
         return shot;
     }
 
-    internal Particle SpawnParticle(V2 position, V2 velocity, double lifetime, uint color, double size, bool shipExplosion = false)
+    internal Particle SpawnParticle(
+        V2 position, V2 velocity, double lifetime, uint color, double size, bool shipExplosion = false)
     {
         TrimPool(Particles, particlePool, MaxPooledParticles);
 
@@ -931,7 +932,8 @@ internal sealed class GameEngine
 
     internal void SpawnShipDestructionCloud()
     {
-        services.EffectsPhysicsService.SpawnShipDestructionCloud(this, Player.Position, Player.Velocity, Player.VisualScale);
+        services.EffectsPhysicsService.SpawnShipDestructionCloud(
+            this, Player.Position, Player.Velocity, Player.VisualScale);
     }
 
     internal void SpawnShipDestructionCloud(V2 position, V2 velocity, double scale)

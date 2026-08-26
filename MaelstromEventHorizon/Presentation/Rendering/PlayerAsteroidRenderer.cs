@@ -287,9 +287,7 @@ internal sealed class PlayerAsteroidRenderer
         if (rock.Mega)
         {
             view.DrawGlowEllipse(dc, new V2(0, 0), rock.Radius * 1.08,
-                rock.Colossal
-                    ? Color.FromRgb(255, 62, 133)
-                    : Color.FromRgb(255, 124, 68), rock.Colossal ? 10 : 8, .48);
+                rock.Colossal ? Color.FromRgb(255, 62, 133) : Color.FromRgb(255, 124, 68), rock.Colossal ? 10 : 8, .48);
         }
 
         if (rock.Steel)

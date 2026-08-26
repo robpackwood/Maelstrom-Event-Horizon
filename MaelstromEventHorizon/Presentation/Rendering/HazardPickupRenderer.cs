@@ -222,7 +222,7 @@ internal sealed class HazardPickupRenderer
                     Colors.White, view.Darken(color, .72)), rim, new Point(), 17, 17);
 
                 dc.DrawEllipse(new SolidColorBrush(
-                        Color.FromArgb(150, 6, 30, 58)), new Pen(Brushes.White, 1), new Point(), 12, 12);
+                    Color.FromArgb(150, 6, 30, 58)), new Pen(Brushes.White, 1), new Point(), 12, 12);
 
                 for (int i = 0; i < 8; i++)
                 {
@@ -300,24 +300,22 @@ internal sealed class HazardPickupRenderer
                     new Pen(new SolidColorBrush(view.Lighten(color, .42)), 2.5), new Point(), 16, 16);
 
                 dc.DrawEllipse(
-                    new SolidColorBrush(Color.FromArgb(170, 35, 0, 10)), new Pen(Brushes.White, 1), new Point(), 8,
-                    8);
+                    new SolidColorBrush(Color.FromArgb(170, 35, 0, 10)), new Pen(Brushes.White, 1),
+                    new Point(), 8, 8);
 
                 dc.DrawLine(
                     new Pen(new SolidColorBrush(Color.FromRgb(255, 239, 140)), 2.5), new Point(5, -13),
                     new Point(12, -21));
 
                 dc.DrawEllipse(
-                    new SolidColorBrush(Color.FromRgb(255, 247, 112)), new Pen(Brushes.White, 1), new Point(13, -22),
-                    4, 4);
+                    new SolidColorBrush(Color.FromRgb(255, 247, 112)), new Pen(Brushes.White, 1),
+                    new Point(13, -22), 4, 4);
 
                 view.DrawCenteredText(dc, "!", 0, 5.5, 14, Brushes.White, FontWeights.Black);
             }
             else
             {
-                BitmapImage? sprite = pickup.Kind == PickupKind.Multiplier
-                    ? view.MultiplierSprite
-                    : view.DollarSprite;
+                BitmapImage? sprite = pickup.Kind == PickupKind.Multiplier ? view.MultiplierSprite : view.DollarSprite;
 
                 if (sprite is not null)
                 {
@@ -350,6 +348,7 @@ internal sealed class HazardPickupRenderer
             dc.Pop();
             dc.Pop();
         }
+
     }
 
     internal void DrawComets(GameView view, DrawingContext dc)
@@ -366,9 +365,8 @@ internal sealed class HazardPickupRenderer
 
                     if (position.X < -Comet.TrailLength - 30 ||
                         position.X > GameEngine.Width + Comet.TrailLength + 30 ||
-                        position.Y < -Comet.TrailLength - 30 || position.Y > GameEngine.Height +
-                                                                             Comet.TrailLength +
-                                                                             30)
+                        position.Y < -Comet.TrailLength - 30 ||
+                        position.Y > GameEngine.Height + Comet.TrailLength + 30)
                     {
                         continue;
                     }
@@ -410,9 +408,7 @@ internal sealed class HazardPickupRenderer
         core.GradientStops.Add(new GradientStop(Colors.White, 0));
         core.GradientStops.Add(new GradientStop(view.Lighten(color, .42), .32));
         core.GradientStops.Add(new GradientStop(view.Darken(color, .48), 1));
-
         dc.DrawEllipse(core, new Pen(new SolidColorBrush(Color.FromArgb(210, 255, 255, 255)), 1), new Point(), 16, 16);
-
         dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(145, 255, 255, 255)), null, new Point(-5, -6), 4.2, 2.8);
     }
 }

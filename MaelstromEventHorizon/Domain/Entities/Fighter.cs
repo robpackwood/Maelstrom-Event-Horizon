@@ -18,6 +18,7 @@ internal sealed class Fighter(V2 position, V2 velocity, FighterKind kind, bool e
 
     public readonly FighterKind Kind = kind;
     public readonly bool Elite = elite;
+
     public double FireDelay = kind switch
     {
         FighterKind.Wisp => 1.25,
@@ -26,6 +27,7 @@ internal sealed class Fighter(V2 position, V2 velocity, FighterKind kind, bool e
         FighterKind.Interceptor => 1.45,
         _ => 2.1
     };
+
     public int HitPoints = (kind switch
     {
         FighterKind.Bulwark => 7,

@@ -480,6 +480,7 @@ internal sealed partial class CollisionService
             FighterKind.Interceptor => 1_000,
             _ => 500
         };
+
         uint tint = fighter.Kind switch
         {
             FighterKind.Wisp => 0xffa97cff,
@@ -488,6 +489,7 @@ internal sealed partial class CollisionService
             FighterKind.Interceptor => 0xff58e9ff,
             _ => 0xffff4f83
         };
+
         game.AwardImmediateScore(score, fighter.Position);
         game.Explosion(fighter.Position, 24, tint);
         game.SpawnShipDestructionCloud(fighter.Position, fighter.Velocity, fighter.Elite ? .9 : .72);

@@ -36,10 +36,12 @@ internal sealed class JsonHighScoreRepository(IAppDataPathProvider paths) : IHig
         {
             Directory.CreateDirectory(paths.DirectoryPath);
 
-            List<HighScoreEntry> topTen = [.. entries.OrderByDescending(entry => entry.Score)
+            List<HighScoreEntry> topTen =
+            [
+                .. entries.OrderByDescending(entry => entry.Score)
                 .ThenBy(entry => entry.AchievedAt)
                 .Take(10)
-                ];
+            ];
 
             File.WriteAllText(
                 paths.WritePath("highscores.json"),

@@ -17,8 +17,7 @@ internal sealed class EffectsPhysicsService
         {
             V2 outward = Rotate(offsets[i], game.Player.Angle);
 
-            V2 velocity = game.Player.Velocity * .32 +
-                          outward.Normalized * game.Random.Next(70, 165) +
+            V2 velocity = game.Player.Velocity * .32 + outward.Normalized * game.Random.Next(70, 165) +
                           RandomDirection(game) * game.Random.Next(15, 65);
 
             double spin = (game.Random.NextDouble() * 2 - 1) * (2.8 + game.Random.NextDouble() * 5.2);
@@ -124,7 +123,8 @@ internal sealed class EffectsPhysicsService
     }
 
     private static void AddParticle(
-        GameEngine game, V2 position, V2 velocity, double lifetime, uint color, double size, bool shipExplosion = false)
+        GameEngine game, V2 position, V2 velocity, double lifetime, uint color, double size,
+        bool shipExplosion = false)
     {
         int maximum = game.VisualQuality switch { 0 => 160, 1 => 400, _ => MaxParticles };
 

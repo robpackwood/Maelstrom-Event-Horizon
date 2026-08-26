@@ -14,353 +14,361 @@ internal sealed class SynthSoundEffectLibrary : ISoundEffectLibrary
     {
         Dictionary<SoundCue, byte[]> clips = new()
         {
-            [SoundCue.Fire] = Build(.13, t =>
-            {
-                double envelope = Envelope(t, .13, .009, 2.05);
-                double frequency = 1650 - 600 * Ease(t / .13);
+            [SoundCue.Fire] =
+                Build(.13, t =>
+                {
+                    double envelope = Envelope(t, .13, .009, 2.05);
+                    double frequency = 1650 - 600 * Ease(t / .13);
 
-                return envelope * (.26 * Osc(frequency, t) +
-                                   .08 * Osc(frequency * 1.5, t) +
-                                   .025 * Noise(t, 7200, 71));
-            }, .06, .2),
+                    return envelope *
+                        (.26 * Osc(frequency, t) + .08 * Osc(frequency * 1.5, t) + .025 * Noise(t, 7200, 71));
 
-            [SoundCue.EnemyFire] = Build(.24, t =>
-            {
-                double e = Envelope(t, .24, .008, 1.35);
-                double f = 250 + 440 * Ease(t / .24);
-                return e * (.35 * Saw(f, t) + .22 * Osc(f * 1.51, t) + .12 * Noise(t, 2400, 19));
-            }, .16, .44),
+                }, .06, .2),
 
-            [SoundCue.EnemyWarning] = Build(2.1, t =>
-            {
-                double e = Envelope(t, 2.1, .018, .24);
-                double phase = t % .52;
-                double hit = phase < .18 ? Envelope(phase, .18, .004, 1.45) : 0;
-                double drone = .12 * Osc(74, t) + .09 * Saw(111, t);
-                return e * (drone + hit * (.31 * Saw(310, t) + .19 * Osc(465, t) + .08 * Noise(t, 2600, 715)));
-            }, .3, .9),
+            [SoundCue.EnemyFire] =
+                Build(.24, t =>
+                {
+                    double e = Envelope(t, .24, .008, 1.35);
+                    double f = 250 + 440 * Ease(t / .24);
+                    return e * (.35 * Saw(f, t) + .22 * Osc(f * 1.51, t) + .12 * Noise(t, 2400, 19));
+                }, .16, .44),
 
-            [SoundCue.BossAlarm] = Build(3.15, t =>
-            {
-                double envelope = Envelope(t, 3.15, .008, .16);
-                double cycle = t % .78;
-                double hornEnvelope = cycle < .58 ? Envelope(cycle, .58, .008, .72) : 0;
-                double pitch = cycle < .29 ? 82 : 62;
-                double horn = .48 * Saw(pitch, t) + .31 * Osc(pitch, t) + .19 * Osc(pitch * 2, t);
-                double dread = .17 * Osc(31, t) + .09 * Noise(t, 210, 877);
-                double alarm = .09 * Osc(520 + 95 * Math.Sin(t * Math.PI * 2 / .78), t);
+            [SoundCue.EnemyWarning] =
+                Build(2.1, t =>
+                {
+                    double e = Envelope(t, 2.1, .018, .24);
+                    double phase = t % .52;
+                    double hit = phase < .18 ? Envelope(phase, .18, .004, 1.45) : 0;
+                    double drone = .12 * Osc(74, t) + .09 * Saw(111, t);
+                    return e * (drone + hit * (.31 * Saw(310, t) + .19 * Osc(465, t) + .08 * Noise(t, 2600, 715)));
+                }, .3, .9),
 
-                double strike = cycle < .07
-                    ? Envelope(cycle, .07, .002, 2.6) * (.22 * Noise(t, 3600, 881) + .17 * Osc(48, t))
-                    : 0;
+            [SoundCue.BossAlarm] =
+                Build(3.15, t =>
+                {
+                    double envelope = Envelope(t, 3.15, .008, .16);
+                    double cycle = t % .78;
+                    double hornEnvelope = cycle < .58 ? Envelope(cycle, .58, .008, .72) : 0;
+                    double pitch = cycle < .29 ? 82 : 62;
+                    double horn = .48 * Saw(pitch, t) + .31 * Osc(pitch, t) + .19 * Osc(pitch * 2, t);
+                    double dread = .17 * Osc(31, t) + .09 * Noise(t, 210, 877);
+                    double alarm = .09 * Osc(520 + 95 * Math.Sin(t * Math.PI * 2 / .78), t);
+                    double strike = cycle < .07 ? Envelope(cycle, .07, .002, 2.6) * (.22 * Noise(t, 3600, 881) + .17 * Osc(48, t)) : 0;
+                    return envelope * (hornEnvelope * (horn + alarm) + dread + strike);
+                }, .55, .97),
 
-                return envelope * (hornEnvelope * (horn + alarm) + dread + strike);
-            }, .55, .97),
+            [SoundCue.MenuMove] =
+                Build(.13, t =>
+                {
+                    double envelope = Envelope(t, .13, .002, 1.9);
+                    double frequency = 540 + 310 * Smooth(t / .13);
 
-            [SoundCue.MenuMove] = Build(.13, t =>
-            {
-                double envelope = Envelope(t, .13, .002, 1.9);
-                double frequency = 540 + 310 * Smooth(t / .13);
+                    return envelope *
+                        (.29 * Osc(frequency, t) + .14 * Osc(frequency * 1.5, t) + .055 * Noise(t, 4600, 883));
 
-                return envelope * (.29 * Osc(frequency, t) +
-                                   .14 * Osc(frequency * 1.5, t) +
-                                   .055 * Noise(t, 4600, 883));
-            }, .08, .3),
+                }, .08, .3),
 
-            [SoundCue.Thrust] = Build(.72, t =>
-            {
-                double attack = Smooth(Math.Clamp(t / .035, 0, 1));
-                double release = Smooth(Math.Clamp((.72 - t) / .055, 0, 1));
-                double blow = .23 * Noise(t, 1450, 311) + .11 * Noise(t, 2800, 317);
-                return attack * release * blow;
-            }, .03, .22),
+            [SoundCue.Thrust] =
+                Build(.72, t =>
+                {
+                    double attack = Smooth(Math.Clamp(t / .035, 0, 1));
+                    double release = Smooth(Math.Clamp((.72 - t) / .055, 0, 1));
+                    double blow = .23 * Noise(t, 1450, 311) + .11 * Noise(t, 2800, 317);
+                    return attack * release * blow;
+                }, .03, .22),
 
-            [SoundCue.CanisterPulse] = Build(.42, t =>
-            {
-                double envelope = Envelope(t, .42, .012, 1.65);
-                double wobble = Math.Sin(t * Math.PI * 2 * 4.2) * 8;
-                double tone = .26 * Osc(118 + wobble, t) + .12 * Osc(236 + wobble * 2, t);
-                double shimmer = .045 * Osc(710 + wobble * 4, t);
-                return envelope * (tone + shimmer);
-            }, .16, .55),
+            [SoundCue.CanisterPulse] =
+                Build(.42, t =>
+                {
+                    double envelope = Envelope(t, .42, .012, 1.65);
+                    double wobble = Math.Sin(t * Math.PI * 2 * 4.2) * 8;
+                    double tone = .26 * Osc(118 + wobble, t) + .12 * Osc(236 + wobble * 2, t);
+                    double shimmer = .045 * Osc(710 + wobble * 4, t);
+                    return envelope * (tone + shimmer);
+                }, .16, .55),
 
-            [SoundCue.Explosion] = Build(.92, t =>
-            {
-                double body = Math.Exp(-3.6 * t);
-                double crack = Envelope(t, .12, .001, 2.7);
+            [SoundCue.Explosion] =
+                Build(.92, t =>
+                {
+                    double body = Math.Exp(-3.6 * t);
+                    double crack = Envelope(t, .12, .001, 2.7);
+                    return body * (.42 * Noise(t, 1450 - 900 * Math.Min(t, .8), 47) + .25 * Osc(82 - 31 * t, t)) + crack * (.30 * Noise(t, 7200, 91) + .11 * Osc(190, t));
+                }, .28, .65),
 
-                return body * (.42 * Noise(t, 1450 - 900 * Math.Min(t, .8), 47) + .25 * Osc(82 - 31 * t, t)) +
-                       crack * (.30 * Noise(t, 7200, 91) + .11 * Osc(190, t));
-            }, .28, .65),
+            [SoundCue.AsteroidExplosion] =
+                Build(.78, t =>
+                {
+                    double crack = Envelope(t, .12, .001, 3.25) *
+                        (.46 * Noise(t, 4700, 733) + .26 * Noise(t, 1250, 737) + .1 * Osc(310 - t * 1150, t));
 
-            [SoundCue.AsteroidExplosion] = Build(.78, t =>
-            {
-                double crack = Envelope(t, .12, .001, 3.25) *
-                               (.46 * Noise(t, 4700, 733) + .26 * Noise(t, 1250, 737) + .1 * Osc(310 - t * 1150, t));
+                    double chunks = RockChip(t, .018, 743) + RockChip(t, .055, 751) + RockChip(t, .108, 757) + RockChip(t, .173, 761) + RockChip(t, .245, 769);
 
-                double chunks = RockChip(t, .018, 743) +
-                                RockChip(t, .055, 751) +
-                                RockChip(t, .108, 757) +
-                                RockChip(t, .173, 761) +
-                                RockChip(t, .245, 769);
+                    double rubble = Envelope(t, .78, .01, 1.65) *
+                        (.18 * Noise(t, Math.Max(280, 1700 - t * 1300), 773) +
+                            .12 * Osc(Math.Max(46, 122 - t * 85), t));
 
-                double rubble = Envelope(t, .78, .01, 1.65) *
-                                (.18 * Noise(t, Math.Max(280, 1700 - t * 1300), 773) +
-                                 .12 * Osc(Math.Max(46, 122 - t * 85), t));
+                    return crack + chunks + rubble;
+                }, .32, .76),
 
-                return crack + chunks + rubble;
-            }, .32, .76),
+            [SoundCue.SteelHit] =
+                Build(.34, t => {
+                    double e = Envelope(t, .34, .002, 2.2);
+                    return e * (.29 * Osc(1120, t) + .22 * Osc(1683, t) + .14 * Osc(2317, t) + .08 * Noise(t, 6800, 7));
+                }, .31, .72),
 
-            [SoundCue.SteelHit] = Build(.34, t =>
-            {
-                double e = Envelope(t, .34, .002, 2.2);
-                return e * (.29 * Osc(1120, t) + .22 * Osc(1683, t) + .14 * Osc(2317, t) + .08 * Noise(t, 6800, 7));
-            }, .31, .72),
+            [SoundCue.Pickup] =
+                Build(.66, t =>
+                {
+                    int step = Math.Min(3, (int)(t / .145));
+                    double local = t - step * .145;
+                    double e = Envelope(local, .16, .006, 1.35);
 
-            [SoundCue.Pickup] = Build(.66, t =>
-            {
-                int step = Math.Min(3, (int)(t / .145));
-                double local = t - step * .145;
-                double e = Envelope(local, .16, .006, 1.35);
-
-                return e * (.31 * Osc(PickupNotes[step], t) +
-                            .14 * Osc(PickupNotes[step] * 2, t) +
+                    return e *
+                        (.31 * Osc(PickupNotes[step], t) + .14 * Osc(PickupNotes[step] * 2, t) +
                             .08 * Osc(PickupNotes[step] * .5, t));
-            }, .35, .78),
 
-            [SoundCue.Shield] = Build(.38, t =>
-            {
-                double e = Envelope(t, .38, .018, 1.05);
-                double sweep = 290 + 1030 * Ease(t / .38);
-                return e * (.25 * Osc(sweep, t) + .17 * Osc(sweep * 1.5, t) + .1 * Noise(t, 3200, 63));
-            }, .30, .82),
+                }, .35, .78),
 
-            [SoundCue.ShieldImpact] = Build(.82, t =>
-            {
-                double crack = Envelope(t, .105, .001, 3.0) *
-                               (.46 * Noise(t, 11800, 67) + .2 * Osc(1460 - t * 2100, t));
+            [SoundCue.Shield] =
+                Build(.38, t =>
+                {
+                    double e = Envelope(t, .38, .018, 1.05);
+                    double sweep = 290 + 1030 * Ease(t / .38);
+                    return e * (.25 * Osc(sweep, t) + .17 * Osc(sweep * 1.5, t) + .1 * Noise(t, 3200, 63));
+                }, .30, .82),
 
-                double field = Envelope(t, .82, .004, 1.35);
-                double frequency = Math.Max(105, 520 - t * 430);
+            [SoundCue.ShieldImpact] =
+                Build(.82, t =>
+                {
+                    double crack = Envelope(t, .105, .001, 3.0) *
+                        (.46 * Noise(t, 11800, 67) + .2 * Osc(1460 - t * 2100, t));
 
-                double resonance = field * (.34 * Osc(frequency, t) +
-                                            .22 * Osc(frequency * 1.51, t) +
-                                            .13 * Saw(frequency * .5, t));
+                    double field = Envelope(t, .82, .004, 1.35);
+                    double frequency = Math.Max(105, 520 - t * 430);
 
-                double pulse = Envelope(t, .52, .002, 1.5) *
-                               (.28 * Osc(Math.Max(42, 112 - t * 105), t) + .12 * Noise(t, 1850, 69));
+                    double resonance = field *
+                        (.34 * Osc(frequency, t) + .22 * Osc(frequency * 1.51, t) + .13 * Saw(frequency * .5, t));
 
-                return crack + resonance + pulse;
-            }, .42, .94),
+                    double pulse = Envelope(t, .52, .002, 1.5) *
+                        (.28 * Osc(Math.Max(42, 112 - t * 105), t) + .12 * Noise(t, 1850, 69));
 
-            [SoundCue.Nova] = Build(2.05, t =>
-            {
-                double e = Envelope(t, 2.05, .025, .7);
-                double collapse = Math.Max(0, 1 - t / 2.05);
+                    return crack + resonance + pulse;
+                }, .42, .94),
 
-                return e * (.32 * Noise(t, 1100 + collapse * 2500, 101) +
-                            .28 * Osc(78 - 24 * t, t) +
-                            .16 * Osc(156 - 42 * t, t) +
-                            .09 * Noise(t, 180, 3));
-            }, .42, .9),
+            [SoundCue.Nova] =
+                Build(2.05, t =>
+                {
+                    double e = Envelope(t, 2.05, .025, .7);
+                    double collapse = Math.Max(0, 1 - t / 2.05);
+                    return e * (.32 * Noise(t, 1100 + collapse * 2500, 101) + .28 * Osc(78 - 24 * t, t) + .16 * Osc(156 - 42 * t, t) + .09 * Noise(t, 180, 3));
+                }, .42, .9),
 
-            [SoundCue.Wave] = Build(1.05, t =>
-            {
-                int step = Math.Min(5, (int)(t / .16));
-                double note = 196 * Math.Pow(2, step / 12.0);
-                return Envelope(t % .16, .18, .008, 1.1) * (.22 * Osc(note, t) + .12 * Osc(note * 2, t));
-            }, .38, .75),
+            [SoundCue.Wave] =
+                Build(1.05, t =>
+                {
+                    int step = Math.Min(5, (int)(t / .16));
+                    double note = 196 * Math.Pow(2, step / 12.0);
+                    return Envelope(t % .16, .18, .008, 1.1) * (.22 * Osc(note, t) + .12 * Osc(note * 2, t));
+                }, .38, .75),
 
-            [SoundCue.Life] = Build(.92, t =>
-            {
-                int step = Math.Min(6, (int)(t / .12));
-                double note = 392 * Math.Pow(2, step / 12.0);
-                return Envelope(t % .12, .14, .004, .9) * (.25 * Osc(note, t) + .11 * Osc(note * 2.004, t));
-            }, .4, .85),
+            [SoundCue.Life] =
+                Build(.92, t =>
+                {
+                    int step = Math.Min(6, (int)(t / .12));
+                    double note = 392 * Math.Pow(2, step / 12.0);
+                    return Envelope(t % .12, .14, .004, .9) * (.25 * Osc(note, t) + .11 * Osc(note * 2.004, t));
+                }, .4, .85),
 
-            [SoundCue.RescueCelebration] = Build(1.35, t =>
-            {
-                double[] notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
-                int step = Math.Min(notes.Length - 1, (int)(t / .16));
-                double local = t - step * .16;
-                double note = notes[step];
+            [SoundCue.RescueCelebration] =
+                Build(1.35, t =>
+                {
+                    double[] notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+                    int step = Math.Min(notes.Length - 1, (int)(t / .16));
+                    double local = t - step * .16;
+                    double note = notes[step];
 
-                double chime = Envelope(local, .24, .004, 1.05) *
-                               (.28 * Osc(note, local) +
-                                .16 * Osc(note * 2.002, local) +
-                                .08 * Osc(note * .5, local));
+                    double chime = Envelope(local, .24, .004, 1.05) *
+                        (.28 * Osc(note, local) + .16 * Osc(note * 2.002, local) + .08 * Osc(note * .5, local));
 
-                double finaleTime = Math.Max(0, t - .72);
+                    double finaleTime = Math.Max(0, t - .72);
 
-                double finale = Envelope(finaleTime, .58, .01, .8) *
-                                (.16 * Osc(1046.5, finaleTime) +
-                                 .12 * Osc(1318.51, finaleTime) +
-                                 .09 * Osc(1567.98, finaleTime));
+                    double finale = Envelope(finaleTime, .58, .01, .8) *
+                        (.16 * Osc(1046.5, finaleTime) + .12 * Osc(1318.51, finaleTime) +
+                            .09 * Osc(1567.98, finaleTime));
 
-                return chime + finale;
-            }, .45, .9),
+                    return chime + finale;
+                }, .45, .9),
 
-            [SoundCue.Mine] = Build(.46, t =>
-            {
-                double e = Envelope(t, .46, .012, 1.15);
-                double wobble = 118 + 34 * Math.Sin(t * 48);
-                return e * (.31 * Saw(wobble, t) + .16 * Osc(wobble * 2, t) + .08 * Noise(t, 1300, 83));
-            }, .18, .58),
+            [SoundCue.Mine] =
+                Build(.46, t =>
+                {
+                    double e = Envelope(t, .46, .012, 1.15);
+                    double wobble = 118 + 34 * Math.Sin(t * 48);
+                    return e * (.31 * Saw(wobble, t) + .16 * Osc(wobble * 2, t) + .08 * Noise(t, 1300, 83));
+                }, .18, .58),
 
-            [SoundCue.Vortex] = Build(.95, t =>
-            {
-                double e = Envelope(t, .95, .035, .55);
+            [SoundCue.Vortex] =
+                Build(.95, t =>
+                {
+                    double e = Envelope(t, .95, .035, .55);
 
-                return e * (.23 * Osc(51 + 17 * Math.Sin(t * 8), t) +
-                            .14 * Osc(103 + 21 * Math.Sin(t * 5), t) +
+                    return e *
+                        (.23 * Osc(51 + 17 * Math.Sin(t * 8), t) + .14 * Osc(103 + 21 * Math.Sin(t * 5), t) +
                             .12 * Noise(t, 480, 29));
-            }, .46, .92),
-            [SoundCue.CashRegister] = Build(.24, t =>
-            {
-                double key = Envelope(t, .042, .001, 3.2) * (.32 * Noise(t, 6800, 241) + .16 * Osc(980, t));
-                double drawerTime = Math.Max(0, t - .028);
 
-                double drawer = Envelope(drawerTime, .14, .002, 1.65) *
-                                (.23 * Noise(drawerTime, 1550, 243) + .12 * Saw(138, drawerTime));
+                }, .46, .92),
+            [SoundCue.CashRegister] =
+                Build(.24, t =>
+                {
+                    double key = Envelope(t, .042, .001, 3.2) * (.32 * Noise(t, 6800, 241) + .16 * Osc(980, t));
+                    double drawerTime = Math.Max(0, t - .028);
 
-                double bellTime = Math.Max(0, t - .095);
+                    double drawer = Envelope(drawerTime, .14, .002, 1.65) *
+                        (.23 * Noise(drawerTime, 1550, 243) + .12 * Saw(138, drawerTime));
 
-                double bell = Envelope(bellTime, .25, .002, 1.5) *
-                              (.28 * Osc(1760, bellTime) + .16 * Osc(2637, bellTime));
+                    double bellTime = Math.Max(0, t - .095);
 
-                return key + drawer + bell;
-            }, .3, .76),
-            [SoundCue.Coin] = Build(.48, t =>
-            {
-                double strike = Envelope(t, .055, .001, 2.8) *
-                                (.13 * Noise(t, 11200, 263) + .12 * Osc(1280, t));
+                    double bell = Envelope(bellTime, .25, .002, 1.5) *
+                        (.28 * Osc(1760, bellTime) + .16 * Osc(2637, bellTime));
 
-                double first = Envelope(t, .43, .001, 1.3) *
-                               (.23 * Osc(2093, t) + .16 * Osc(3139.5, t) + .08 * Osc(4186, t));
+                    return key + drawer + bell;
+                }, .3, .76),
+            [SoundCue.Coin] =
+                Build(.48, t =>
+                {
+                    double strike = Envelope(t, .055, .001, 2.8) * (.13 * Noise(t, 11200, 263) + .12 * Osc(1280, t));
 
-                double secondTime = Math.Max(0, t - .095);
+                    double first = Envelope(t, .43, .001, 1.3) *
+                        (.23 * Osc(2093, t) + .16 * Osc(3139.5, t) + .08 * Osc(4186, t));
 
-                double second = Envelope(secondTime, .34, .001, 1.5) *
-                                (.16 * Osc(2349.32, secondTime) + .1 * Osc(3520, secondTime));
+                    double secondTime = Math.Max(0, t - .095);
 
-                return strike + first + second;
-            }, .3, .82),
-            [SoundCue.ChaChing] = Build(.72, t =>
-            {
-                double drawer = Envelope(t, .07, .001, 2.7) * (.18 * Noise(t, 7200, 419) + .11 * Osc(760, t));
-                double coinTime = Math.Max(0, t - .045);
+                    double second = Envelope(secondTime, .34, .001, 1.5) *
+                        (.16 * Osc(2349.32, secondTime) + .1 * Osc(3520, secondTime));
 
-                double coin = Envelope(coinTime, .66, .002, 1.1) *
-                              (.24 * Osc(1760, coinTime) + .16 * Osc(2349.32, coinTime) + .09 * Osc(3520, coinTime));
+                    return strike + first + second;
+                }, .3, .82),
+            [SoundCue.ChaChing] =
+                Build(.72, t =>
+                {
+                    double drawer = Envelope(t, .07, .001, 2.7) * (.18 * Noise(t, 7200, 419) + .11 * Osc(760, t));
+                    double coinTime = Math.Max(0, t - .045);
 
-                double sparkleTime = Math.Max(0, t - .22);
+                    double coin = Envelope(coinTime, .66, .002, 1.1) *
+                        (.24 * Osc(1760, coinTime) + .16 * Osc(2349.32, coinTime) + .09 * Osc(3520, coinTime));
 
-                double sparkle = Envelope(sparkleTime, .42, .003, 1.4) *
-                                 (.12 * Osc(2637.02, sparkleTime) + .07 * Osc(3951.07, sparkleTime));
+                    double sparkleTime = Math.Max(0, t - .22);
 
-                return drawer + coin + sparkle;
-            }, .38, .86),
-            [SoundCue.CometCelebration] = Build(1.12, t =>
-            {
-                double flare = Envelope(t, .16, .003, 2.1) * (.24 * Noise(t, 11800, 503) + .14 * Osc(2050, t));
+                    double sparkle = Envelope(sparkleTime, .42, .003, 1.4) *
+                        (.12 * Osc(2637.02, sparkleTime) + .07 * Osc(3951.07, sparkleTime));
 
-                double fizz = Envelope(t, 1.12, .004, 1.15) *
-                              (.18 * Noise(t, 9000 - t * 5200, 509) + .07 * Osc(1480 - t * 820, t));
+                    return drawer + coin + sparkle;
+                }, .38, .86),
+            [SoundCue.CometCelebration] =
+                Build(1.12, t =>
+                {
+                    double flare = Envelope(t, .16, .003, 2.1) * (.24 * Noise(t, 11800, 503) + .14 * Osc(2050, t));
 
-                double sparkle = Envelope(Math.Max(0, t - .3), .68, .003, 1.45) *
-                                 (.09 * Noise(t, 14000, 521) + .045 * Osc(3040, t));
+                    double fizz = Envelope(t, 1.12, .004, 1.15) *
+                        (.18 * Noise(t, 9000 - t * 5200, 509) + .07 * Osc(1480 - t * 820, t));
 
-                return flare + fizz + sparkle;
-            }, .42, .9),
-            [SoundCue.MultiplierWoohoo] = Build(.68, t =>
-            {
-                double strike = Envelope(t, .04, .001, 2.5) * .13 * Noise(t, 8600, 529);
+                    double sparkle = Envelope(Math.Max(0, t - .3), .68, .003, 1.45) *
+                        (.09 * Noise(t, 14000, 521) + .045 * Osc(3040, t));
 
-                double bell = Envelope(t, .68, .002, 1.35) *
-                              (.25 * Osc(1760, t) + .16 * Osc(2640, t) + .09 * Osc(3520, t));
+                    return flare + fizz + sparkle;
+                }, .42, .9),
+            [SoundCue.MultiplierWoohoo] =
+                Build(.68, t =>
+                {
+                    double strike = Envelope(t, .04, .001, 2.5) * .13 * Noise(t, 8600, 529);
 
-                return strike + bell;
-            }, .32, .82),
-            [SoundCue.PlayerShipDestruction] = Build(2.05, t =>
-            {
-                double impact = Envelope(t, .26, .003, 2.3) *
-                                (.12 * Noise(t, 310, 591) + .52 * Osc(54, t) + .27 * Osc(32, t));
+                    double bell = Envelope(t, .68, .002, 1.35) *
+                        (.25 * Osc(1760, t) + .16 * Osc(2640, t) + .09 * Osc(3520, t));
 
-                double combustion = Envelope(t, 1.8, .015, 1.12) *
-                                    (.14 * Noise(t, Math.Max(80, 320 - t * 90), 593) +
-                                     .28 * Osc(Math.Max(22, 48 - t * 11), t));
+                    return strike + bell;
+                }, .32, .82),
+            [SoundCue.PlayerShipDestruction] =
+                Build(2.05, t =>
+                {
+                    double impact = Envelope(t, .26, .003, 2.3) *
+                        (.12 * Noise(t, 310, 591) + .52 * Osc(54, t) + .27 * Osc(32, t));
 
-                double rumble = Envelope(t, 2.05, .02, .92) *
-                                (.31 * Osc(Math.Max(16, 39 - t * 9), t) + .08 * Noise(t, 95, 599));
+                    double combustion = Envelope(t, 1.8, .015, 1.12) *
+                        (.14 * Noise(t, Math.Max(80, 320 - t * 90), 593) + .28 * Osc(Math.Max(22, 48 - t * 11), t));
 
-                double glow = Envelope(t, 1.1, .012, 1.45) *
-                              (.075 * Osc(147, t) + .045 * Osc(220, t) + .025 * Osc(294, t));
+                    double rumble = Envelope(t, 2.05, .02, .92) *
+                        (.31 * Osc(Math.Max(16, 39 - t * 9), t) + .08 * Noise(t, 95, 599));
 
-                return impact + combustion + rumble + glow;
-            }, .52, .92),
+                    double glow = Envelope(t, 1.1, .012, 1.45) *
+                        (.075 * Osc(147, t) + .045 * Osc(220, t) + .025 * Osc(294, t));
+
+                    return impact + combustion + rumble + glow;
+                }, .52, .92),
             [SoundCue.ShipCrash] = BuildShipCrashFallback(),
-            [SoundCue.ShipBlast] = Build(2.35, t =>
-            {
-                double hit = Envelope(t, .2, .001, 3.0) *
-                             (.34 * Noise(t, 9200, 631) + .24 * Osc(92, t) + .16 * Osc(46, t));
+            [SoundCue.ShipBlast] =
+                Build(2.35, t =>
+                {
+                    double hit = Envelope(t, .2, .001, 3.0) *
+                        (.34 * Noise(t, 9200, 631) + .24 * Osc(92, t) + .16 * Osc(46, t));
 
-                double pressure = Envelope(t, 2.35, .003, .92) *
-                                  (.48 * Osc(Math.Max(24, 63 - t * 18), t) +
-                                   .28 * Noise(t, Math.Max(75, 620 - t * 220), 637));
+                    double pressure = Envelope(t, 2.35, .003, .92) *
+                        (.48 * Osc(Math.Max(24, 63 - t * 18), t) + .28 * Noise(t, Math.Max(75, 620 - t * 220), 637));
 
-                double secondaryTime = Math.Max(0, t - .34);
+                    double secondaryTime = Math.Max(0, t - .34);
 
-                double secondary = Envelope(secondaryTime, 1.75, .002, 1.28) *
-                                   (.3 * Osc(Math.Max(22, 48 - secondaryTime * 13), secondaryTime) +
-                                    .2 * Noise(secondaryTime, Math.Max(80, 480 - secondaryTime * 210), 641));
+                    double secondary = Envelope(secondaryTime, 1.75, .002, 1.28) *
+                        (.3 * Osc(Math.Max(22, 48 - secondaryTime * 13), secondaryTime) +
+                            .2 * Noise(secondaryTime, Math.Max(80, 480 - secondaryTime * 210), 641));
 
-                return hit + pressure + secondary;
-            }, .54, .96),
-            [SoundCue.BonusFailed] = Build(1.05, t =>
-            {
-                double impact = Envelope(t, .13, .001, 2.6) *
-                                (.23 * Noise(t, 5800, 811) + .14 * Osc(420, t));
+                    return hit + pressure + secondary;
+                }, .54, .96),
+            [SoundCue.BonusFailed] =
+                Build(1.05, t =>
+                {
+                    double impact = Envelope(t, .13, .001, 2.6) * (.23 * Noise(t, 5800, 811) + .14 * Osc(420, t));
+                    double fall = Envelope(t, 1.05, .012, 1.25);
+                    double frequency = 330 - 205 * Ease(t / 1.05);
 
-                double fall = Envelope(t, 1.05, .012, 1.25);
-                double frequency = 330 - 205 * Ease(t / 1.05);
+                    return impact + fall *
+                        (.29 * Saw(frequency, t) + .18 * Osc(frequency * .5, t) + .08 * Noise(t, 900, 821));
 
-                return impact +
-                       fall * (.29 * Saw(frequency, t) + .18 * Osc(frequency * .5, t) + .08 * Noise(t, 900, 821));
-            }, .25, .72),
-            [SoundCue.GiantGrow] = Build(1.08, t =>
-            {
-                int step = Math.Min(GiantGrowNotes.Length - 1, (int)(t / .135));
-                double local = t - step * .135;
-                double note = GiantGrowNotes[step];
+                }, .25, .72),
+            [SoundCue.GiantGrow] =
+                Build(1.08, t =>
+                {
+                    int step = Math.Min(GiantGrowNotes.Length - 1, (int)(t / .135));
+                    double local = t - step * .135;
+                    double note = GiantGrowNotes[step];
 
-                double lift = Envelope(local, .2, .003, .92) *
-                              (.26 * Osc(note, t) + .14 * Osc(note * 2.003, t) + .08 * Osc(note * .5, t));
+                    double lift = Envelope(local, .2, .003, .92) *
+                        (.26 * Osc(note, t) + .14 * Osc(note * 2.003, t) + .08 * Osc(note * .5, t));
 
-                double shimmer = Envelope(t, 1.03, .008, .8) *
-                                 (.06 * Osc(1680 + 520 * Smooth(t / 1.08), t) + .035 * Noise(t, 8900, 947));
+                    double shimmer = Envelope(t, 1.03, .008, .8) *
+                        (.06 * Osc(1680 + 520 * Smooth(t / 1.08), t) + .035 * Noise(t, 8900, 947));
 
-                double finishTime = Math.Max(0, t - .79);
+                    double finishTime = Math.Max(0, t - .79);
 
-                double finish = Envelope(finishTime, .28, .004, .75) *
-                                (.18 * Osc(1318.51, finishTime) + .12 * Osc(1975.53, finishTime));
+                    double finish = Envelope(finishTime, .28, .004, .75) *
+                        (.18 * Osc(1318.51, finishTime) + .12 * Osc(1975.53, finishTime));
 
-                return lift + shimmer + finish;
-            }, .42, .9),
+                    return lift + shimmer + finish;
+                }, .42, .9),
 
-            [SoundCue.GiantShrink] = Build(.92, t =>
-            {
-                int step = Math.Min(GiantShrinkNotes.Length - 1, (int)(t / .125));
-                double local = t - step * .125;
-                double note = GiantShrinkNotes[step];
+            [SoundCue.GiantShrink] =
+                Build(.92, t =>
+                {
+                    int step = Math.Min(GiantShrinkNotes.Length - 1, (int)(t / .125));
+                    double local = t - step * .125;
+                    double note = GiantShrinkNotes[step];
 
-                double drop = Envelope(local, .18, .002, 1.12) *
-                              (.25 * Osc(note, t) + .13 * Osc(note * 1.5, t) + .07 * Saw(note * .5, t));
+                    double drop = Envelope(local, .18, .002, 1.12) *
+                        (.25 * Osc(note, t) + .13 * Osc(note * 1.5, t) + .07 * Saw(note * .5, t));
 
-                double squeeze = Envelope(t, .9, .003, 1.2) *
-                                 (.085 * Osc(Math.Max(90, 410 - t * 330), t) + .045 * Noise(t, 4200, 953));
+                    double squeeze = Envelope(t, .9, .003, 1.2) *
+                        (.085 * Osc(Math.Max(90, 410 - t * 330), t) + .045 * Noise(t, 4200, 953));
 
-                return drop + squeeze;
-            }, .34, .86)
+                    return drop + squeeze;
+                }, .34, .86)
         };
 
         clips[SoundCue.VortexHit] = clips[SoundCue.Vortex];

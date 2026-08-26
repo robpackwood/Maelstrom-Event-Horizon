@@ -106,7 +106,9 @@ internal sealed class WaveSpawnService
         if (game.IsBonusStage)
         {
             int bonusStageNumber = game.Wave / 5;
-            game.BonusStageVariant = (BonusStageKind)((bonusStageNumber - 1) % Enum.GetValues<BonusStageKind>().Length);
+
+            game.BonusStageVariant = (BonusStageKind)((bonusStageNumber -
+                                                       1) % Enum.GetValues<BonusStageKind>().Length);
 
             game.BonusAsteroidTotal = game.BonusStageVariant switch
             {
@@ -205,8 +207,12 @@ internal sealed class WaveSpawnService
         // regular-wave track rather than either special-stage soundtrack.
         bool playBossMusic = game.IsBossStage && (game.BossOnlyMode || game.BossFightsEnabled);
         bool disabledBonusStageSlot = !game.BossOnlyMode && !game.BonusStagesEnabled && game.Wave % 5 == 0;
-        bool disabledBossStageSlot = !game.BonusOnlyMode && !game.BossOnlyMode &&
-                                     !game.BossFightsEnabled && game.Wave > 1 && game.Wave % 5 == 1;
+
+        bool disabledBossStageSlot = !game.BonusOnlyMode &&
+                                     !game.BossOnlyMode &&
+                                     !game.BossFightsEnabled &&
+                                     game.Wave > 1 &&
+                                     game.Wave % 5 == 1;
 
         if (playBossMusic)
         {
@@ -291,8 +297,7 @@ internal sealed class WaveSpawnService
         V2 origin = new(GameEngine.Width + 60 + game.Random.NextDouble() * 100, -70 + game.Random.NextDouble() * 155);
 
         V2 target = aimed
-            ? game.Player.Position +
-              game.Player.Velocity * .38 +
+            ? game.Player.Position + game.Player.Velocity * .38 +
               new V2(game.Random.Next(-28, 29), game.Random.Next(-28, 29))
             : new V2(-120, 90 + game.BonusPatternStep % Math.Clamp(6 + difficulty, 7, 11) * 72);
 
@@ -318,8 +323,7 @@ internal sealed class WaveSpawnService
 
         if (game.BonusPatternStep % 3 == 0)
         {
-            V2 aim = game.Player.Position +
-                     game.Player.Velocity * .3 +
+            V2 aim = game.Player.Position + game.Player.Velocity * .3 +
                      game.RandomDirection() * game.Random.Next(8, 42);
 
             target = origin + (aim - origin).Normalized * 1700;
@@ -416,9 +420,7 @@ internal sealed class WaveSpawnService
         }
 
         game.FighterSpawnedThisWave = true;
-
         FighterKind kind = SelectFighterKind(game);
-
         V2 pos = game.SafeEdgePosition();
         game.Fighters.Add(CreateFighter(game, pos, game.RandomDirection() * 80, kind));
         game.Announce("ENEMY INBOUND", 1.5);
@@ -663,7 +665,8 @@ internal sealed class WaveSpawnService
             _ => 0xffffc65b
         };
 
-        game.Comets.Add(new Comet(position, (target - position).Normalized * game.Random.Next(310, 430), value, tint));
+        game.Comets.Add(new Comet(position, (target -
+                                             position).Normalized * game.Random.Next(310, 430), value, tint));
 
         game.Audio.Play(SoundCue.CometSpawn, .96);
     }

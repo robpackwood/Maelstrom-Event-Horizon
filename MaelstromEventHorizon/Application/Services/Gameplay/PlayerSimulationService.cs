@@ -352,8 +352,7 @@ internal sealed class PlayerSimulationService
                 if (!HasCanister(game))
                 {
                     game.Pickups.Add(new Pickup(game.Wrap(
-                        game.Player.Position + V2.FromAngle(game.Player.Angle) * 230),
-                        V2.Zero, PickupKind.Canister));
+                        game.Player.Position + V2.FromAngle(game.Player.Angle) * 230), V2.Zero, PickupKind.Canister));
                 }
 
                 return;
@@ -490,6 +489,7 @@ internal sealed class PlayerSimulationService
             bool retreating = game.PlayerRespawning || game.ThreatRetreatTime > 0;
             V2 pursuit = retreating ? -toShip.Normalized : toShip.Normalized;
             double eliteScale = fighter.Elite ? 1.18 : 1;
+
             (double pursuitSpeed, double tangentSpeed, double weaveFrequency) = fighter.Kind switch
             {
                 FighterKind.Wisp => (56, 112, 3.8),
@@ -498,8 +498,8 @@ internal sealed class PlayerSimulationService
                 FighterKind.Interceptor => (68, 38, 2.8),
                 _ => (72, 68, 1.5)
             };
-            double weave = Math.Sin(fighter.Age * weaveFrequency);
 
+            double weave = Math.Sin(fighter.Age * weaveFrequency);
             V2 desired = pursuit * pursuitSpeed * eliteScale + tangent.Normalized * weave * tangentSpeed * eliteScale;
 
             desired += AsteroidAvoidance(game, fighter, desired);
@@ -523,7 +523,6 @@ internal sealed class PlayerSimulationService
                 V2 direction = V2.FromAngle(fighter.Angle);
                 FireFighterPattern(game, fighter, direction, enemyShotSpeed);
                 fighter.FireDelay = FighterFireInterval(game, fighter);
-
                 game.Audio.Play(SoundCue.EnemyFire, .55);
             }
         }
@@ -655,9 +654,7 @@ internal sealed class PlayerSimulationService
                 FighterKind.Lancer => 92,
                 FighterKind.Interceptor => 62,
                 _ => 82
-            }) * (fighter.Elite
-                ? 1.16
-                : 1) * proximity;
+            }) * (fighter.Elite ? 1.16 : 1) * proximity;
 
             avoidance += away * force + around * (force * ahead * 1.8);
         }
@@ -696,10 +693,14 @@ internal sealed class PlayerSimulationService
         }
     }
 
-    private static void SpawnEnemyShot(GameEngine game, Fighter fighter, V2 direction, double speed, double spread, int damage)
+    private static void SpawnEnemyShot(
+        GameEngine game, Fighter fighter, V2 direction, double speed, double spread, int damage)
     {
         V2 shotDirection = game.Rotate(direction, spread);
-        Shot shot = game.SpawnShot(fighter.Position + shotDirection * (fighter.Radius + 5), shotDirection * speed, true, 2.35);
+
+        Shot shot = game.SpawnShot(
+            fighter.Position + shotDirection * (fighter.Radius + 5), shotDirection * speed, true, 2.35);
+
         shot.Damage = damage;
     }
 

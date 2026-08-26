@@ -101,8 +101,8 @@ internal sealed class GameInputService
 
             if (key == Key.Up)
             {
-                game.ControlSelection = (game.ControlSelection + ControlBindings.Actions.Length - 1) %
-                                        ControlBindings.Actions.Length;
+                game.ControlSelection =
+                    (game.ControlSelection + ControlBindings.Actions.Length - 1) % ControlBindings.Actions.Length;
 
                 game.Audio.Play(SoundCue.MenuMove, .72);
             }
@@ -187,8 +187,8 @@ internal sealed class GameInputService
         {
             if (key == Key.Up && !isRepeat)
             {
-                game.TitleMenuSelection = (game.TitleMenuSelection + GameEngine.TitleMenuItemCount - 1) %
-                                          GameEngine.TitleMenuItemCount;
+                game.TitleMenuSelection =
+                    (game.TitleMenuSelection + GameEngine.TitleMenuItemCount - 1) % GameEngine.TitleMenuItemCount;
 
                 game.Audio.Play(SoundCue.MenuMove, .78);
             }
@@ -496,11 +496,13 @@ internal sealed class GameInputService
             HighScoreEntry playerEntry = new(name, game.Score, game.Wave, DateTime.Now);
             game.HighScores.Add(playerEntry);
 
-            List<HighScoreEntry> ordered = [.. game.HighScores
+            List<HighScoreEntry> ordered =
+            [
+                .. game.HighScores
                 .OrderByDescending(entry => entry.Score)
                 .ThenBy(entry => entry.AchievedAt)
                 .Take(10)
-                ];
+            ];
 
             game.HighScores.Clear();
             game.HighScores.AddRange(ordered);

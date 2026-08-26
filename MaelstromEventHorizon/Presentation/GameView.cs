@@ -147,6 +147,7 @@ internal sealed class GameView : FrameworkElement
         RicochetArenaSprite = LoadSprite("pickup-ricochet-arena.png");
         PlayerShotSprite = LoadSprite("player-shot-sprite.png");
         LaserShotSprite = LoadSprite("laser-shot-sprite.png");
+
         ShipExplosionFrames =
         [
             LoadSprite("ship-explosion-0.png"), LoadSprite("ship-explosion-1.png"),
@@ -158,16 +159,18 @@ internal sealed class GameView : FrameworkElement
             LoadSprite("ship-explosion-12.png"), LoadSprite("ship-explosion-13.png"),
             LoadSprite("ship-explosion-14.png"), LoadSprite("ship-explosion-15.png")
         ];
+
         RicochetShotSprite = LoadSprite("ricochet-shot-sprite.png");
 
-        PlayerShipSprite = LoadOrPrerenderSprite(
-            "player-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(72, 220, 255), false));
+        PlayerShipSprite =
+            LoadOrPrerenderSprite("player-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(72, 220,
+                255), false));
 
-        GiantPlayerShipSprite = LoadOrPrerenderSprite(
-            "player-ship-giant.png", 192, 80, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(72, 220, 255), true));
+        GiantPlayerShipSprite =
+            LoadOrPrerenderSprite("player-ship-giant.png", 192, 80, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(72, 220, 255), true));
 
-        RescueShipSprite = LoadOrPrerenderSprite(
-            "rescue-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(74, 255, 145), false));
+        RescueShipSprite =
+            LoadOrPrerenderSprite("rescue-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(74, 255, 145), false));
 
         MineBodySprite = LoadOrPrerenderSprite("hazard-mine-v2.png", 160, 54, DrawMineBody);
         VortexCoreSprite = LoadOrPrerenderSprite("hazard-black-hole-core-v2.png", 192, 84, DrawVortexCore);
@@ -302,8 +305,8 @@ internal sealed class GameView : FrameworkElement
         {
             Color color = FromArgb(tint);
 
-            sprites[tint] = LoadOrPrerenderSprite($"comet-head-{tint:x8}.png", 160, 80, dc => DrawCometHead(
-                dc, color));
+            sprites[tint] =
+                LoadOrPrerenderSprite($"comet-head-{tint:x8}.png", 160, 80, dc => DrawCometHead(dc, color));
         }
 
         return sprites;

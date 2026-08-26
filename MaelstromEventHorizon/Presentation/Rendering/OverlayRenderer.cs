@@ -227,9 +227,7 @@ internal sealed class OverlayRenderer
     private static void DrawOptionValue(
         GameView view, DrawingContext dc, string value, double x, double baseline, bool selected)
     {
-        Brush valueBrush = new SolidColorBrush(selected
-            ? Color.FromRgb(255, 222, 110)
-            : Color.FromRgb(137, 178, 195));
+        Brush valueBrush = new SolidColorBrush(selected ? Color.FromRgb(255, 222, 110) : Color.FromRgb(137, 178, 195));
 
         view.DrawText(dc, $"<  {value}  >", x, baseline, 15, valueBrush, FontWeights.Bold);
     }

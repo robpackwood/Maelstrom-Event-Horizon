@@ -15,6 +15,7 @@ internal sealed class CombatActorRenderer
         foreach (Fighter fighter in view.Game.Fighters)
         {
             bool little = fighter.Kind is FighterKind.Interceptor or FighterKind.Wisp;
+
             Color glow = fighter.Kind switch
             {
                 FighterKind.Interceptor => Color.FromRgb(63, 228, 255),
@@ -23,6 +24,7 @@ internal sealed class CombatActorRenderer
                 FighterKind.Lancer => Color.FromRgb(255, 63, 175),
                 _ => Color.FromRgb(255, 57, 112)
             };
+
             view.DrawGlowEllipse(dc, fighter.Position, fighter.Radius * .78, glow, 3, .2);
 
             if (fighter.Elite)
@@ -32,6 +34,7 @@ internal sealed class CombatActorRenderer
 
             dc.PushTransform(new TranslateTransform(fighter.Position.X, fighter.Position.Y));
             dc.PushTransform(new RotateTransform(fighter.Angle * 180 / Math.PI));
+
             BitmapImage? sprite = fighter.Kind switch
             {
                 FighterKind.Interceptor => view.InterceptorSprite,
@@ -51,6 +54,7 @@ internal sealed class CombatActorRenderer
                     FighterKind.Lancer => 62,
                     _ => 72
                 };
+
                 dc.DrawImage(sprite, new Rect(-span / 2, -span / 2, span, span));
             }
             else
@@ -103,10 +107,7 @@ internal sealed class CombatActorRenderer
             {
                 double phase = view.Game.TotalTime * 180;
                 double ring = boss.Radius * (1.1 + Math.Sin(view.Game.TotalTime * 7) * .06);
-
-                Color ward = view.Game.BossCountdownActive
-                    ? Color.FromRgb(255, 210, 91)
-                    : Color.FromRgb(105, 222, 255);
+                Color ward = view.Game.BossCountdownActive ? Color.FromRgb(255, 210, 91) : Color.FromRgb(105, 222, 255);
 
                 view.DrawGlowEllipse(dc, position, ring, ward, 5, .55);
 

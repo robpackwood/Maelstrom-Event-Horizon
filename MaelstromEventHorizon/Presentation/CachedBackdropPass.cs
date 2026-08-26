@@ -46,7 +46,6 @@ internal sealed class CachedBackdropPass : IDisposable
         BuildStars(game.Stars);
 
         vertexShader = device.CreateVertexShader(MemoryMarshal.Cast<byte, uint>(Compile(VertexSource, "vs_3_0").Span));
-
         pixelShader = device.CreatePixelShader(MemoryMarshal.Cast<byte, uint>(Compile(PixelSource, "ps_3_0").Span));
         device.SetSamplerState(0, SamplerState.MinFilter, (int)TextureFilter.Point);
         device.SetSamplerState(0, SamplerState.MagFilter, (int)TextureFilter.Point);

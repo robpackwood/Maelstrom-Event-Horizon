@@ -11,7 +11,8 @@ internal sealed class Particle(V2 position, V2 velocity, double lifetime, uint c
     public double StartSize = size;
     public bool ShipExplosion;
 
-    internal Particle Reset(V2 position, V2 velocity, double lifetime, uint color, double size, bool shipExplosion = false)
+    internal Particle Reset(
+        V2 position, V2 velocity, double lifetime, uint color, double size, bool shipExplosion = false)
     {
         Position = position;
         Velocity = velocity;

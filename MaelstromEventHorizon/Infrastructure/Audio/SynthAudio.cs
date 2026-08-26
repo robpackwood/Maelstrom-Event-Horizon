@@ -69,9 +69,9 @@ internal sealed class SynthAudio : IAudioService
         gameOverMusicPath = assets.PathFor("Music", "game-over-alone.mp3");
         waveSuccessCelebrationPath = assets.PathFor("Music", "level-complete-victory-party.mp3");
 
-        string[] waveMusicPaths1 = [
-            assets.PathFor("Music", "wave-12-gsf-discovery.mp3"),
-            assets.PathFor("Music", "wave-02-persevere.mp3"),
+        string[] waveMusicPaths1 =
+        [
+            assets.PathFor("Music", "wave-12-gsf-discovery.mp3"), assets.PathFor("Music", "wave-02-persevere.mp3"),
             assets.PathFor("Music", "singularity-action.mp3"),
             assets.PathFor("Music", "wave-04-star-on-the-horizon.mp3"),
             assets.PathFor("Music", "wave-05-racing-through-asteroids.mp3"),
@@ -144,19 +144,17 @@ internal sealed class SynthAudio : IAudioService
     public void StartDisabledBossStageMusic()
     {
         StopActiveEffects();
+
         StartTrack(
-            File.Exists(disabledBossStageMusicPath) ? disabledBossStageMusicPath : normalMusicPath,
-            true,
-            .42);
+            File.Exists(disabledBossStageMusicPath) ? disabledBossStageMusicPath : normalMusicPath, true, .42);
     }
 
     public void StartDisabledBonusStageMusic()
     {
         StopActiveEffects();
+
         StartTrack(
-            File.Exists(disabledBonusStageMusicPath) ? disabledBonusStageMusicPath : normalMusicPath,
-            true,
-            .40);
+            File.Exists(disabledBonusStageMusicPath) ? disabledBonusStageMusicPath : normalMusicPath, true, .40);
     }
 
     public void PlayWaveSuccessFanfare()

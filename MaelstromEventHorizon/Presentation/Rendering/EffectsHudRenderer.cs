@@ -89,9 +89,7 @@ internal sealed class EffectsHudRenderer
                 continue;
             }
 
-            double radius = shot.BossShot
-                ? Math.Max(6.2, shot.Radius)
-                : shot.Enemy ? 5.2 : Math.Max(4.3, shot.Radius);
+            double radius = shot.BossShot ? Math.Max(6.2, shot.Radius) : shot.Enemy ? 5.2 : Math.Max(4.3, shot.Radius);
 
             Color color = shot.BossShot
                 ? view.FromArgb(shot.Tint)
@@ -140,6 +138,7 @@ internal sealed class EffectsHudRenderer
                 if (shot.PowerLevel > 0)
                 {
                     double orbit = radius * (1.28 + .05 * Math.Sin(view.Game.TotalTime * 18 + shot.Age * 9));
+
                     dc.DrawArc(
                         GetOrbitPen(color, shot.PowerLevel), view.Pt(shot.Position), orbit, shot.Angle * 180 / Math.PI,
                         155 + shot.PowerLevel * 28);
@@ -242,8 +241,7 @@ internal sealed class EffectsHudRenderer
         {
             double size = radius * (.18 + i * .08);
 
-            V2 position = shot.Position +
-                          trail * (radius * (.55 + i * .54)) +
+            V2 position = shot.Position + trail * (radius * (.55 + i * .54)) +
                           new V2(-heading.Y, heading.X) * Math.Sin(shot.Angle + i * 1.9) * radius * .2;
 
             dc.DrawEllipse(
@@ -358,7 +356,8 @@ internal sealed class EffectsHudRenderer
         dc.Pop();
     }
 
-    private static void DrawProjectileSprite(DrawingContext dc, BitmapSource sprite, Shot shot, double width, double height)
+    private static void DrawProjectileSprite(
+        DrawingContext dc, BitmapSource sprite, Shot shot, double width, double height)
     {
         dc.PushTransform(new TranslateTransform(shot.Position.X, shot.Position.Y));
         double direction = Math.Atan2(shot.Velocity.Y, shot.Velocity.X) * 180 / Math.PI;
@@ -430,9 +429,7 @@ internal sealed class EffectsHudRenderer
             double r = p.StartSize * (.35 + life * .8);
             dc.DrawEllipse(view.Brush(c), null, view.Pt(p.Position), r, r);
 
-            double haloScale = r > 3 && view.Game.VisualQuality > 0
-                ? view.TransparentEffects.ReserveDisk(r * 2.8)
-                : 0;
+            double haloScale = r > 3 && view.Game.VisualQuality > 0 ? view.TransparentEffects.ReserveDisk(r * 2.8) : 0;
 
             if (haloScale > 0)
             {
@@ -473,6 +470,7 @@ internal sealed class EffectsHudRenderer
         int frameIndex = Math.Min(
             view.ShipExplosionFrames.Length - 1,
             (int)(particle.Age / particle.Lifetime * view.ShipExplosionFrames.Length));
+
         BitmapSource? frame = view.ShipExplosionFrames[frameIndex];
 
         if (frame is null)
@@ -482,9 +480,10 @@ internal sealed class EffectsHudRenderer
 
         double size = particle.StartSize * (.55 + life * .8);
         dc.PushOpacity(Math.Min(1, life * 1.5));
+
         dc.DrawImage(
-            frame,
-            new Rect(particle.Position.X - size, particle.Position.Y - size, size * 2, size * 2));
+            frame, new Rect(particle.Position.X - size, particle.Position.Y - size, size * 2, size * 2));
+
         dc.Pop();
     }
 
@@ -577,7 +576,8 @@ internal sealed class EffectsHudRenderer
                 ? $"BOSS ONLY {(view.Game.Wave - 1) / 5:00}  -  {BossLabel(view, activeBoss)}  -  TOP 10 DISABLED"
                 : $"BOSS WAVE {view.Game.Wave:00}  -  {BossLabel(view, activeBoss)}"
             : view.Game.BonusOnlyMode
-                ? $"BONUS ONLY {view.Game.Wave / 5:00}  -  {view.Game.BonusStageName}  -  DODGED {view.Game.BonusAsteroidsDodged:00}/{view.Game.BonusAsteroidTotal:00}"
+                ? $"BONUS ONLY {view.Game.Wave /
+                                5:00}  -  {view.Game.BonusStageName}  -  DODGED {view.Game.BonusAsteroidsDodged:00}/{view.Game.BonusAsteroidTotal:00}"
                 : view.Game.IsBonusStage
                     ? $"BONUS {view.Game.Wave:00}  -  {view.Game.BonusStageName}  -  DODGED {view.Game.BonusAsteroidsDodged:00}/{view.Game.BonusAsteroidTotal:00}"
                     : $"WAVE {view.Game.Wave:00}";
@@ -605,9 +605,11 @@ internal sealed class EffectsHudRenderer
         {
             Rect slot = new(1126 + i * 29, 18, 26, 20);
             bool filled = i < view.Game.Lives;
+
             dc.DrawRoundedRectangle(
                 view.Brush(filled ? Color.FromArgb(64, 91, 231, 255) : Color.FromArgb(30, 12, 26, 42)),
                 view.Pen(filled ? Color.FromRgb(122, 238, 255) : Color.FromRgb(61, 91, 108), .8), slot, 3, 3);
+
             dc.PushOpacity(filled ? 1 : .22);
             dc.DrawImage(view.PlayerShipSprite, new Rect(slot.X + 2, slot.Y + 5, 22, 8.25));
             dc.Pop();
