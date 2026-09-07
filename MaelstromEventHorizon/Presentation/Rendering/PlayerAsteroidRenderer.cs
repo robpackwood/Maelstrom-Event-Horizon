@@ -49,7 +49,6 @@ internal sealed class PlayerAsteroidRenderer
         double visualScale = ship.VisualScale;
         V2 renderPosition = ship.Position;
         double renderAngle = ship.Angle;
-
         dc.PushTransform(new TranslateTransform(renderPosition.X, renderPosition.Y));
         dc.PushTransform(new RotateTransform(renderAngle * 180 / Math.PI));
 
@@ -83,8 +82,9 @@ internal sealed class PlayerAsteroidRenderer
             bool spawnShield = ship.SpawnShieldTime > 0;
             Color shieldColor = spawnShield ? Color.FromRgb(105, 255, 191) : Color.FromRgb(61, 225, 255);
 
-            view.DrawGlowEllipse(
-                dc, renderPosition, 29 * visualScale + pulse, shieldColor, 4, spawnShield ? .72 : .55);
+            view.DrawGlowEllipse(dc, renderPosition, 29 * visualScale + pulse, shieldColor, 4, spawnShield
+                ? .72
+                : .55);
 
             Pen shieldPen = view.Pen(Color.FromArgb(220, shieldColor.R, shieldColor.G, shieldColor.B), 1.9);
 
@@ -110,9 +110,7 @@ internal sealed class PlayerAsteroidRenderer
             double intensity = Math.Clamp(view.Game.ShieldImpactTime / .42, 0, 1);
             double expansion = (1 - intensity) * 18;
             Color impactColor = Color.FromRgb(202, 255, 255);
-
-            view.DrawGlowEllipse(
-                dc, ship.Position, 35 * ship.VisualScale + expansion, impactColor, 5, .92 * intensity);
+            view.DrawGlowEllipse(dc, ship.Position, 35 * ship.VisualScale + expansion, impactColor, 5, .92 * intensity);
 
             Pen ringPen = new(new SolidColorBrush(Color.FromArgb((byte)(245 * intensity), 181, 255, 255)),
                 1.5 + intensity * 2.2)
@@ -124,7 +122,6 @@ internal sealed class PlayerAsteroidRenderer
             double radius = 37 * ship.VisualScale + expansion;
             dc.DrawArc(ringPen, view.Pt(ship.Position), radius, view.Game.TotalTime * 180, 146);
             dc.DrawArc(ringPen, view.Pt(ship.Position), radius, view.Game.TotalTime * 180 + 188, 98);
-
             double contactRadius = 7 + expansion * .55;
 
             view.DrawGlowEllipse(
@@ -181,7 +178,6 @@ internal sealed class PlayerAsteroidRenderer
         hull.GradientStops.Add(new GradientStop(Color.FromRgb(29, 42, 52), .76));
         hull.GradientStops.Add(new GradientStop(Color.FromRgb(163, 184, 184), 1));
         dc.DrawGeometry(hull, new Pen(new SolidColorBrush(Color.FromRgb(16, 25, 33)), 2), view.ShipGeometry(0));
-
         LinearGradientBrush upperPlate = new(Color.FromRgb(186, 207, 208), Color.FromRgb(48, 66, 76), 70);
         LinearGradientBrush lowerPlate = new(Color.FromRgb(118, 143, 150), Color.FromRgb(30, 45, 55), 110);
 
@@ -222,8 +218,7 @@ internal sealed class PlayerAsteroidRenderer
         dc.DrawGeometry(canopy, new Pen(new SolidColorBrush(Color.FromRgb(190, 233, 236)), 1.1), canopyShape);
 
         dc.DrawLine(
-            new Pen(new SolidColorBrush(Color.FromArgb(185, 237, 255, 255)), .8), new Point(-2, -4),
-            new Point(7, -1));
+            new Pen(new SolidColorBrush(Color.FromArgb(185, 237, 255, 255)), .8), new Point(-2, -4), new Point(7, -1));
 
         double lampPulse = .72 + Math.Sin(time * 8.5) * .18;
         byte lampAlpha = (byte)(210 * lampPulse);
@@ -236,14 +231,15 @@ internal sealed class PlayerAsteroidRenderer
         dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(255, 93, 88)), null, new Point(-7, 12), 1.35, 1.35);
 
         for (int side = -1; side <= 1; side += 2)
+        {
             for (int i = 0; i < 3; i++)
             {
-                dc.DrawLine(
-                    new Pen(new SolidColorBrush(Color.FromArgb(145, engineCore.R, engineCore.G, engineCore.B)), .65),
-                    new Point(-14 + i * 3, side * 9), new Point(-13 + i * 3, side * 12));
+                dc.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(
+                    145, engineCore.R, engineCore.G, engineCore.B)), .65), new Point(
+                    -14 + i * 3, side * 9), new Point(-13 + i * 3, side * 12));
             }
+        }
     }
-
 
     internal void DrawShipDebris(GameView view, DrawingContext dc)
     {
@@ -260,10 +256,8 @@ internal sealed class PlayerAsteroidRenderer
             dc.DrawImage(view.PlayerShipSprite, new Rect(-48, -18, 96, 36));
             dc.Pop();
             dc.Pop();
-
             Color edge = Color.FromArgb((byte)(alpha * .78), 181, 239, 247);
             dc.DrawGeometry(null, new Pen(new SolidColorBrush(edge), .9), shape);
-
             dc.Pop();
             dc.Pop();
             dc.Pop();
@@ -287,7 +281,9 @@ internal sealed class PlayerAsteroidRenderer
         if (rock.Mega)
         {
             view.DrawGlowEllipse(dc, new V2(0, 0), rock.Radius * 1.08,
-                rock.Colossal ? Color.FromRgb(255, 62, 133) : Color.FromRgb(255, 124, 68), rock.Colossal ? 10 : 8, .48);
+                rock.Colossal ? Color.FromRgb(255, 62, 133) : Color.FromRgb(255, 124, 68), rock.Colossal
+                    ? 10
+                    : 8, .48);
         }
 
         if (rock.Steel)
@@ -358,8 +354,8 @@ internal sealed class PlayerAsteroidRenderer
         if (rock.Mega)
         {
             Pen crack = new(new SolidColorBrush(rock.Colossal
-                ? Color.FromArgb(220, 255, 182, 224)
-                : Color.FromArgb(205, 255, 165, 79)),
+                    ? Color.FromArgb(220, 255, 182, 224)
+                    : Color.FromArgb(205, 255, 165, 79)),
                 rock.Colossal ? 3 : 2.2);
 
             dc.DrawLine(
@@ -403,7 +399,15 @@ internal sealed class PlayerAsteroidRenderer
 
     private void DrawRockTexture(GameView view, DrawingContext dc, Asteroid rock)
     {
-        int marks = rock.Colossal ? 76 : rock.Mega ? 54 : rock.Size == 3 ? 30 : rock.Size == 2 ? 19 : 11;
+        int marks = rock.Colossal
+            ? 76
+            : rock.Mega
+                ? 54
+                : rock.Size == 3
+                    ? 30
+                    : rock.Size == 2
+                        ? 19
+                        : 11;
 
         for (int i = 0; i < marks; i++)
         {

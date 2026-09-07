@@ -4,9 +4,9 @@ namespace MaelstromEventHorizon.Domain.Entities;
 
 internal sealed class Ship(V2 position) : Body(position, V2.Zero, BaseRadius)
 {
-    public const double BaseVisualScale = 1.3;
     private const double BaseRadius = 22.1;
     private const double GiantScale = 1.5;
+    public const double BaseVisualScale = 1.3;
     public bool Giant;
     public double Invulnerable = 2.5;
     public double Shield = 67;

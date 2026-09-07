@@ -9,28 +9,6 @@ namespace MaelstromEventHorizon.Application.Services.Input;
 
 internal sealed class GameInputService
 {
-    private void StartGame(GameEngine game, bool bonusOnly = false, bool bossOnly = false)
-    {
-        game.IsDemoMode = false;
-        game.BonusOnlyMode = bonusOnly;
-        game.BossOnlyMode = bossOnly;
-        game.HighlightedHighScore = null;
-        game.TitleSecretBuffer = "";
-        game.TitleIdleTime = 0;
-        game.ClearWorld();
-        game.Score = 0;
-        game.Wave = 0;
-        game.Lives = 3;
-        game.Multiplier = 1;
-        game.RescueThankYouTimer = -1;
-        game.Player = new Ship(new V2(GameEngine.Width / 2, GameEngine.Height / 2));
-        game.TurnVelocity = 0;
-        game.ThrustRamp = 0;
-        game.BeginNextWave();
-        game.Mode = GameMode.WaveIntro;
-        game.TransitionElapsed = 0;
-        game.TransitionAlpha = 1;
-    }
 
     internal void StartDemo(GameEngine game)
     {
@@ -174,8 +152,8 @@ internal sealed class GameInputService
 
         if (game.Mode is not GameMode.NameEntry and not GameMode.Controls && key == game.Bindings[GameAction.Quit])
         {
-            if (game.Mode is GameMode.Playing or GameMode.Paused or GameMode.WaveOutro or GameMode.WaveSummary or
-                GameMode.WaveSummaryExit or GameMode.WaveIntro or GameMode.GameOver)
+            if (game.Mode is GameMode.Playing or GameMode.Paused or GameMode.WaveOutro or GameMode.WaveSummary
+                or GameMode.WaveSummaryExit or GameMode.WaveIntro or GameMode.GameOver)
             {
                 BeginQuitConfirmation(game);
             }
@@ -187,14 +165,19 @@ internal sealed class GameInputService
         {
             if (key == Key.Up && !isRepeat)
             {
+                int previousSelection = game.TitleMenuSelection;
+
                 game.TitleMenuSelection =
                     (game.TitleMenuSelection + GameEngine.TitleMenuItemCount - 1) % GameEngine.TitleMenuItemCount;
 
+                UpdateWaveMusicPreview(game, previousSelection);
                 game.Audio.Play(SoundCue.MenuMove, .78);
             }
             else if (key == Key.Down && !isRepeat)
             {
+                int previousSelection = game.TitleMenuSelection;
                 game.TitleMenuSelection = (game.TitleMenuSelection + 1) % GameEngine.TitleMenuItemCount;
+                UpdateWaveMusicPreview(game, previousSelection);
                 game.Audio.Play(SoundCue.MenuMove, .78);
             }
             else if (game.TitleMenuSelection is 2 or 3 && key is Key.Left or Key.Right)
@@ -204,15 +187,19 @@ internal sealed class GameInputService
             }
             else if (game.TitleMenuSelection == 4 && !isRepeat && key is Key.Left or Key.Right)
             {
+                PreviewWaveMusic(game, key == Key.Right ? 1 : -1);
+            }
+            else if (game.TitleMenuSelection == 5 && !isRepeat && key is Key.Left or Key.Right)
+            {
                 game.AdjustVisualQuality(key == Key.Right ? 1 : -1);
                 SavePreferences(game);
                 game.Audio.Play(SoundCue.MenuMove, .72);
             }
-            else if (game.TitleMenuSelection == 5 && !isRepeat && key is Key.Space or Key.Left or Key.Right)
+            else if (game.TitleMenuSelection == 6 && !isRepeat && key is Key.Space or Key.Left or Key.Right)
             {
                 ToggleFullScreen(game);
             }
-            else if (game.TitleMenuSelection is 6 or 7 && !isRepeat && key is Key.Space or Key.Left or Key.Right)
+            else if (game.TitleMenuSelection is 7 or 8 && !isRepeat && key is Key.Space or Key.Left or Key.Right)
             {
                 ToggleTitleEvent(game, game.TitleMenuSelection);
             }
@@ -226,13 +213,9 @@ internal sealed class GameInputService
                 {
                     game.Mode = GameMode.Controls;
                 }
-                else if (game.TitleMenuSelection == 5)
-                {
-                    ToggleFullScreen(game);
-                }
                 else if (game.TitleMenuSelection == 6)
                 {
-                    ToggleTitleEvent(game, game.TitleMenuSelection);
+                    ToggleFullScreen(game);
                 }
                 else if (game.TitleMenuSelection == 7)
                 {
@@ -240,9 +223,13 @@ internal sealed class GameInputService
                 }
                 else if (game.TitleMenuSelection == 8)
                 {
-                    game.Mode = GameMode.ClearHighScoresConfirm;
+                    ToggleTitleEvent(game, game.TitleMenuSelection);
                 }
                 else if (game.TitleMenuSelection == 9)
+                {
+                    game.Mode = GameMode.ClearHighScoresConfirm;
+                }
+                else if (game.TitleMenuSelection == 10)
                 {
                     System.Windows.Application.Current.Shutdown();
                 }
@@ -320,80 +307,6 @@ internal sealed class GameInputService
         }
 
         return false;
-    }
-
-
-    private void ToggleFullScreen(GameEngine game)
-    {
-        game.FullScreenEnabled = !game.FullScreenEnabled;
-        SavePreferences(game);
-        game.RaiseFullScreenChanged(game.FullScreenEnabled);
-    }
-
-    private void AdjustTitleVolume(GameEngine game, int selection, double amount)
-    {
-        if (selection == 2)
-        {
-            game.MusicVolume = Math.Round(Math.Clamp(game.MusicVolume + amount, 0, 1), 2);
-        }
-        else if (selection == 3)
-        {
-            game.EffectsVolume = Math.Round(Math.Clamp(game.EffectsVolume + amount, 0, 1), 2);
-        }
-
-        game.Audio.SetVolumes(game.MusicVolume, game.EffectsVolume);
-        SavePreferences(game);
-
-        if (selection == 3)
-        {
-            game.Audio.Play(SoundCue.Pickup, .55);
-        }
-    }
-
-    private void SavePreferences(GameEngine game)
-    {
-        game.DisplaySettingsStore.Save(new DisplayPreferences
-        {
-            FullScreen = game.FullScreenEnabled,
-            MusicVolume = game.MusicVolume,
-            EffectsVolume = game.EffectsVolume,
-            GraphicsQuality = game.VisualQuality,
-            BonusStagesEnabled = game.BonusStagesEnabled,
-            BossFightsEnabled = game.BossFightsEnabled,
-            FrameRateLimit = game.FrameRateLimit
-        });
-    }
-
-    private void ToggleTitleEvent(GameEngine game, int selection)
-    {
-        if (selection == 6)
-        {
-            game.BonusStagesEnabled = !game.BonusStagesEnabled;
-        }
-        else
-        {
-            game.BossFightsEnabled = !game.BossFightsEnabled;
-        }
-
-        SavePreferences(game);
-        game.Audio.Play(SoundCue.MenuMove, .72);
-    }
-
-    private void BeginQuitConfirmation(GameEngine game)
-    {
-        game.ModeBeforeQuitConfirmation = game.Mode;
-        game.Mode = GameMode.QuitConfirm;
-        game.Audio.PauseAll();
-    }
-
-    private void CancelQuitConfirmation(GameEngine game)
-    {
-        game.Mode = game.ModeBeforeQuitConfirmation;
-
-        if (game.Mode != GameMode.Paused)
-        {
-            game.Audio.ResumeAll();
-        }
     }
 
     internal void ReturnToTitle(GameEngine game)
@@ -513,5 +426,128 @@ internal sealed class GameInputService
         }
 
         return false;
+    }
+
+    private void StartGame(GameEngine game, bool bonusOnly = false, bool bossOnly = false)
+    {
+        game.IsDemoMode = false;
+        game.BonusOnlyMode = bonusOnly;
+        game.BossOnlyMode = bossOnly;
+        game.HighlightedHighScore = null;
+        game.TitleSecretBuffer = "";
+        game.TitleIdleTime = 0;
+        game.ClearWorld();
+        game.Score = 0;
+        game.Wave = 0;
+        game.Lives = 3;
+        game.Multiplier = 1;
+        game.RescueThankYouTimer = -1;
+        game.Player = new Ship(new V2(GameEngine.Width / 2, GameEngine.Height / 2));
+        game.TurnVelocity = 0;
+        game.ThrustRamp = 0;
+        game.BeginNextWave();
+        game.Mode = GameMode.WaveIntro;
+        game.TransitionElapsed = 0;
+        game.TransitionAlpha = 1;
+    }
+
+    private void ToggleFullScreen(GameEngine game)
+    {
+        game.FullScreenEnabled = !game.FullScreenEnabled;
+        SavePreferences(game);
+        game.RaiseFullScreenChanged(game.FullScreenEnabled);
+    }
+
+    private void AdjustTitleVolume(GameEngine game, int selection, double amount)
+    {
+        if (selection == 2)
+        {
+            game.MusicVolume = Math.Round(Math.Clamp(game.MusicVolume + amount, 0, 1), 2);
+        }
+        else if (selection == 3)
+        {
+            game.EffectsVolume = Math.Round(Math.Clamp(game.EffectsVolume + amount, 0, 1), 2);
+        }
+
+        game.Audio.SetVolumes(game.MusicVolume, game.EffectsVolume);
+        SavePreferences(game);
+
+        if (selection == 3)
+        {
+            game.Audio.Play(SoundCue.Pickup, .55);
+        }
+    }
+
+    private static void PreviewWaveMusic(GameEngine game, int direction)
+    {
+        game.WaveMusicPreviewWave =
+            (game.WaveMusicPreviewWave - 1 + direction + GameEngine.WaveMusicPreviewCount) %
+            GameEngine.WaveMusicPreviewCount + 1;
+
+        StartWaveMusicPreview(game);
+    }
+
+    private static void UpdateWaveMusicPreview(GameEngine game, int previousSelection)
+    {
+        if (game.TitleMenuSelection == 4)
+        {
+            StartWaveMusicPreview(game);
+        }
+        else if (previousSelection == 4)
+        {
+            game.Audio.StartTitleMusic();
+        }
+    }
+
+    private static void StartWaveMusicPreview(GameEngine game)
+    {
+        game.Audio.StartWaveMusic(game.WaveMusicPreviewWave);
+    }
+
+    private void SavePreferences(GameEngine game)
+    {
+        game.DisplaySettingsStore.Save(
+            new DisplayPreferences
+            {
+                FullScreen = game.FullScreenEnabled,
+                MusicVolume = game.MusicVolume,
+                EffectsVolume = game.EffectsVolume,
+                GraphicsQuality = game.VisualQuality,
+                BonusStagesEnabled = game.BonusStagesEnabled,
+                BossFightsEnabled = game.BossFightsEnabled,
+                FrameRateLimit = game.FrameRateLimit
+            });
+    }
+
+    private void ToggleTitleEvent(GameEngine game, int selection)
+    {
+        if (selection == 7)
+        {
+            game.BonusStagesEnabled = !game.BonusStagesEnabled;
+        }
+        else
+        {
+            game.BossFightsEnabled = !game.BossFightsEnabled;
+        }
+
+        SavePreferences(game);
+        game.Audio.Play(SoundCue.MenuMove, .72);
+    }
+
+    private void BeginQuitConfirmation(GameEngine game)
+    {
+        game.ModeBeforeQuitConfirmation = game.Mode;
+        game.Mode = GameMode.QuitConfirm;
+        game.Audio.PauseAll();
+    }
+
+    private void CancelQuitConfirmation(GameEngine game)
+    {
+        game.Mode = game.ModeBeforeQuitConfirmation;
+
+        if (game.Mode != GameMode.Paused)
+        {
+            game.Audio.ResumeAll();
+        }
     }
 }

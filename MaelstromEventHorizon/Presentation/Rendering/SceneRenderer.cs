@@ -66,6 +66,11 @@ internal sealed class SceneRenderer
         view.DrawTransitionCurtain(dc);
     }
 
+    internal double PositiveModulo(double value, double modulus)
+    {
+        return (value % modulus + modulus) % modulus;
+    }
+
     private static bool TryPushWaveTransitionCamera(GameView view, DrawingContext dc)
     {
         if (view.Game.Mode is not (GameMode.WaveIntro or GameMode.WaveOutro))
@@ -126,7 +131,6 @@ internal sealed class SceneRenderer
                     GameEngine.Height + overscan * 2));
 
             dc.Pop();
-
             Color grade = GameView.WaveGrades[backgroundWaveIndex % GameView.WaveGrades.Length];
 
             dc.DrawRectangle(
@@ -140,7 +144,10 @@ internal sealed class SceneRenderer
         else
         {
             RadialGradientBrush fallback = new(Color.FromRgb(12, 25, 57), Color.FromRgb(0, 2, 9))
-            { RadiusX = .82, RadiusY = .82 };
+            {
+                RadiusX = .82,
+                RadiusY = .82
+            };
 
             dc.DrawRectangle(fallback, null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
         }
@@ -153,8 +160,7 @@ internal sealed class SceneRenderer
             byte alpha = (byte)(148 * progress * progress);
 
             dc.DrawRectangle(
-                view.Brush(Color.FromArgb(alpha, 0, 2, 8)), null,
-                new Rect(0, 0, GameEngine.Width, GameEngine.Height));
+                view.Brush(Color.FromArgb(alpha, 0, 2, 8)), null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
         }
     }
 
@@ -216,8 +222,8 @@ internal sealed class SceneRenderer
                     {
                         double streak = (star.Depth - .45) * 20;
 
-                        dc.DrawLine(view.Pen(
-                            Color.FromArgb((byte)(alpha * .38), 146, 212, 255), .55 + star.Depth * .6),
+                        dc.DrawLine(view.Pen(Color.FromArgb((byte)(alpha *
+                                                                   .38), 146, 212, 255), .55 + star.Depth * .6),
                             new Point(starX - streak, starY), new Point(starX + size, starY));
                     }
 
@@ -279,10 +285,5 @@ internal sealed class SceneRenderer
                     new Point(GameEngine.Width, y + GameEngine.Width * slope));
             }
         }
-    }
-
-    internal double PositiveModulo(double value, double modulus)
-    {
-        return (value % modulus + modulus) % modulus;
     }
 }

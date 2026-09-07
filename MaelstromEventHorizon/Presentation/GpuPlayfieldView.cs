@@ -35,7 +35,6 @@ internal sealed class GpuPlayfieldView : Image
     private CachedBackdropPass? backdrop;
     private GpuFrameTimer? gpuFrameTimer;
     private InstancedSpriteBatch? spriteBatch;
-
     internal event Action<Exception>? Failed;
 
     public GpuPlayfieldView(GameEngine game, FrameTimingProfiler frameTimings)
@@ -118,7 +117,6 @@ internal sealed class GpuPlayfieldView : Image
             transparentEffects.Reset(game.VisualQuality);
             DrawPlayfield();
             directBatch.Upload(vertices, floatCount);
-
             image!.Lock();
             device!.SetRenderTarget(0, surface!);
             device.BeginScene();
@@ -214,7 +212,11 @@ internal sealed class GpuPlayfieldView : Image
         {
             uint color = asteroid.Steel
                 ? 0xff8faec2
-                : asteroid.Colossal ? 0xffff3c7d : asteroid.Mega ? 0xffff704d : 0xff98796b;
+                : asteroid.Colossal
+                    ? 0xffff3c7d
+                    : asteroid.Mega
+                        ? 0xffff704d
+                        : 0xff98796b;
 
             V2 position = RenderPosition(asteroid) + shake;
 
@@ -227,7 +229,11 @@ internal sealed class GpuPlayfieldView : Image
 
             AddEffectRing(
                 position.X, position.Y, asteroid.Radius * .88,
-                asteroid.Steel ? 0xffd8f5ff : asteroid.Colossal ? 0xffffd8e5 : 0xffd6ad8c, .7, 12, 1.2);
+                asteroid.Steel
+                    ? 0xffd8f5ff
+                    : asteroid.Colossal
+                        ? 0xffffd8e5
+                        : 0xffd6ad8c, .7, 12, 1.2);
         }
     }
 
@@ -392,7 +398,11 @@ internal sealed class GpuPlayfieldView : Image
                 continue;
             }
 
-            uint color = shot.BossShot ? shot.Tint : shot.Enemy ? 0xff5877ff : PlayerShotColor(shot.PowerLevel);
+            uint color = shot.BossShot
+                ? shot.Tint
+                : shot.Enemy
+                    ? 0xff5877ff
+                    : PlayerShotColor(shot.PowerLevel);
 
             if (shot.Laser)
             {
@@ -475,8 +485,7 @@ internal sealed class GpuPlayfieldView : Image
             }
 
             AddEffectRing(
-                position.X, position.Y, radius, ring.Color, .82 * (1 - progress), 20,
-                Math.Max(1, 4 * (1 - progress)));
+                position.X, position.Y, radius, ring.Color, .82 * (1 - progress), 20, Math.Max(1, 4 * (1 - progress)));
         }
     }
 
@@ -565,8 +574,7 @@ internal sealed class GpuPlayfieldView : Image
         return pointsBySegmentCount;
     }
 
-    private void AddEffectRing(
-        double x, double y, double radius, uint color, double alpha, int sides, double thickness)
+    private void AddEffectRing(double x, double y, double radius, uint color, double alpha, int sides, double thickness)
     {
         double scale = transparentEffects.ReserveRing(radius, thickness);
 

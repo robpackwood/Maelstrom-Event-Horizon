@@ -44,7 +44,6 @@ internal sealed class CachedBackdropPass : IDisposable
             (uint)TextureWidth, (uint)TextureHeight, 1, Usage.None, Format.A8R8G8B8, Pool.Default);
 
         BuildStars(game.Stars);
-
         vertexShader = device.CreateVertexShader(MemoryMarshal.Cast<byte, uint>(Compile(VertexSource, "vs_3_0").Span));
         pixelShader = device.CreatePixelShader(MemoryMarshal.Cast<byte, uint>(Compile(PixelSource, "ps_3_0").Span));
         device.SetSamplerState(0, SamplerState.MinFilter, (int)TextureFilter.Point);
@@ -70,7 +69,6 @@ internal sealed class CachedBackdropPass : IDisposable
         Vector2 direction = PanDirections[Math.Max(0, wave - 1) % PanDirections.Length];
         float distance = (float)(totalTime * .005);
         device.SetPixelShaderConstant(1, [new Vector4(direction * distance, 0, 0)]);
-
         device.SetTexture(0, starTexture);
         device.SetStreamSource(0, quadBuffer, 0, (uint)Marshal.SizeOf<QuadVertex>());
         device.DrawPrimitive(PrimitiveType.TriangleStrip, 0, 2);
@@ -102,8 +100,7 @@ internal sealed class CachedBackdropPass : IDisposable
             int alpha = (int)(125 + star.Depth * 105);
 
             DrawStar(
-                pixels, (int)Math.Round(star.Position.X), (int)Math.Round(star.Position.Y), radius, red, green,
-                alpha);
+                pixels, (int)Math.Round(star.Position.X), (int)Math.Round(star.Position.Y), radius, red, green, alpha);
         }
 
         LockedRectangle target = starTexture.LockRect(0, LockFlags.None);

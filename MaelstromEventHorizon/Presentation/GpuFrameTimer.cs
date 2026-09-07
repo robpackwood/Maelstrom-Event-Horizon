@@ -25,6 +25,17 @@ internal sealed class GpuFrameTimer : IDisposable
         ];
     }
 
+    public void Dispose()
+    {
+        foreach (Sample sample in samples)
+        {
+            sample.End.Dispose();
+            sample.Start.Dispose();
+        }
+
+        frequency.Dispose();
+    }
+
     internal static GpuFrameTimer? TryCreate(IDirect3DDevice9 device)
     {
         try
@@ -70,17 +81,6 @@ internal sealed class GpuFrameTimer : IDisposable
         CollectReadySamples();
         milliseconds = latestMilliseconds;
         return hasLatest;
-    }
-
-    public void Dispose()
-    {
-        foreach (Sample sample in samples)
-        {
-            sample.End.Dispose();
-            sample.Start.Dispose();
-        }
-
-        frequency.Dispose();
     }
 
     private void CollectReadySamples()

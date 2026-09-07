@@ -107,7 +107,10 @@ internal sealed class CombatActorRenderer
             {
                 double phase = view.Game.TotalTime * 180;
                 double ring = boss.Radius * (1.1 + Math.Sin(view.Game.TotalTime * 7) * .06);
-                Color ward = view.Game.BossCountdownActive ? Color.FromRgb(255, 210, 91) : Color.FromRgb(105, 222, 255);
+
+                Color ward = view.Game.BossCountdownActive
+                    ? Color.FromRgb(255, 210, 91)
+                    : Color.FromRgb(105, 222, 255);
 
                 view.DrawGlowEllipse(dc, position, ring, ward, 5, .55);
 
@@ -149,6 +152,49 @@ internal sealed class CombatActorRenderer
         }
     }
 
+    internal void DrawBossBody(GameView view, DrawingContext dc, AlienBoss boss)
+    {
+        switch (boss.Kind)
+        {
+            case AlienBossKind.SludgeMaw:
+                DrawSludgeMaw(view, dc, boss);
+                break;
+
+            case AlienBossKind.EyeTyrant:
+                DrawEyeTyrant(view, dc, boss);
+                break;
+
+            case AlienBossKind.BoneBroodmother:
+                DrawBoneBroodmother(view, dc, boss);
+                break;
+
+            case AlienBossKind.VoidLeech:
+                DrawVoidLeech(view, dc, boss);
+                break;
+
+            case AlienBossKind.DreadHarvester:
+                DrawBoneBroodmother(view, dc, boss);
+                break;
+
+            case AlienBossKind.SolarWarden:
+                DrawEyeTyrant(view, dc, boss);
+                break;
+        }
+    }
+
+    internal Color BossColor(AlienBossKind kind)
+    {
+        return kind switch
+        {
+            AlienBossKind.SludgeMaw => Color.FromRgb(143, 232, 79),
+            AlienBossKind.EyeTyrant => Color.FromRgb(217, 118, 255),
+            AlienBossKind.BoneBroodmother => Color.FromRgb(255, 140, 77),
+            AlienBossKind.DreadHarvester => Color.FromRgb(213, 217, 74),
+            AlienBossKind.SolarWarden => Color.FromRgb(255, 207, 84),
+            _ => Color.FromRgb(86, 241, 210)
+        };
+    }
+
     private static Rect BossSpriteRect(AlienBossKind kind)
     {
         return kind switch
@@ -182,42 +228,9 @@ internal sealed class CombatActorRenderer
         };
 
         byte alpha = (byte)(70 + charge * 145);
-
-        RadialGradientBrush glow = new(Color.FromArgb(alpha, 255, 245, 192),
-            Color.FromArgb(0, tint.R, tint.G, tint.B));
-
+        RadialGradientBrush glow = new(Color.FromArgb(alpha, 255, 245, 192), Color.FromArgb(0, tint.R, tint.G, tint.B));
         double radius = 14 + charge * 14;
         dc.DrawEllipse(glow, null, focus, radius, radius);
-    }
-
-    internal void DrawBossBody(GameView view, DrawingContext dc, AlienBoss boss)
-    {
-        switch (boss.Kind)
-        {
-            case AlienBossKind.SludgeMaw:
-                DrawSludgeMaw(view, dc, boss);
-                break;
-
-            case AlienBossKind.EyeTyrant:
-                DrawEyeTyrant(view, dc, boss);
-                break;
-
-            case AlienBossKind.BoneBroodmother:
-                DrawBoneBroodmother(view, dc, boss);
-                break;
-
-            case AlienBossKind.VoidLeech:
-                DrawVoidLeech(view, dc, boss);
-                break;
-
-            case AlienBossKind.DreadHarvester:
-                DrawBoneBroodmother(view, dc, boss);
-                break;
-
-            case AlienBossKind.SolarWarden:
-                DrawEyeTyrant(view, dc, boss);
-                break;
-        }
     }
 
     private void DrawSludgeMaw(GameView view, DrawingContext dc, AlienBoss boss)
@@ -357,7 +370,6 @@ internal sealed class CombatActorRenderer
         skin.GradientStops.Add(new GradientStop(Color.FromRgb(229, 136, 236), 0));
         skin.GradientStops.Add(new GradientStop(Color.FromRgb(122, 50, 142), .55));
         skin.GradientStops.Add(new GradientStop(Color.FromRgb(38, 14, 65), 1));
-
         EllipseGeometry skinShape = new(new Point(), 59, 52);
         dc.DrawGeometry(skin, new Pen(new SolidColorBrush(Color.FromRgb(220, 118, 244)), 2.2), skinShape);
 
@@ -677,27 +689,15 @@ internal sealed class CombatActorRenderer
 
         dc.DrawGeometry(null, pen, path);
 
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(
-            105, view.Lighten(color, .62).R, view.Lighten(color, .62).G,
-            view.Lighten(color, .62).B)), Math.Max(1, width * .18))
-        {
-            StartLineCap = PenLineCap.Round,
-            EndLineCap = PenLineCap.Round
-        }, path);
+        dc.DrawGeometry(null,
+            new Pen(new SolidColorBrush(Color.FromArgb(
+                105, view.Lighten(color, .62).R, view.Lighten(color, .62).G,
+                view.Lighten(color, .62).B)), Math.Max(1, width * .18))
+            {
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round
+            }, path);
 
         dc.DrawEllipse(new SolidColorBrush(view.Lighten(color, .25)), null, end, width * .36, width * .36);
-    }
-
-    internal Color BossColor(AlienBossKind kind)
-    {
-        return kind switch
-        {
-            AlienBossKind.SludgeMaw => Color.FromRgb(143, 232, 79),
-            AlienBossKind.EyeTyrant => Color.FromRgb(217, 118, 255),
-            AlienBossKind.BoneBroodmother => Color.FromRgb(255, 140, 77),
-            AlienBossKind.DreadHarvester => Color.FromRgb(213, 217, 74),
-            AlienBossKind.SolarWarden => Color.FromRgb(255, 207, 84),
-            _ => Color.FromRgb(86, 241, 210)
-        };
     }
 }

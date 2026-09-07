@@ -170,7 +170,8 @@ internal sealed partial class CollisionService
             {
                 Pickup pickup = game.Pickups[pickupIndex];
 
-                if (!pickup.Alive || pickup.Kind is not (PickupKind.Canister or PickupKind.RescueShip
+                if (!pickup.Alive || pickup.Kind is not
+                    (PickupKind.Canister or PickupKind.RescueShip
                         or PickupKind.TimeFreeze or PickupKind.SmartBomb or PickupKind.RicochetArena) ||
                     !game.TouchingPickup(pickup))
                 {
@@ -263,105 +264,6 @@ internal sealed partial class CollisionService
         }
     }
 
-    private void FailBonusStage(GameEngine game, Asteroid impact)
-    {
-        if (game.Mode != GameMode.Playing || !game.IsBonusStage || game.BonusStageFailed)
-        {
-            return;
-        }
-
-        game.BonusStageFailed = true;
-        game.BonusAsteroidsRemaining = 0;
-
-        foreach (Asteroid asteroid in game.Asteroids)
-        {
-            if (asteroid.ExitsArena)
-            {
-                asteroid.Alive = false;
-            }
-        }
-
-        game.WaveBaseCash = 0;
-        game.WaveCometCash = 0;
-        game.LevelBonusCash = 0;
-        game.Multiplier = 1;
-        game.Explosion(impact.Position, 30, 0xffff6b64);
-        game.SpawnShockwave(impact.Position, .65, 0xffff745f, 155);
-        game.SpawnFloatingText(impact.Position, "BONUS FAILED  $0", 0xffff8175);
-        game.Player.Velocity *= .35;
-        game.ShowBanner("BONUS STAGE FAILED - $0", 2.2);
-        game.Audio.Play(SoundCue.BonusFailed, .9);
-        game.BeginWaveOutro();
-    }
-
-    private void RamAsteroid(GameEngine game, Asteroid asteroid)
-    {
-        double shieldCost = asteroid.Colossal
-            ? 48
-            : asteroid.Mega ? 34 : asteroid.Size switch { 3 => 24, 2 => 17, _ => 10 };
-
-        game.Player.Shield = Math.Max(0, game.Player.Shield - shieldCost);
-
-        V2 deflection = (asteroid.ExitsArena
-            ? game.Player.Position - asteroid.Position
-            : game.ArenaDelta(asteroid.Position, game.Player.Position)).Normalized;
-
-        if (deflection.LengthSquared < .001)
-        {
-            deflection = -game.Player.Velocity.Normalized;
-        }
-
-        game.Player.Velocity += deflection * (65 + asteroid.Size * 22);
-        game.Player.Invulnerable = .65;
-        game.SpawnShockwave(game.Player.Position, .34, 0xff65e7ff, 72 + asteroid.Size * 10);
-        ShowShieldSave(game);
-
-        if (asteroid.ExitsArena)
-        {
-            asteroid.Alive = false;
-            game.Explosion(asteroid.Position, 20, 0xffbdefff);
-            RegisterShieldImpact(game, asteroid.Position, 1);
-            return;
-        }
-
-        if (asteroid.Steel)
-        {
-            asteroid.Steel = false;
-            asteroid.HitPoints = 1;
-            game.ShowBanner("STEEL CORE RAMMED", 1.2);
-        }
-
-        HitAsteroid(game, asteroid);
-        RegisterShieldImpact(game, asteroid.Position, 1);
-    }
-
-    private void RegisterShieldImpact(GameEngine game, V2 position, double strength)
-    {
-        game.ShieldImpactPoint = position;
-        game.ShieldImpactTime = .42;
-        game.SpawnShockwave(game.Player.Position, .48, 0xff73efff, 118);
-        game.SpawnShockwave(position, .32, 0xffe8ffff, 62);
-        game.Spark(position, 0xffd9ffff, 18);
-        game.Spark(game.Player.Position, 0xff55dfff, 10);
-        game.Audio.Play(SoundCue.ShieldImpact, Math.Clamp(strength, 0, 1));
-    }
-
-    private static void ShowShieldSave(GameEngine game)
-    {
-        game.Audio.Play(SoundCue.ShieldSave, .9);
-    }
-
-    private static void BreakReflectionShield(GameEngine game, V2 position)
-    {
-        game.ReflectionShieldActive = false;
-        game.ShieldImpactPoint = position;
-        game.ShieldImpactTime = .5;
-        game.SpawnShockwave(game.Player.Position, .6, 0xffffc95b, 148);
-        game.Spark(position, 0xffffea9c, 22);
-        game.ShowBanner("REFLECTION SHIELD BROKEN", 1.35);
-        game.Audio.Play(SoundCue.ReflectionBreak, .92);
-    }
-
     internal void HitAsteroid(GameEngine game, Asteroid asteroid, int damage = 1)
     {
         if (asteroid.ExitsArena)
@@ -450,7 +352,12 @@ internal sealed partial class CollisionService
         }
 
         game.RollDrop(asteroid.Position);
-        game.Audio.Play(SoundCue.AsteroidExplosion, asteroid.Size == 3 ? 1 : asteroid.Size == 2 ? .9 : .82);
+
+        game.Audio.Play(SoundCue.AsteroidExplosion, asteroid.Size == 3
+            ? 1
+            : asteroid.Size == 2
+                ? .9
+                : .82);
     }
 
     internal int RollAsteroidFragmentCount(GameEngine game)
@@ -522,48 +429,6 @@ internal sealed partial class CollisionService
         }
     }
 
-    private static SoundCue BossHitCue(AlienBossKind kind)
-    {
-        return kind switch
-        {
-            AlienBossKind.SludgeMaw => SoundCue.SludgeMawHit,
-            AlienBossKind.EyeTyrant => SoundCue.EyeTyrantHit,
-            AlienBossKind.BoneBroodmother => SoundCue.BoneBroodmotherHit,
-            AlienBossKind.DreadHarvester => SoundCue.DreadHarvesterHit,
-            AlienBossKind.SolarWarden => SoundCue.SolarWardenHit,
-            _ => SoundCue.VoidLeechHit
-        };
-    }
-
-    private void DestroyBoss(GameEngine game, AlienBoss boss)
-    {
-        boss.Alive = false;
-        int reward = 5_000 + boss.Encounter * 1_500;
-        game.AddScore(reward);
-
-        foreach (Shot shot in game.Shots)
-        {
-            if (shot is { Alive: true, BossShot: true })
-            {
-                shot.Alive = false;
-            }
-        }
-
-        game.Explosion(boss.Position, 92, game.BossTint(boss.Kind));
-
-        for (int i = 0; i < 3; i++)
-        {
-            V2 burst = boss.Position + game.RandomDirection() * game.Random.Next(20, 68);
-            game.Explosion(burst, 24, i == 1 ? 0xffffbd62 : game.BossTint(boss.Kind));
-        }
-
-        game.SpawnShockwave(boss.Position, 1.05, game.BossTint(boss.Kind), 330);
-        game.SpawnFloatingText(boss.Position, $"BOSS BOUNTY  +${reward:N0}", 0xffffdc78);
-        game.Announce("BOSS DESTROYED", 2.8);
-        game.Audio.Play(SoundCue.ShipBlast);
-        game.Audio.Play(SoundCue.Explosion, .92);
-    }
-
     internal void DestroyMine(GameEngine game, HomingMine mine)
     {
         mine.Alive = false;
@@ -572,31 +437,6 @@ internal sealed partial class CollisionService
         game.SpawnShockwave(mine.Position, .48, 0xffffdf4d, 105);
         game.Audio.Play(SoundCue.MineHit);
         game.Audio.Play(SoundCue.Explosion, .82);
-    }
-
-    private void DestroyVortex(GameEngine game, GravityVortex vortex)
-    {
-        CollapseVortex(game, vortex, true);
-    }
-
-    private void CollapseVortex(GameEngine game, GravityVortex vortex, bool awardScore)
-    {
-        vortex.Alive = false;
-
-        if (game.IsDemoMode && awardScore)
-        {
-            game.DemoBlackHoleDestroyed = true;
-        }
-
-        if (awardScore)
-        {
-            game.AddScore(500);
-        }
-
-        game.SpawnShockwave(vortex.Position, 1.05, 0xffb069ff, 310);
-        game.Explosion(vortex.Position, 58, 0xff6ad7ff);
-        game.Audio.Play(SoundCue.VortexHit);
-        game.Audio.Play(SoundCue.Explosion, .92);
     }
 
     internal void DamagePlayer(GameEngine game, bool bypassShield = false, V2? impactPosition = null)
@@ -668,5 +508,173 @@ internal sealed partial class CollisionService
         game.ShieldReleaseTimer = 0;
         game.RespawnTimer = GameEngine.RespawnDelay;
         game.ShowBanner("SHIP DESTROYED", GameEngine.RespawnDelay);
+    }
+
+    private void FailBonusStage(GameEngine game, Asteroid impact)
+    {
+        if (game.Mode != GameMode.Playing || !game.IsBonusStage || game.BonusStageFailed)
+        {
+            return;
+        }
+
+        game.BonusStageFailed = true;
+        game.BonusAsteroidsRemaining = 0;
+
+        foreach (Asteroid asteroid in game.Asteroids)
+        {
+            if (asteroid.ExitsArena)
+            {
+                asteroid.Alive = false;
+            }
+        }
+
+        game.WaveBaseCash = 0;
+        game.WaveCometCash = 0;
+        game.LevelBonusCash = 0;
+        game.Multiplier = 1;
+        game.Explosion(impact.Position, 30, 0xffff6b64);
+        game.SpawnShockwave(impact.Position, .65, 0xffff745f, 155);
+        game.SpawnFloatingText(impact.Position, "BONUS FAILED  $0", 0xffff8175);
+        game.Player.Velocity *= .35;
+        game.ShowBanner("BONUS STAGE FAILED - $0", 2.2);
+        game.Audio.Play(SoundCue.BonusFailed, .9);
+        game.BeginWaveOutro();
+    }
+
+    private void RamAsteroid(GameEngine game, Asteroid asteroid)
+    {
+        double shieldCost = asteroid.Colossal
+            ? 48
+            : asteroid.Mega
+                ? 34
+                : asteroid.Size switch { 3 => 24, 2 => 17, _ => 10 };
+
+        game.Player.Shield = Math.Max(0, game.Player.Shield - shieldCost);
+
+        V2 deflection = (asteroid.ExitsArena
+            ? game.Player.Position - asteroid.Position
+            : game.ArenaDelta(asteroid.Position, game.Player.Position)).Normalized;
+
+        if (deflection.LengthSquared < .001)
+        {
+            deflection = -game.Player.Velocity.Normalized;
+        }
+
+        game.Player.Velocity += deflection * (65 + asteroid.Size * 22);
+        game.Player.Invulnerable = .65;
+        game.SpawnShockwave(game.Player.Position, .34, 0xff65e7ff, 72 + asteroid.Size * 10);
+        ShowShieldSave(game);
+
+        if (asteroid.ExitsArena)
+        {
+            asteroid.Alive = false;
+            game.Explosion(asteroid.Position, 20, 0xffbdefff);
+            RegisterShieldImpact(game, asteroid.Position, 1);
+            return;
+        }
+
+        if (asteroid.Steel)
+        {
+            asteroid.Steel = false;
+            asteroid.HitPoints = 1;
+            game.ShowBanner("STEEL CORE RAMMED", 1.2);
+        }
+
+        HitAsteroid(game, asteroid);
+        RegisterShieldImpact(game, asteroid.Position, 1);
+    }
+
+    private void RegisterShieldImpact(GameEngine game, V2 position, double strength)
+    {
+        game.ShieldImpactPoint = position;
+        game.ShieldImpactTime = .42;
+        game.SpawnShockwave(game.Player.Position, .48, 0xff73efff, 118);
+        game.SpawnShockwave(position, .32, 0xffe8ffff, 62);
+        game.Spark(position, 0xffd9ffff, 18);
+        game.Spark(game.Player.Position, 0xff55dfff, 10);
+        game.Audio.Play(SoundCue.ShieldImpact, Math.Clamp(strength, 0, 1));
+    }
+
+    private static void ShowShieldSave(GameEngine game)
+    {
+        game.Audio.Play(SoundCue.ShieldSave, .9);
+    }
+
+    private static void BreakReflectionShield(GameEngine game, V2 position)
+    {
+        game.ReflectionShieldActive = false;
+        game.ShieldImpactPoint = position;
+        game.ShieldImpactTime = .5;
+        game.SpawnShockwave(game.Player.Position, .6, 0xffffc95b, 148);
+        game.Spark(position, 0xffffea9c, 22);
+        game.ShowBanner("REFLECTION SHIELD BROKEN", 1.35);
+        game.Audio.Play(SoundCue.ReflectionBreak, .92);
+    }
+
+    private static SoundCue BossHitCue(AlienBossKind kind)
+    {
+        return kind switch
+        {
+            AlienBossKind.SludgeMaw => SoundCue.SludgeMawHit,
+            AlienBossKind.EyeTyrant => SoundCue.EyeTyrantHit,
+            AlienBossKind.BoneBroodmother => SoundCue.BoneBroodmotherHit,
+            AlienBossKind.DreadHarvester => SoundCue.DreadHarvesterHit,
+            AlienBossKind.SolarWarden => SoundCue.SolarWardenHit,
+            _ => SoundCue.VoidLeechHit
+        };
+    }
+
+    private void DestroyBoss(GameEngine game, AlienBoss boss)
+    {
+        boss.Alive = false;
+        int reward = 5_000 + boss.Encounter * 1_500;
+        game.AddScore(reward);
+
+        foreach (Shot shot in game.Shots)
+        {
+            if (shot is { Alive: true, BossShot: true })
+            {
+                shot.Alive = false;
+            }
+        }
+
+        game.Explosion(boss.Position, 92, game.BossTint(boss.Kind));
+
+        for (int i = 0; i < 3; i++)
+        {
+            V2 burst = boss.Position + game.RandomDirection() * game.Random.Next(20, 68);
+            game.Explosion(burst, 24, i == 1 ? 0xffffbd62 : game.BossTint(boss.Kind));
+        }
+
+        game.SpawnShockwave(boss.Position, 1.05, game.BossTint(boss.Kind), 330);
+        game.SpawnFloatingText(boss.Position, $"BOSS BOUNTY  +${reward:N0}", 0xffffdc78);
+        game.Announce("BOSS DESTROYED", 2.8);
+        game.Audio.Play(SoundCue.ShipBlast);
+        game.Audio.Play(SoundCue.Explosion, .92);
+    }
+
+    private void DestroyVortex(GameEngine game, GravityVortex vortex)
+    {
+        CollapseVortex(game, vortex, true);
+    }
+
+    private void CollapseVortex(GameEngine game, GravityVortex vortex, bool awardScore)
+    {
+        vortex.Alive = false;
+
+        if (game.IsDemoMode && awardScore)
+        {
+            game.DemoBlackHoleDestroyed = true;
+        }
+
+        if (awardScore)
+        {
+            game.AddScore(500);
+        }
+
+        game.SpawnShockwave(vortex.Position, 1.05, 0xffb069ff, 310);
+        game.Explosion(vortex.Position, 58, 0xff6ad7ff);
+        game.Audio.Play(SoundCue.VortexHit);
+        game.Audio.Play(SoundCue.Explosion, .92);
     }
 }

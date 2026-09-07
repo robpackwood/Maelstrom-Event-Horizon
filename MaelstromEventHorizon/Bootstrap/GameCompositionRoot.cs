@@ -55,10 +55,11 @@ internal static class GameCompositionRoot
         services.AddSingleton<GameView>();
         services.AddSingleton<GameWindow>();
 
-        return services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true
-        });
+        return services.BuildServiceProvider(
+            new ServiceProviderOptions
+            {
+                ValidateOnBuild = true,
+                ValidateScopes = true
+            });
     }
 }

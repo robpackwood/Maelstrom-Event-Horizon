@@ -21,16 +21,6 @@ internal sealed class ScoreTransitionService
         game.WaveCometCash += amount;
     }
 
-    private void BankScore(GameEngine game, int amount)
-    {
-        if (amount <= 0)
-        {
-            return;
-        }
-
-        game.Score += amount;
-    }
-
     internal void EnsureLuckyWaveEvents(GameEngine game)
     {
         if (game.BonusSpawnsDisabled)
@@ -55,45 +45,6 @@ internal sealed class ScoreTransitionService
         {
             game.CometTimer = 1.4 + game.Random.NextDouble() * 3.2;
         }
-    }
-
-    private void BeginWaveSummary(GameEngine game)
-    {
-        if (game.Mode != GameMode.WaveOutro)
-        {
-            return;
-        }
-
-        ClearCompletedWaveObjects(game);
-        game.SummaryBaseCash = game.WaveBaseCash;
-        game.SummaryCometCash = game.WaveCometCash;
-        game.SummaryLevelBonusCash = game.LevelBonusCash;
-        game.SummaryMultiplier = game.Multiplier;
-
-        game.SummaryTotalCash = game.SummaryBaseCash +
-                                (game.SummaryLevelBonusCash + game.SummaryCometCash) * game.SummaryMultiplier;
-
-        game.SummaryDeposited = 0;
-        game.SummaryElapsed = 0;
-        game.SummaryScreenElapsed = 0;
-        game.CashTickCooldown = 0;
-        bool earnedCashBonus = game.SummaryTotalCash > 10_000;
-        game.TransitionAlpha = 1;
-        game.Mode = GameMode.WaveSummary;
-        game.Audio.StartSummaryMusic(earnedCashBonus);
-    }
-
-    private void ClearCompletedWaveObjects(GameEngine game)
-    {
-        game.Audio.SetCanisterPulseActive(false);
-        game.Pickups.Clear();
-        game.Comets.Clear();
-        game.Bosses.Clear();
-        game.FloatingTexts.Clear();
-        game.Shots.Clear();
-        game.Mines.Clear();
-        game.Vortices.Clear();
-        game.Novas.Clear();
     }
 
     internal void UpdateWaveSummary(GameEngine game, double dt)
@@ -151,17 +102,6 @@ internal sealed class ScoreTransitionService
                 DisableBonusSpawns(game);
             }
         }
-    }
-
-    private void DisableBonusSpawns(GameEngine game)
-    {
-        game.BonusSpawnsDisabled = true;
-        game.CanisterTimer = -1;
-        game.MultiplierTimer = -1;
-        game.CometTimer = -1;
-        game.RescueTimer = -1;
-        game.CometStormRemaining = 0;
-        game.CometStormWave = false;
     }
 
     internal void CompleteWaveSummary(GameEngine game)
@@ -231,23 +171,6 @@ internal sealed class ScoreTransitionService
         }
 
         BeginWaveSummary(game);
-    }
-
-    private static void SetWaveExitCourse(GameEngine game)
-    {
-        V2 direction = V2.FromAngle(game.Player.Angle);
-        game.Player.Velocity = direction * GameEngine.WaveExitSpeed;
-    }
-
-    private static bool HasExitedArena(GameEngine game)
-    {
-        var ship = game.Player;
-        double margin = ship.Radius + 32;
-
-        return ship.Position.X < -margin ||
-               ship.Position.X > GameEngine.Width + margin ||
-               ship.Position.Y < -margin ||
-               ship.Position.Y > GameEngine.Height + margin;
     }
 
     internal void BeginWaveSummaryExit(GameEngine game)
@@ -322,5 +245,82 @@ internal sealed class ScoreTransitionService
         game.ShieldImpactTime = 0;
         game.TurnVelocity = 0;
         game.ThrustRamp = 0;
+    }
+
+    private void BankScore(GameEngine game, int amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        game.Score += amount;
+    }
+
+    private void BeginWaveSummary(GameEngine game)
+    {
+        if (game.Mode != GameMode.WaveOutro)
+        {
+            return;
+        }
+
+        ClearCompletedWaveObjects(game);
+        game.SummaryBaseCash = game.WaveBaseCash;
+        game.SummaryCometCash = game.WaveCometCash;
+        game.SummaryLevelBonusCash = game.LevelBonusCash;
+        game.SummaryMultiplier = game.Multiplier;
+
+        game.SummaryTotalCash = game.SummaryBaseCash +
+                                (game.SummaryLevelBonusCash + game.SummaryCometCash) * game.SummaryMultiplier;
+
+        game.SummaryDeposited = 0;
+        game.SummaryElapsed = 0;
+        game.SummaryScreenElapsed = 0;
+        game.CashTickCooldown = 0;
+        bool earnedCashBonus = game.SummaryTotalCash > 10_000;
+        game.TransitionAlpha = 1;
+        game.Mode = GameMode.WaveSummary;
+        game.Audio.StartSummaryMusic(earnedCashBonus);
+    }
+
+    private void ClearCompletedWaveObjects(GameEngine game)
+    {
+        game.Audio.SetCanisterPulseActive(false);
+        game.Pickups.Clear();
+        game.Comets.Clear();
+        game.Bosses.Clear();
+        game.FloatingTexts.Clear();
+        game.Shots.Clear();
+        game.Mines.Clear();
+        game.Vortices.Clear();
+        game.Novas.Clear();
+    }
+
+    private void DisableBonusSpawns(GameEngine game)
+    {
+        game.BonusSpawnsDisabled = true;
+        game.CanisterTimer = -1;
+        game.MultiplierTimer = -1;
+        game.CometTimer = -1;
+        game.RescueTimer = -1;
+        game.CometStormRemaining = 0;
+        game.CometStormWave = false;
+    }
+
+    private static void SetWaveExitCourse(GameEngine game)
+    {
+        V2 direction = V2.FromAngle(game.Player.Angle);
+        game.Player.Velocity = direction * GameEngine.WaveExitSpeed;
+    }
+
+    private static bool HasExitedArena(GameEngine game)
+    {
+        var ship = game.Player;
+        double margin = ship.Radius + 32;
+
+        return ship.Position.X < -margin ||
+               ship.Position.X > GameEngine.Width + margin ||
+               ship.Position.Y < -margin ||
+               ship.Position.Y > GameEngine.Height + margin;
     }
 }

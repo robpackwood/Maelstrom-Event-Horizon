@@ -1,3 +1,14 @@
+Trance Battle, Trance Boss Battle, and Space Boss Battle
+Music by MintoDog
+Sources: https://opengameart.org/content/trance-battle
+https://opengameart.org/content/trance-boss-battle
+https://opengameart.org/content/space-boss-battle
+
+Released under CC0 1.0 Universal / Public Domain.
+https://creativecommons.org/publicdomain/zero/1.0/
+Changes: source MP3 files redistributed under wave-specific filenames.
+Used for regular waves 3, 5, and 10, including with bosses and bonuses disabled.
+
 Through The Universe
 Music by Vitalezzz
 Source: https://opengameart.org/content/through-the-universe
@@ -128,3 +139,59 @@ https://creativecommons.org/licenses/by/4.0/
 Changes: the loopable MP3 is redistributed under a project-specific filename.
 
 No author listed above endorses this game or its publisher.
+
+Epic Journey
+Music by tcarisland
+Source: https://opengameart.org/content/epic-journey
+
+Released under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+Orchestral Adventure
+Music by CodeManu
+Source: https://opengameart.org/content/orchestral-adventure
+
+Released under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+The Story So Far.. - RPG Title Screen Music
+Music by HitCtrl
+Source: https://opengameart.org/content/the-story-so-far-rpg-title-screen-music
+
+Released under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+Messengers From Above
+Music by ryanyunck
+Source: https://opengameart.org/content/messengers-from-above
+
+Released under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+Space Theme
+Music by JSKNYC
+Source: https://opengameart.org/content/space-theme
+
+Released under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+Lost Signal Main Theme (WIP)
+Music by PetterTheSturgeon
+Source: https://opengameart.org/content/sci-fi-electronic-lost-signal
+
+Released under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+Star Run
+Music by Bobjt
+Source: https://opengameart.org/content/star-run
+
+Released under CC0 1.0 Universal / Public Domain.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Upbeat Sci-Fi Intro
+Music by Joe Reynolds (Professorlamp)
+Source: https://opengameart.org/content/upbeat-sci-fi-intro
+
+Released under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/

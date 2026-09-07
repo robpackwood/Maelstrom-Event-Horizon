@@ -12,8 +12,20 @@ namespace MaelstromEventHorizon.Application;
 
 internal sealed class GameEngine
 {
-    public const double Width = 1280;
-    public const double Height = 720;
+    private const int MaxPooledShots = 240;
+    private const int MaxPooledParticles = 900;
+    private const int MaxPooledShockwaves = 24;
+    private const int MaxPooledFloatingTexts = 24;
+    private const double SummaryInputDelay = 2;
+    private const double GameOverFadeDuration = .7;
+    private const double TitleDemoDelay = 60;
+    private const double DemoDuration = 30;
+    private readonly Stack<FloatingText> floatingTextPool = new();
+    private readonly Stack<Particle> particlePool = new();
+    private readonly IGameEngineServices services;
+    private readonly Stack<ShipDebris> shipDebrisPool = new();
+    private readonly Stack<Shockwave> shockwavePool = new();
+    private readonly Stack<Shot> shotPool = new();
     internal const double PlayerMaxSpeed = 476;
     internal const double PlayerShotSpeed = 601.92;
     internal const double PlayerVortexGravity = 6_500_000;
@@ -21,35 +33,22 @@ internal sealed class GameEngine
     internal const double ThreatRetreatDuration = 4;
     internal const double ShieldReleaseDelay = .5;
     internal const double ArenaWallInset = 12;
-    internal const int TitleMenuItemCount = 10;
+    internal const int TitleMenuItemCount = 11;
+    internal const int WaveMusicPreviewCount = 18;
     internal const int MaxLives = 5;
     internal const double VolumeStep = .05;
-    private const int MaxPooledShots = 240;
-    private const int MaxPooledParticles = 900;
-    private const int MaxPooledShockwaves = 24;
-    private const int MaxPooledFloatingTexts = 24;
     internal const double FadeToSummaryDuration = .7;
     internal const double SummaryFadeInDuration = .55;
     internal const double WaveExitDelay = 5;
     internal const double WaveExitSpeed = 315;
-    private const double SummaryInputDelay = 2;
     internal const double FadeToWaveDuration = .55;
     internal const double WaveFadeInDuration = .8;
     internal const double GameOverDelayDuration = 3;
-    private const double GameOverFadeDuration = .7;
-    private const double TitleDemoDelay = 60;
-    private const double DemoDuration = 30;
     internal static readonly int[] CometValues = [1000, 2000, 3000, 4000, 5000];
     internal readonly IAudioService Audio;
     internal readonly IDisplaySettingsStore DisplaySettingsStore;
     internal readonly IHighScoreRepository HighScoreRepository;
     internal readonly IRandomSource Random;
-    private readonly Stack<FloatingText> floatingTextPool = new();
-    private readonly Stack<Particle> particlePool = new();
-    private readonly IGameEngineServices services;
-    private readonly Stack<ShipDebris> shipDebrisPool = new();
-    private readonly Stack<Shockwave> shockwavePool = new();
-    private readonly Stack<Shot> shotPool = new();
     internal bool BlackHoleSpawned;
     internal double BlackHoleTimer = -1;
     internal double BonusAsteroidSpawnTimer;
@@ -102,6 +101,8 @@ internal sealed class GameEngine
     internal string TitleSecretBuffer = "";
     internal double TransitionElapsed;
     internal double TurnVelocity;
+    internal bool RestoreGiantShipAfterBonus { get; set; }
+    internal Dictionary<PowerupKind, int> UpgradeWavesRemaining { get; } = [];
 
     public GameEngine(
         IAudioService audio, IHighScoreRepository highScoreRepository, IDisplaySettingsStore displaySettingsStore,
@@ -132,6 +133,12 @@ internal sealed class GameEngine
         }
     }
 
+    internal double RenderInterpolation { get; set; }
+    internal long PresentedFrame { get; set; }
+    internal int VisualQuality { get; private set; }
+    public const double Width = 1280;
+    public const double Height = 720;
+
     public GameMode Mode { get; internal set; } = GameMode.Title;
     public Ship Player { get; internal set; } = new(new V2(Width / 2, Height / 2));
     public int Score { get; internal set; }
@@ -144,7 +151,6 @@ internal sealed class GameEngine
     public int LevelBonusCash { get; internal set; }
     public bool IsBonusStage { get; internal set; }
     public bool IsBossStage { get; internal set; }
-    internal bool RestoreGiantShipAfterBonus { get; set; }
     public bool BossCountdownActive => IsBossStage && BossCountdown > 0;
     public bool BonusStageFailed { get; internal set; }
     public BonusStageKind BonusStageVariant { get; internal set; }
@@ -197,7 +203,6 @@ internal sealed class GameEngine
     public bool LaserShotsActive { get; internal set; }
     public bool DoubleShotSizeActive { get; internal set; }
     public bool RicochetArenaActive { get; internal set; }
-    internal Dictionary<PowerupKind, int> UpgradeWavesRemaining { get; } = [];
     public double TotalTime { get; private set; }
     public double BonusTravelTime { get; internal set; }
     public double ShieldImpactTime { get; internal set; }
@@ -228,6 +233,7 @@ internal sealed class GameEngine
     public List<HighScoreEntry> HighScores { get; }
     public ControlBindings Bindings { get; }
     public int TitleMenuSelection { get; internal set; }
+    public int WaveMusicPreviewWave { get; internal set; } = 1;
     public int ControlSelection { get; internal set; }
     public bool WaitingForBinding { get; internal set; }
     public bool FullScreenEnabled { get; internal set; }
@@ -236,8 +242,6 @@ internal sealed class GameEngine
     public double MusicVolume { get; internal set; }
     public double EffectsVolume { get; internal set; }
     public int FrameRateLimit { get; private set; }
-    internal double RenderInterpolation { get; set; }
-    internal long PresentedFrame { get; set; }
     public bool IsDemoMode { get; internal set; }
     public bool BonusOnlyMode { get; internal set; }
     public bool BossOnlyMode { get; internal set; }
@@ -255,7 +259,6 @@ internal sealed class GameEngine
     public List<FloatingText> FloatingTexts { get; } = [];
     public List<ShipDebris> ShipDebrisPieces { get; } = [];
     public List<Star> Stars { get; } = [];
-    internal int VisualQuality { get; private set; }
 
     public event Action<bool>? FullScreenChanged;
 
@@ -383,6 +386,31 @@ internal sealed class GameEngine
         {
             ScheduleEvents(dt);
         }
+    }
+
+    public bool HandleCommandKey(Key key, bool isRepeat)
+    {
+        return services.GameInputService.HandleCommandKey(this, key, isRepeat);
+    }
+
+    public void HandleTextInput(string text)
+    {
+        services.GameInputService.HandleTextInput(this, text);
+    }
+
+    public bool HandleNameEntryKey(Key key)
+    {
+        return services.GameInputService.HandleNameEntryKey(this, key);
+    }
+
+    public string BossName(AlienBossKind kind)
+    {
+        return services.EffectsPhysicsService.BossName(kind);
+    }
+
+    public string PowerName(PowerupKind kind)
+    {
+        return services.EffectsPhysicsService.PowerName(kind);
     }
 
     internal Shot SpawnShot(V2 position, V2 velocity, bool enemy, double lifetime)
@@ -533,85 +561,14 @@ internal sealed class GameEngine
         ShipDebrisPieces.Clear();
     }
 
-    private static void RecycleDead<T>(List<T> active, Stack<T> pool) where T : Body
-    {
-        for (int i = active.Count - 1; i >= 0; i--)
-        {
-            if (!active[i].Alive)
-            {
-                pool.Push(active[i]);
-                active.RemoveAt(i);
-            }
-        }
-    }
-
-    private static void TrimPool<T>(List<T> active, Stack<T> pool, int maximum)
-    {
-        while (active.Count >= maximum)
-        {
-            pool.Push(active[0]);
-            active.RemoveAt(0);
-        }
-    }
-
     internal void RaiseFullScreenChanged(bool enabled)
     {
         FullScreenChanged?.Invoke(enabled);
     }
 
-    private void StartDemo()
-    {
-        services.GameInputService.StartDemo(this);
-    }
-
-    public bool HandleCommandKey(Key key, bool isRepeat)
-    {
-        return services.GameInputService.HandleCommandKey(this, key, isRepeat);
-    }
-
-    private void ReturnToTitle()
-    {
-        services.GameInputService.ReturnToTitle(this);
-    }
-
-    public void HandleTextInput(string text)
-    {
-        services.GameInputService.HandleTextInput(this, text);
-    }
-
-    public bool HandleNameEntryKey(Key key)
-    {
-        return services.GameInputService.HandleNameEntryKey(this, key);
-    }
-
-    private void TickTimers(double dt)
-    {
-        services.PlayerSimulationService.TickTimers(this, dt);
-    }
-
-    private void UpdatePlayer(double dt)
-    {
-        services.PlayerSimulationService.UpdatePlayer(this, dt);
-    }
-
-    private void UpdateDemoPlayer(double dt)
-    {
-        services.PlayerSimulationService.UpdateDemoPlayer(this, dt);
-    }
-
-    private void UpdateDemoScript()
-    {
-        services.PlayerSimulationService.UpdateDemoScript(this);
-    }
-
     internal void FirePlayer()
     {
         services.PlayerSimulationService.FirePlayer(this);
-    }
-
-    private void UpdateWorld(double dt)
-    {
-        services.PlayerSimulationService.UpdateWorld(this, dt);
     }
 
     internal void CompleteBonusAsteroid(Asteroid asteroid)
@@ -637,11 +594,6 @@ internal sealed class GameEngine
     internal void ApplyPlayerGravity(double dt)
     {
         services.BossCombatService.ApplyPlayerGravity(this, dt);
-    }
-
-    private void HandleCollisions()
-    {
-        services.CollisionService.HandleCollisions(this);
     }
 
     internal void HitAsteroid(Asteroid asteroid, int damage = 1)
@@ -672,11 +624,6 @@ internal sealed class GameEngine
     internal void DamagePlayer(bool bypassShield = false, V2? impactPosition = null)
     {
         services.CollisionService.DamagePlayer(this, bypassShield, impactPosition);
-    }
-
-    private void UpdateDeathEffects(double dt)
-    {
-        services.PowerupService.UpdateDeathEffects(this, dt);
     }
 
     internal void RespawnPlayer()
@@ -717,11 +664,6 @@ internal sealed class GameEngine
     internal void NeutralizeNova(Nova nova)
     {
         services.PowerupService.NeutralizeNova(this, nova);
-    }
-
-    private void ScheduleEvents(double dt)
-    {
-        services.WaveEventService.ScheduleEvents(this, dt);
     }
 
     internal void BeginNextWave()
@@ -834,11 +776,6 @@ internal sealed class GameEngine
         services.ScoreTransitionService.EnsureLuckyWaveEvents(this);
     }
 
-    private void UpdateWaveSummary(double dt)
-    {
-        services.ScoreTransitionService.UpdateWaveSummary(this, dt);
-    }
-
     internal void UpdateLevelBonus(double dt)
     {
         services.ScoreTransitionService.UpdateLevelBonus(this, dt);
@@ -854,24 +791,9 @@ internal sealed class GameEngine
         services.ScoreTransitionService.BeginWaveOutro(this);
     }
 
-    private void UpdateWaveOutro(double dt)
-    {
-        services.ScoreTransitionService.UpdateWaveOutro(this, dt);
-    }
-
     internal void BeginWaveSummaryExit()
     {
         services.ScoreTransitionService.BeginWaveSummaryExit(this);
-    }
-
-    private void UpdateWaveSummaryExit(double dt)
-    {
-        services.ScoreTransitionService.UpdateWaveSummaryExit(this, dt);
-    }
-
-    private void UpdateWaveIntro(double dt)
-    {
-        services.ScoreTransitionService.UpdateWaveIntro(this, dt);
     }
 
     internal void Hyperspace()
@@ -919,11 +841,6 @@ internal sealed class GameEngine
         services.EffectsPhysicsService.AsteroidBreakup(this, position, count, color);
     }
 
-    private void RemoveDead()
-    {
-        services.EffectsPhysicsService.RemoveDead(this);
-    }
-
     internal void ClearWorld()
     {
         services.EffectsPhysicsService.ClearWorld(this);
@@ -939,20 +856,6 @@ internal sealed class GameEngine
     internal void SpawnShipDestructionCloud(V2 position, V2 velocity, double scale)
     {
         services.EffectsPhysicsService.SpawnShipDestructionCloud(this, position, velocity, scale);
-    }
-
-    private void UpdateCanisterPulse()
-    {
-        for (int i = 0; i < Pickups.Count; i++)
-        {
-            if (Pickups[i] is { Alive: true, Kind: PickupKind.Canister })
-            {
-                Audio.SetCanisterPulseActive(true);
-                return;
-            }
-        }
-
-        Audio.SetCanisterPulseActive(false);
     }
 
     internal void TriggerScreenShake(double duration, double magnitude)
@@ -1020,18 +923,118 @@ internal sealed class GameEngine
         services.EffectsPhysicsService.ShowBanner(this, text, duration);
     }
 
-    public string BossName(AlienBossKind kind)
-    {
-        return services.EffectsPhysicsService.BossName(kind);
-    }
-
     internal uint BossTint(AlienBossKind kind)
     {
         return services.EffectsPhysicsService.BossTint(kind);
     }
 
-    public string PowerName(PowerupKind kind)
+    private static void RecycleDead<T>(List<T> active, Stack<T> pool) where T : Body
     {
-        return services.EffectsPhysicsService.PowerName(kind);
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            if (!active[i].Alive)
+            {
+                pool.Push(active[i]);
+                active.RemoveAt(i);
+            }
+        }
+    }
+
+    private static void TrimPool<T>(List<T> active, Stack<T> pool, int maximum)
+    {
+        while (active.Count >= maximum)
+        {
+            pool.Push(active[0]);
+            active.RemoveAt(0);
+        }
+    }
+
+    private void StartDemo()
+    {
+        services.GameInputService.StartDemo(this);
+    }
+
+    private void ReturnToTitle()
+    {
+        services.GameInputService.ReturnToTitle(this);
+    }
+
+    private void TickTimers(double dt)
+    {
+        services.PlayerSimulationService.TickTimers(this, dt);
+    }
+
+    private void UpdatePlayer(double dt)
+    {
+        services.PlayerSimulationService.UpdatePlayer(this, dt);
+    }
+
+    private void UpdateDemoPlayer(double dt)
+    {
+        services.PlayerSimulationService.UpdateDemoPlayer(this, dt);
+    }
+
+    private void UpdateDemoScript()
+    {
+        services.PlayerSimulationService.UpdateDemoScript(this);
+    }
+
+    private void UpdateWorld(double dt)
+    {
+        services.PlayerSimulationService.UpdateWorld(this, dt);
+    }
+
+    private void HandleCollisions()
+    {
+        services.CollisionService.HandleCollisions(this);
+    }
+
+    private void UpdateDeathEffects(double dt)
+    {
+        services.PowerupService.UpdateDeathEffects(this, dt);
+    }
+
+    private void ScheduleEvents(double dt)
+    {
+        services.WaveEventService.ScheduleEvents(this, dt);
+    }
+
+    private void UpdateWaveSummary(double dt)
+    {
+        services.ScoreTransitionService.UpdateWaveSummary(this, dt);
+    }
+
+    private void UpdateWaveOutro(double dt)
+    {
+        services.ScoreTransitionService.UpdateWaveOutro(this, dt);
+    }
+
+    private void UpdateWaveSummaryExit(double dt)
+    {
+        services.ScoreTransitionService.UpdateWaveSummaryExit(this, dt);
+    }
+
+    private void UpdateWaveIntro(double dt)
+    {
+        services.ScoreTransitionService.UpdateWaveIntro(this, dt);
+    }
+
+    private void RemoveDead()
+    {
+        services.EffectsPhysicsService.RemoveDead(this);
+    }
+
+    private void UpdateCanisterPulse()
+    {
+        for (int i = 0; i < Pickups.Count; i++)
+        {
+            if (Pickups[i] is { Alive: true, Kind: PickupKind.Canister })
+            {
+                Audio.SetCanisterPulseActive(true);
+                return;
+            }
+        }
+
+        Audio.SetCanisterPulseActive(false);
     }
 }

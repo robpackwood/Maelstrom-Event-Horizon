@@ -66,307 +66,6 @@ internal sealed class EffectsHudRenderer
         DrawShots(view, dc, true);
     }
 
-    private void DrawShots(GameView view, DrawingContext dc, bool? spriteShotsOnly)
-    {
-        foreach (Shot shot in view.Game.Shots)
-        {
-            bool spriteShot = view.Game.RicochetArenaActive || !shot.Enemy;
-
-            if (spriteShotsOnly is not null && spriteShot != spriteShotsOnly.Value)
-            {
-                continue;
-            }
-
-            if (view.Game.RicochetArenaActive)
-            {
-                DrawRicochetShot(view, dc, shot);
-                continue;
-            }
-
-            if (shot.Sludge)
-            {
-                DrawSludgeShot(view, dc, shot);
-                continue;
-            }
-
-            double radius = shot.BossShot ? Math.Max(6.2, shot.Radius) : shot.Enemy ? 5.2 : Math.Max(4.3, shot.Radius);
-
-            Color color = shot.BossShot
-                ? view.FromArgb(shot.Tint)
-                : shot.Enemy
-                    ? Color.FromRgb(83, 119, 255)
-                    : shot.PowerLevel switch
-                    {
-                        1 => Color.FromRgb(53, 238, 210),
-                        2 => Color.FromRgb(167, 116, 255),
-                        3 => Color.FromRgb(255, 104, 168),
-                        _ => Color.FromRgb(47, 201, 255)
-                    };
-
-            bool enhanced = shot.BossShot || shot is { Enemy: false, PowerLevel: > 0 };
-            (Brush Glow, Brush Body, Pen Outline) visual = GetShotVisual(view, color, enhanced, shot.PowerLevel);
-
-            BitmapSource? playerProjectileSprite = shot.Laser ? view.LaserShotSprite : view.PlayerShotSprite;
-
-            if (!shot.Enemy && playerProjectileSprite is not null)
-            {
-                double width = shot.Laser ? radius * 9.4 : radius * 3.8;
-                double height = shot.Laser ? radius * 16.2 : radius * 3.8;
-
-                if (!shot.Laser)
-                {
-                    dc.DrawEllipse(visual.Glow, null, view.Pt(shot.Position), radius * 1.8, radius * 1.8);
-                    dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius * 1.25, radius * 1.25);
-                }
-
-                if (shot.Laser)
-                {
-                    double strobe = .78 + .22 * Math.Sin(view.Game.TotalTime * 30 + shot.Age * 17);
-                    dc.PushOpacity(.42 + strobe * .28);
-                    DrawProjectileSprite(dc, playerProjectileSprite, shot, width * 1.14, height * 1.14);
-                    dc.Pop();
-                    dc.PushOpacity(strobe);
-                }
-
-                DrawProjectileSprite(dc, playerProjectileSprite, shot, width, height);
-
-                if (shot.Laser)
-                {
-                    dc.Pop();
-                }
-
-                if (shot.PowerLevel > 0)
-                {
-                    double orbit = radius * (1.28 + .05 * Math.Sin(view.Game.TotalTime * 18 + shot.Age * 9));
-
-                    dc.DrawArc(
-                        GetOrbitPen(color, shot.PowerLevel), view.Pt(shot.Position), orbit, shot.Angle * 180 / Math.PI,
-                        155 + shot.PowerLevel * 28);
-                }
-
-                continue;
-            }
-
-            if (shot.Laser)
-            {
-                V2 tail = shot.Position - shot.Velocity.Normalized * (radius * 5.5);
-                dc.DrawLine(new Pen(visual.Glow, radius * 1.8), view.Pt(tail), view.Pt(shot.Position));
-
-                dc.DrawLine(new Pen(Brushes.White, Math.Max(
-                    1.2, radius * .42)), view.Pt(tail), view.Pt(shot.Position));
-            }
-
-            dc.DrawEllipse(visual.Glow, null, view.Pt(shot.Position), radius * 2.15, radius * 2.15);
-            dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius, radius);
-
-            if (shot is { Enemy: false, PowerLevel: > 0 })
-            {
-                double orbit = radius * (1.28 + .05 * Math.Sin(view.Game.TotalTime * 18 + shot.Age * 9));
-
-                dc.DrawArc(
-                    GetOrbitPen(color, shot.PowerLevel), view.Pt(shot.Position), orbit, shot.Angle * 180 / Math.PI,
-                    155 + shot.PowerLevel * 28);
-            }
-        }
-    }
-
-    private Pen GetOrbitPen(Color color, int power)
-    {
-        (Color color, int power) key = (color, power);
-
-        if (shotOrbitPens.TryGetValue(key, out Pen? pen))
-        {
-            return pen;
-        }
-
-        return shotOrbitPens[key] =
-            FrozenPen(
-                new SolidColorBrush(Color.FromArgb((byte)(95 + power * 35), color.R, color.G, color.B)),
-                .7 + power * .28);
-    }
-
-    private (Brush Glow, Brush Body, Pen Outline) GetShotVisual(GameView view, Color color, bool enhanced, int power)
-    {
-        (Color color, bool enhanced) key = (color, enhanced);
-
-        if (shotVisuals.TryGetValue(key, out (Brush Glow, Brush Body, Pen Outline) cached))
-        {
-            return cached;
-        }
-
-        RadialGradientBrush glow = new();
-        glow.GradientStops.Add(new GradientStop(Color.FromArgb(105, color.R, color.G, color.B), 0));
-        glow.GradientStops.Add(new GradientStop(Color.FromArgb(35, color.R, color.G, color.B), .48));
-        glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1));
-
-        RadialGradientBrush sphere = new()
-        {
-            GradientOrigin = new Point(.32, .27),
-            Center = new Point(.4, .36),
-            RadiusX = .7,
-            RadiusY = .7
-        };
-
-        sphere.GradientStops.Add(new GradientStop(Colors.White, 0));
-
-        sphere.GradientStops.Add(new GradientStop(enhanced
-            ? view.Lighten(color, .58)
-            : Color.FromRgb(151, 226, 255), .24));
-
-        sphere.GradientStops.Add(new GradientStop(color, .6));
-
-        sphere.GradientStops.Add(new GradientStop(enhanced ? view.Darken(color, .72) : Color.FromRgb(9, 31, 103), 1));
-
-        glow.Freeze();
-        sphere.Freeze();
-
-        Pen outline = new(new SolidColorBrush(enhanced
-            ? view.Lighten(color, .38)
-            : Color.FromArgb(210, 174, 230, 255)),
-            .65 + power * .18);
-
-        outline.Freeze();
-        return shotVisuals[key] = (glow, sphere, outline);
-    }
-
-    private void DrawSludgeShot(GameView view, DrawingContext dc, Shot shot)
-    {
-        double radius = Math.Max(4.2, shot.Radius);
-        Color color = view.FromArgb(shot.Tint);
-        V2 heading = shot.Velocity.Normalized;
-        V2 trail = -heading;
-        int trailDrops = shot.SludgeVomit ? 2 : 4;
-
-        for (int i = trailDrops; i >= 1; i--)
-        {
-            double size = radius * (.18 + i * .08);
-
-            V2 position = shot.Position + trail * (radius * (.55 + i * .54)) +
-                          new V2(-heading.Y, heading.X) * Math.Sin(shot.Angle + i * 1.9) * radius * .2;
-
-            dc.DrawEllipse(
-                view.Brush(Color.FromArgb((byte)(35 + i * 17), color.R, color.G, color.B)), null, view.Pt(position),
-                size, size * .8);
-        }
-
-        view.DrawGlowEllipse(dc, shot.Position, radius * 1.18, color, shot.SplitAge > 0 ? 4 : 2, .3);
-        dc.PushTransform(new TranslateTransform(shot.Position.X, shot.Position.Y));
-        dc.PushTransform(new RotateTransform(Math.Atan2(heading.Y, heading.X) * 180 / Math.PI));
-
-        if (shot.SludgeVomit)
-        {
-            dc.PushTransform(new ScaleTransform(1.32, .82));
-        }
-
-        RadialGradientBrush body = new()
-        {
-            GradientOrigin = new Point(.28, .22),
-            Center = new Point(.35, .3),
-            RadiusX = .72,
-            RadiusY = .72
-        };
-
-        body.GradientStops.Add(new GradientStop(Color.FromRgb(225, 255, 157), 0));
-        body.GradientStops.Add(new GradientStop(view.Lighten(color, .28), .3));
-        body.GradientStops.Add(new GradientStop(color, .67));
-        body.GradientStops.Add(new GradientStop(view.Darken(color, .68), 1));
-        int lobes = shot.SplitAge > 0 ? 7 : 4;
-
-        for (int i = 0; i < lobes; i++)
-        {
-            double angle = i * Math.PI * 2 / lobes + shot.Angle * .31;
-            double wobble = .68 + Math.Sin(shot.Age * 11 + i * 2.1) * .08;
-            Point center = new(Math.Cos(angle) * radius * wobble, Math.Sin(angle) * radius * wobble);
-            double lobe = radius * (.34 + .09 * Math.Sin(i * 3.7 + shot.Angle));
-            dc.DrawEllipse(body, null, center, lobe, lobe * .9);
-        }
-
-        dc.DrawEllipse(
-            body, new Pen(view.Brush(Color.FromArgb(205, 168, 235, 91)), .85), new Point(), radius, radius * .91);
-
-        dc.DrawEllipse(
-            view.Brush(Color.FromArgb(175, 230, 255, 161)), null, new Point(-radius * .3, -radius * .27), radius * .18,
-            radius * .13);
-
-        dc.DrawEllipse(
-            view.Brush(Color.FromArgb(145, 42, 83, 27)), null, new Point(radius * .27, radius * .21), radius * .15,
-            radius * .19);
-
-        if (shot.SludgeVomit)
-        {
-            dc.Pop();
-        }
-
-        dc.Pop();
-        dc.Pop();
-    }
-
-    private void DrawRicochetShot(GameView view, DrawingContext dc, Shot shot)
-    {
-        double radius = Math.Max(7.5, shot.Radius * 1.35);
-
-        if (view.RicochetShotSprite is not null)
-        {
-            DrawProjectileSprite(dc, view.RicochetShotSprite, shot, radius * 3.1, radius * 2.35);
-            return;
-        }
-
-        Color glowColor = shot.Enemy ? Color.FromRgb(255, 111, 103) : Color.FromRgb(91, 226, 255);
-        view.DrawGlowEllipse(dc, shot.Position, radius * 1.25, glowColor, 3, .35);
-        dc.PushTransform(new TranslateTransform(shot.Position.X, shot.Position.Y));
-        dc.PushTransform(new RotateTransform(shot.Angle * 180 / Math.PI));
-        dc.PushClip(new EllipseGeometry(new Point(), radius, radius));
-        dc.DrawEllipse(Brushes.White, null, new Point(), radius, radius);
-
-        Color[] colors = shot.Enemy
-            ? [Color.FromRgb(255, 76, 67), Color.FromRgb(255, 221, 75), Color.FromRgb(63, 174, 255)]
-            : [Color.FromRgb(41, 196, 255), Color.FromRgb(255, 214, 64), Color.FromRgb(255, 91, 116)];
-
-        for (int i = 0; i < 6; i++)
-        {
-            double a0 = (i * 60 - 8) * Math.PI / 180;
-            double a1 = (i * 60 + 30) * Math.PI / 180;
-
-            dc.DrawGeometry(view.Brush(colors[i % colors.Length]), null,
-                view.Polygon(
-                    (0, 0), (Math.Cos(a0) * radius * 1.35, Math.Sin(a0) * radius * 1.35),
-                    (Math.Cos(a1) * radius * 1.35, Math.Sin(a1) * radius * 1.35)));
-        }
-
-        RadialGradientBrush shade = new()
-        {
-            GradientOrigin = new Point(.32, .25),
-            Center = new Point(.42, .38),
-            RadiusX = .72,
-            RadiusY = .72
-        };
-
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(120, 255, 255, 255), 0));
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), .42));
-        shade.GradientStops.Add(new GradientStop(Color.FromArgb(105, 0, 18, 36), 1));
-        dc.DrawEllipse(shade, null, new Point(), radius, radius);
-        dc.Pop();
-        dc.DrawEllipse(null, new Pen(view.Brush(Color.FromRgb(232, 251, 255)), 1.1), new Point(), radius, radius);
-
-        dc.DrawEllipse(
-            Brushes.White, new Pen(view.Brush(Color.FromRgb(44, 95, 121)), .6), new Point(), radius * .22,
-            radius * .22);
-
-        dc.Pop();
-        dc.Pop();
-    }
-
-    private static void DrawProjectileSprite(
-        DrawingContext dc, BitmapSource sprite, Shot shot, double width, double height)
-    {
-        dc.PushTransform(new TranslateTransform(shot.Position.X, shot.Position.Y));
-        double direction = Math.Atan2(shot.Velocity.Y, shot.Velocity.X) * 180 / Math.PI;
-        dc.PushTransform(new RotateTransform(direction));
-        dc.DrawImage(sprite, new Rect(-width / 2, -height / 2, width, height));
-        dc.Pop();
-        dc.Pop();
-    }
-
     internal void DrawArenaFrame(DrawingContext dc)
     {
         const double inset = 10;
@@ -386,21 +85,6 @@ internal sealed class EffectsHudRenderer
             dc.DrawEllipse(ArenaCorner, ArenaCornerOutline, corner, 4, 4);
             dc.DrawEllipse(ArenaCornerCore, null, corner, 1.5, 1.5);
         }
-    }
-
-    private static SolidColorBrush FrozenBrush(Color color)
-    {
-        SolidColorBrush brush = new(color);
-        brush.Freeze();
-        return brush;
-    }
-
-    private static Pen FrozenPen(Brush brush, double thickness)
-    {
-        brush.Freeze();
-        Pen pen = new(brush, thickness);
-        pen.Freeze();
-        return pen;
     }
 
     internal void DrawParticles(GameView view, DrawingContext dc)
@@ -428,7 +112,6 @@ internal sealed class EffectsHudRenderer
             Color c = view.FromArgb(p.Color, (byte)(255 * life));
             double r = p.StartSize * (.35 + life * .8);
             dc.DrawEllipse(view.Brush(c), null, view.Pt(p.Position), r, r);
-
             double haloScale = r > 3 && view.Game.VisualQuality > 0 ? view.TransparentEffects.ReserveDisk(r * 2.8) : 0;
 
             if (haloScale > 0)
@@ -465,28 +148,6 @@ internal sealed class EffectsHudRenderer
         }
     }
 
-    private static void DrawShipExplosionSprite(GameView view, DrawingContext dc, Particle particle, double life)
-    {
-        int frameIndex = Math.Min(
-            view.ShipExplosionFrames.Length - 1,
-            (int)(particle.Age / particle.Lifetime * view.ShipExplosionFrames.Length));
-
-        BitmapSource? frame = view.ShipExplosionFrames[frameIndex];
-
-        if (frame is null)
-        {
-            return;
-        }
-
-        double size = particle.StartSize * (.55 + life * .8);
-        dc.PushOpacity(Math.Min(1, life * 1.5));
-
-        dc.DrawImage(
-            frame, new Rect(particle.Position.X - size, particle.Position.Y - size, size * 2, size * 2));
-
-        dc.Pop();
-    }
-
     internal void DrawShockwaves(GameView view, DrawingContext dc)
     {
         foreach (Shockwave ring in view.Game.Shockwaves)
@@ -512,17 +173,6 @@ internal sealed class EffectsHudRenderer
         }
     }
 
-    private static bool Visible(double x, double y, double padding)
-    {
-        return x >= -padding && x <= GameEngine.Width + padding && y >= -padding && y <= GameEngine.Height + padding;
-    }
-
-    private static string BossLabel(GameView view, AlienBoss boss)
-    {
-        string name = view.Game.BossName(boss.Kind);
-        return boss.IsRepeatEncounter ? $"MEGA {name}" : name;
-    }
-
     internal void DrawHudFrame(GameView view, DrawingContext dc)
     {
         if (view.Game.Mode is GameMode.Title or GameMode.Controls)
@@ -535,7 +185,7 @@ internal sealed class EffectsHudRenderer
         view.DrawText(dc, "LEVEL", 274, 29, 12, dim, FontWeights.SemiBold);
 
         view.DrawText(
-            dc, view.Game.IsBonusStage ? "SHIELD OFFLINE" : "SHIELD", 30, 682, 12,
+            dc, view.Game.IsBonusStage ? "SHIELD OFFLINE" : "SHIELD", 30, 692, 12,
             view.Game.IsBonusStage ? view.Brush(Color.FromRgb(255, 132, 103)) : dim, FontWeights.SemiBold);
 
         double shieldBarX = view.Game.IsBonusStage ? 139 : 91;
@@ -588,7 +238,9 @@ internal sealed class EffectsHudRenderer
         view.DrawCenteredText(dc, stageLabel, GameEngine.Width / 2, stageBaseline, expandedTopHud ? 15 : 18,
             view.Brush(view.Game.IsBonusStage
                 ? Color.FromRgb(255, 221, 113)
-                : activeBoss is not null ? view.BossColor(activeBoss.Kind) : Color.FromRgb(191, 224, 241)),
+                : activeBoss is not null
+                    ? view.BossColor(activeBoss.Kind)
+                    : Color.FromRgb(191, 224, 241)),
             FontWeights.Bold);
 
         if (view.Game.IsBonusStage)
@@ -735,7 +387,12 @@ internal sealed class EffectsHudRenderer
 
         if (active.Count > 0)
         {
-            double activeSize = active.Count >= 6 ? 9.5 : active.Count >= 5 ? 10.5 : 12;
+            double activeSize = active.Count >= 6
+                ? 9.5
+                : active.Count >= 5
+                    ? 10.5
+                    : 12;
+
             double textWidth = MeasureActivePowerups(view, active, activeSize);
 
             if (textWidth > 730)
@@ -767,6 +424,352 @@ internal sealed class EffectsHudRenderer
         }
     }
 
+    private void DrawShots(GameView view, DrawingContext dc, bool? spriteShotsOnly)
+    {
+        foreach (Shot shot in view.Game.Shots)
+        {
+            bool spriteShot = view.Game.RicochetArenaActive || !shot.Enemy;
+
+            if (spriteShotsOnly is not null && spriteShot != spriteShotsOnly.Value)
+            {
+                continue;
+            }
+
+            if (view.Game.RicochetArenaActive)
+            {
+                DrawRicochetShot(view, dc, shot);
+                continue;
+            }
+
+            if (shot.Sludge)
+            {
+                DrawSludgeShot(view, dc, shot);
+                continue;
+            }
+
+            double radius = shot.BossShot
+                ? Math.Max(6.2, shot.Radius)
+                : shot.Enemy
+                    ? 5.2
+                    : Math.Max(4.3, shot.Radius);
+
+            Color color = shot.BossShot
+                ? view.FromArgb(shot.Tint)
+                : shot.Enemy
+                    ? Color.FromRgb(83, 119, 255)
+                    : shot.PowerLevel switch
+                    {
+                        1 => Color.FromRgb(53, 238, 210),
+                        2 => Color.FromRgb(167, 116, 255),
+                        3 => Color.FromRgb(255, 104, 168),
+                        _ => Color.FromRgb(47, 201, 255)
+                    };
+
+            bool enhanced = shot.BossShot || shot is { Enemy: false, PowerLevel: > 0 };
+            (Brush Glow, Brush Body, Pen Outline) visual = GetShotVisual(view, color, enhanced, shot.PowerLevel);
+            BitmapSource? playerProjectileSprite = shot.Laser ? view.LaserShotSprite : view.PlayerShotSprite;
+
+            if (!shot.Enemy && playerProjectileSprite is not null)
+            {
+                double width = shot.Laser ? radius * 9.4 : radius * 3.8;
+                double height = shot.Laser ? radius * 16.2 : radius * 3.8;
+
+                if (!shot.Laser)
+                {
+                    dc.DrawEllipse(visual.Glow, null, view.Pt(shot.Position), radius * 1.8, radius * 1.8);
+                    dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius * 1.25, radius * 1.25);
+                }
+
+                if (shot.Laser)
+                {
+                    double strobe = .78 + .22 * Math.Sin(view.Game.TotalTime * 30 + shot.Age * 17);
+                    dc.PushOpacity(.42 + strobe * .28);
+                    DrawProjectileSprite(dc, playerProjectileSprite, shot, width * 1.14, height * 1.14);
+                    dc.Pop();
+                    dc.PushOpacity(strobe);
+                }
+
+                DrawProjectileSprite(dc, playerProjectileSprite, shot, width, height);
+
+                if (shot.Laser)
+                {
+                    dc.Pop();
+                }
+
+                if (shot.PowerLevel > 0)
+                {
+                    double orbit = radius * (1.28 + .05 * Math.Sin(view.Game.TotalTime * 18 + shot.Age * 9));
+
+                    dc.DrawArc(
+                        GetOrbitPen(color, shot.PowerLevel), view.Pt(shot.Position), orbit, shot.Angle * 180 / Math.PI,
+                        155 + shot.PowerLevel * 28);
+                }
+
+                continue;
+            }
+
+            if (shot.Laser)
+            {
+                V2 tail = shot.Position - shot.Velocity.Normalized * (radius * 5.5);
+                dc.DrawLine(new Pen(visual.Glow, radius * 1.8), view.Pt(tail), view.Pt(shot.Position));
+                dc.DrawLine(new Pen(Brushes.White, Math.Max(1.2, radius * .42)), view.Pt(tail), view.Pt(shot.Position));
+            }
+
+            dc.DrawEllipse(visual.Glow, null, view.Pt(shot.Position), radius * 2.15, radius * 2.15);
+            dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius, radius);
+
+            if (shot is { Enemy: false, PowerLevel: > 0 })
+            {
+                double orbit = radius * (1.28 + .05 * Math.Sin(view.Game.TotalTime * 18 + shot.Age * 9));
+
+                dc.DrawArc(
+                    GetOrbitPen(color, shot.PowerLevel), view.Pt(shot.Position), orbit, shot.Angle * 180 / Math.PI,
+                    155 + shot.PowerLevel * 28);
+            }
+        }
+    }
+
+    private Pen GetOrbitPen(Color color, int power)
+    {
+        (Color color, int power) key = (color, power);
+
+        if (shotOrbitPens.TryGetValue(key, out Pen? pen))
+        {
+            return pen;
+        }
+
+        return shotOrbitPens[key] =
+            FrozenPen(
+                new SolidColorBrush(Color.FromArgb((byte)(95 + power * 35), color.R, color.G, color.B)),
+                .7 + power * .28);
+    }
+
+    private (Brush Glow, Brush Body, Pen Outline) GetShotVisual(GameView view, Color color, bool enhanced, int power)
+    {
+        (Color color, bool enhanced) key = (color, enhanced);
+
+        if (shotVisuals.TryGetValue(key, out (Brush Glow, Brush Body, Pen Outline) cached))
+        {
+            return cached;
+        }
+
+        RadialGradientBrush glow = new();
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(105, color.R, color.G, color.B), 0));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(35, color.R, color.G, color.B), .48));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1));
+
+        RadialGradientBrush sphere = new()
+        {
+            GradientOrigin = new Point(.32, .27),
+            Center = new Point(.4, .36),
+            RadiusX = .7,
+            RadiusY = .7
+        };
+
+        sphere.GradientStops.Add(new GradientStop(Colors.White, 0));
+
+        sphere.GradientStops.Add(new GradientStop(enhanced
+                ? view.Lighten(color, .58)
+                : Color.FromRgb(151, 226, 255),
+            .24));
+
+        sphere.GradientStops.Add(new GradientStop(color, .6));
+        sphere.GradientStops.Add(new GradientStop(enhanced ? view.Darken(color, .72) : Color.FromRgb(9, 31, 103), 1));
+        glow.Freeze();
+        sphere.Freeze();
+
+        Pen outline = new(new SolidColorBrush(enhanced
+                ? view.Lighten(color, .38)
+                : Color.FromArgb(210, 174, 230, 255)),
+            .65 + power * .18);
+
+        outline.Freeze();
+        return shotVisuals[key] = (glow, sphere, outline);
+    }
+
+    private void DrawSludgeShot(GameView view, DrawingContext dc, Shot shot)
+    {
+        double radius = Math.Max(4.2, shot.Radius);
+        Color color = view.FromArgb(shot.Tint);
+        V2 heading = shot.Velocity.Normalized;
+        V2 trail = -heading;
+        int trailDrops = shot.SludgeVomit ? 2 : 4;
+
+        for (int i = trailDrops; i >= 1; i--)
+        {
+            double size = radius * (.18 + i * .08);
+
+            V2 position = shot.Position + trail * (radius * (.55 + i * .54)) +
+                          new V2(-heading.Y, heading.X) * Math.Sin(shot.Angle + i * 1.9) * radius * .2;
+
+            dc.DrawEllipse(
+                view.Brush(Color.FromArgb((byte)(35 + i * 17), color.R, color.G, color.B)), null, view.Pt(position),
+                size, size * .8);
+        }
+
+        view.DrawGlowEllipse(dc, shot.Position, radius * 1.18, color, shot.SplitAge > 0 ? 4 : 2, .3);
+        dc.PushTransform(new TranslateTransform(shot.Position.X, shot.Position.Y));
+        dc.PushTransform(new RotateTransform(Math.Atan2(heading.Y, heading.X) * 180 / Math.PI));
+
+        if (shot.SludgeVomit)
+        {
+            dc.PushTransform(new ScaleTransform(1.32, .82));
+        }
+
+        RadialGradientBrush body = new()
+        {
+            GradientOrigin = new Point(.28, .22),
+            Center = new Point(.35, .3),
+            RadiusX = .72,
+            RadiusY = .72
+        };
+
+        body.GradientStops.Add(new GradientStop(Color.FromRgb(225, 255, 157), 0));
+        body.GradientStops.Add(new GradientStop(view.Lighten(color, .28), .3));
+        body.GradientStops.Add(new GradientStop(color, .67));
+        body.GradientStops.Add(new GradientStop(view.Darken(color, .68), 1));
+        int lobes = shot.SplitAge > 0 ? 7 : 4;
+
+        for (int i = 0; i < lobes; i++)
+        {
+            double angle = i * Math.PI * 2 / lobes + shot.Angle * .31;
+            double wobble = .68 + Math.Sin(shot.Age * 11 + i * 2.1) * .08;
+            Point center = new(Math.Cos(angle) * radius * wobble, Math.Sin(angle) * radius * wobble);
+            double lobe = radius * (.34 + .09 * Math.Sin(i * 3.7 + shot.Angle));
+            dc.DrawEllipse(body, null, center, lobe, lobe * .9);
+        }
+
+        dc.DrawEllipse(
+            body, new Pen(view.Brush(Color.FromArgb(205, 168, 235, 91)), .85), new Point(), radius, radius * .91);
+
+        dc.DrawEllipse(
+            view.Brush(Color.FromArgb(175, 230, 255, 161)), null, new Point(-radius * .3, -radius * .27), radius * .18,
+            radius * .13);
+
+        dc.DrawEllipse(
+            view.Brush(Color.FromArgb(145, 42, 83, 27)), null, new Point(radius * .27, radius * .21), radius * .15,
+            radius * .19);
+
+        if (shot.SludgeVomit)
+        {
+            dc.Pop();
+        }
+
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private void DrawRicochetShot(GameView view, DrawingContext dc, Shot shot)
+    {
+        double radius = Math.Max(7.5, shot.Radius * 1.35);
+
+        if (view.RicochetShotSprite is not null)
+        {
+            DrawProjectileSprite(dc, view.RicochetShotSprite, shot, radius * 3.1, radius * 2.35);
+            return;
+        }
+
+        Color glowColor = shot.Enemy ? Color.FromRgb(255, 111, 103) : Color.FromRgb(91, 226, 255);
+        view.DrawGlowEllipse(dc, shot.Position, radius * 1.25, glowColor, 3, .35);
+        dc.PushTransform(new TranslateTransform(shot.Position.X, shot.Position.Y));
+        dc.PushTransform(new RotateTransform(shot.Angle * 180 / Math.PI));
+        dc.PushClip(new EllipseGeometry(new Point(), radius, radius));
+        dc.DrawEllipse(Brushes.White, null, new Point(), radius, radius);
+
+        Color[] colors = shot.Enemy
+            ? [Color.FromRgb(255, 76, 67), Color.FromRgb(255, 221, 75), Color.FromRgb(63, 174, 255)]
+            : [Color.FromRgb(41, 196, 255), Color.FromRgb(255, 214, 64), Color.FromRgb(255, 91, 116)];
+
+        for (int i = 0; i < 6; i++)
+        {
+            double a0 = (i * 60 - 8) * Math.PI / 180;
+            double a1 = (i * 60 + 30) * Math.PI / 180;
+
+            dc.DrawGeometry(view.Brush(colors[i % colors.Length]), null,
+                view.Polygon(
+                    (0, 0), (Math.Cos(a0) * radius * 1.35, Math.Sin(a0) * radius * 1.35),
+                    (Math.Cos(a1) * radius * 1.35, Math.Sin(a1) * radius * 1.35)));
+        }
+
+        RadialGradientBrush shade = new()
+        {
+            GradientOrigin = new Point(.32, .25),
+            Center = new Point(.42, .38),
+            RadiusX = .72,
+            RadiusY = .72
+        };
+
+        shade.GradientStops.Add(new GradientStop(Color.FromArgb(120, 255, 255, 255), 0));
+        shade.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), .42));
+        shade.GradientStops.Add(new GradientStop(Color.FromArgb(105, 0, 18, 36), 1));
+        dc.DrawEllipse(shade, null, new Point(), radius, radius);
+        dc.Pop();
+        dc.DrawEllipse(null, new Pen(view.Brush(Color.FromRgb(232, 251, 255)), 1.1), new Point(), radius, radius);
+
+        dc.DrawEllipse(
+            Brushes.White, new Pen(view.Brush(Color.FromRgb(44, 95, 121)), .6), new Point(), radius * .22,
+            radius * .22);
+
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private static void DrawProjectileSprite(
+        DrawingContext dc, BitmapSource sprite, Shot shot, double width, double height)
+    {
+        dc.PushTransform(new TranslateTransform(shot.Position.X, shot.Position.Y));
+        double direction = Math.Atan2(shot.Velocity.Y, shot.Velocity.X) * 180 / Math.PI;
+        dc.PushTransform(new RotateTransform(direction));
+        dc.DrawImage(sprite, new Rect(-width / 2, -height / 2, width, height));
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private static SolidColorBrush FrozenBrush(Color color)
+    {
+        SolidColorBrush brush = new(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Pen FrozenPen(Brush brush, double thickness)
+    {
+        brush.Freeze();
+        Pen pen = new(brush, thickness);
+        pen.Freeze();
+        return pen;
+    }
+
+    private static void DrawShipExplosionSprite(GameView view, DrawingContext dc, Particle particle, double life)
+    {
+        int frameIndex = Math.Min(
+            view.ShipExplosionFrames.Length - 1,
+            (int)(particle.Age / particle.Lifetime * view.ShipExplosionFrames.Length));
+
+        BitmapSource? frame = view.ShipExplosionFrames[frameIndex];
+
+        if (frame is null)
+        {
+            return;
+        }
+
+        double size = particle.StartSize * (.55 + life * .8);
+        dc.PushOpacity(Math.Min(1, life * 1.5));
+        dc.DrawImage(frame, new Rect(particle.Position.X - size, particle.Position.Y - size, size * 2, size * 2));
+        dc.Pop();
+    }
+
+    private static bool Visible(double x, double y, double padding)
+    {
+        return x >= -padding && x <= GameEngine.Width + padding && y >= -padding && y <= GameEngine.Height + padding;
+    }
+
+    private static string BossLabel(GameView view, AlienBoss boss)
+    {
+        string name = view.Game.BossName(boss.Kind);
+        return boss.IsRepeatEncounter ? $"MEGA {name}" : name;
+    }
+
     private static void AddTimedPowerup(
         GameEngine game, List<(string Text, Color Color)> active, PowerupKind power, string name)
     {
@@ -775,12 +778,15 @@ internal sealed class EffectsHudRenderer
 
         active.Add(($"{name} {waves}W", waves >= 3
             ? Color.FromRgb(106, 239, 151)
-            : waves == 2 ? Color.FromRgb(255, 222, 94) : Color.FromRgb(255, 102, 102)));
+            : waves == 2
+                ? Color.FromRgb(255, 222, 94)
+                : Color.FromRgb(255, 102, 102)));
     }
 
     private static double MeasureActivePowerups(GameView view, List<(string Text, Color Color)> active, double size)
     {
-        double separator = view.Format("  |  ", size, Brushes.White, FontWeights.SemiBold).Width;
+        const double separatorGap = 12;
+        double separator = view.Format("|", size, Brushes.White, FontWeights.SemiBold).Width + separatorGap;
 
         return active.Sum(item => view.Format(item.Text, size, Brushes.White, FontWeights.SemiBold).Width) +
                separator * (active.Count - 1);
@@ -789,7 +795,9 @@ internal sealed class EffectsHudRenderer
     private static void DrawActivePowerups(
         GameView view, DrawingContext dc, List<(string Text, Color Color)> active, double size, double textWidth)
     {
-        double separatorWidth = view.Format("  |  ", size, Brushes.White, FontWeights.SemiBold).Width;
+        const double separatorGap = 12;
+        FormattedText separator = view.Format("|", size, Brushes.White, FontWeights.SemiBold);
+        double separatorWidth = separator.Width + separatorGap;
         double x = GameEngine.Width / 2 - textWidth / 2;
 
         for (int i = 0; i < active.Count; i++)
@@ -801,8 +809,7 @@ internal sealed class EffectsHudRenderer
 
             if (i < active.Count - 1)
             {
-                FormattedText separator = view.Format("  |  ", size, Brushes.White, FontWeights.SemiBold);
-                dc.DrawText(separator, new Point(x, 694 - separator.Baseline));
+                dc.DrawText(separator, new Point(x + separatorGap / 2, 694 - separator.Baseline));
                 x += separatorWidth;
             }
         }

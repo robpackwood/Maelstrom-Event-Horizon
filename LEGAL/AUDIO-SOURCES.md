@@ -1,5 +1,18 @@
 # Audio sources
 
+## Current replacements for waves 3, 5, and 10
+
+These supersede the earlier selections listed below. With bosses and bonuses disabled,
+wave 6 uses **Space Battle** by MintoDog rather than the numbered Emergency! asset.
+These loopable synth tracks by the same artist were selected to match it:
+
+- **Trance Battle** — wave 3, CC0: https://opengameart.org/content/trance-battle
+- **Trance Boss Battle** — wave 5, CC0: https://opengameart.org/content/trance-boss-battle
+- **Space Boss Battle** — wave 10, CC0: https://opengameart.org/content/space-boss-battle
+
+Original MP3 downloads are included without audio changes, under wave-specific filenames.
+Wave 6 and the special-stage routing are unchanged.
+
 All newly added or enabled audio is commercially usable CC0/public-domain material.
 
 ## Sound effects
@@ -34,5 +47,13 @@ All newly added or enabled audio is commercially usable CC0/public-domain materi
 - **Heavy Boss Battle 1** by MintoDog, CC0 — ominous boss-stage music: https://opengameart.org/content/heavy-boss-battle-1
 - **Applause in a large hall or church** by eXpl0it3r, CC0 — successful wave-bonus crowd celebration: https://opengameart.org/content/applause-in-a-large-hall-or-church
 - **Gastric Distress** by LFA, CC0 — Sludge Maw burp/fart hit reactions: https://opengameart.org/content/gastric-distress
+- **Epic Journey** by tcarisland, CC-BY 4.0 — Wave 3 music: https://opengameart.org/content/epic-journey
+- **Orchestral Adventure** by CodeManu, CC-BY 3.0 — Wave 5 music: https://opengameart.org/content/orchestral-adventure
+- **The Story So Far..** by HitCtrl, CC-BY 3.0 — Wave 10 music: https://opengameart.org/content/the-story-so-far-rpg-title-screen-music
+- **Messengers From Above** by ryanyunck, CC-BY 3.0 — Wave 3 music: https://opengameart.org/content/messengers-from-above
+- **Space Theme** by JSKNYC, CC-BY 3.0 — Wave 5 music: https://opengameart.org/content/space-theme
+- **Sci-Fi electronic [lost signal]** by PetterTheSturgeon, CC-BY 3.0 — Wave 10 music: https://opengameart.org/content/sci-fi-electronic-lost-signal
+- **Star Run** by Bobjt, CC0 — Wave 5 music: https://opengameart.org/content/star-run
+- **Upbeat Sci-Fi Intro** by Joe Reynolds (Professorlamp), CC-BY 3.0 — Wave 10 music: https://opengameart.org/content/upbeat-sci-fi-intro
 
 Attribution is not required for the CC0 works; the CC-BY 4.0 title track is credited above and in the asset manifest.

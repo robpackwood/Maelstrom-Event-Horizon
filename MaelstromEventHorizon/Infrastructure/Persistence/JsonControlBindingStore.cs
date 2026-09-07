@@ -57,8 +57,7 @@ internal sealed class JsonControlBindingStore(IAppDataPathProvider paths) : ICon
             Dictionary<string, string> data =
                 bindings.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.ToString());
 
-            File.WriteAllText(path, JsonSerializer.Serialize(
-                data, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(path, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch
         {

@@ -16,7 +16,6 @@ internal sealed class TitleScreenRenderer
     internal void DrawTitleTickers(GameView view, DrawingContext dc)
     {
         dc.DrawDrawing(TitleChrome);
-
         view.DrawCenteredText(dc, "HAZARDS", 75, 593, 15, view.Brush(Color.FromRgb(255, 137, 112)), FontWeights.Bold);
 
         view.DrawCenteredText(
@@ -30,7 +29,6 @@ internal sealed class TitleScreenRenderer
 
         DrawGuideTicker(view, dc, GameView.TitleHazardGuide, new Rect(151, 572, 488, 52), 57, 170);
         DrawGuideTicker(view, dc, GameView.TitleItemGuide, new Rect(821, 572, 458, 52), 62, 0);
-
         dc.PushClip(new RectangleGeometry(new Rect(0, 641, GameEngine.Width, 76)));
 
         FormattedText objectiveHeader = view.Format(
@@ -57,6 +55,53 @@ internal sealed class TitleScreenRenderer
             "1.12.0", 10, view.Brush(Color.FromRgb(111, 145, 160)), FontWeights.SemiBold);
 
         dc.DrawText(version, new Point(GameEngine.Width - version.Width - 12, 708 - version.Baseline));
+    }
+
+    internal void DrawControlsMenu(GameView view, DrawingContext dc)
+    {
+        view.DrawCenteredText(dc, "CONTROLS", GameEngine.Width / 2, 91, 40, Brushes.White, FontWeights.Black);
+
+        view.DrawCenteredText(
+            dc, "KEYBOARD", GameEngine.Width / 2, 127, 14, new SolidColorBrush(Color.FromRgb(95, 209, 238)),
+            FontWeights.SemiBold);
+
+        dc.DrawLine(
+            new Pen(new SolidColorBrush(Color.FromArgb(110, 80, 166, 197)), 1), new Point(344, 151),
+            new Point(936, 151));
+
+        for (int i = 0; i < ControlBindings.Actions.Length; i++)
+        {
+            GameAction action = ControlBindings.Actions[i];
+            bool selected = view.Game.ControlSelection == i;
+            double baseline = 203 + i * 49;
+
+            Brush labelBrush =
+                new SolidColorBrush(selected ? Color.FromRgb(122, 229, 255) : Color.FromRgb(177, 199, 211));
+
+            if (selected)
+            {
+                view.DrawText(dc, ">", 354, baseline, 17, labelBrush, FontWeights.Bold);
+            }
+
+            view.DrawText(
+                dc, ControlBindings.ActionName(action), 390, baseline, 17, labelBrush,
+                selected ? FontWeights.Bold : FontWeights.SemiBold);
+
+            string keyName = selected && view.Game.WaitingForBinding
+                ? ((int)(view.Game.TotalTime * 3) & 1) == 0
+                    ? "PRESS A KEY"
+                    : ""
+                : ControlBindings.KeyName(view.Game.Bindings[action]);
+
+            Brush keyBrush =
+                new SolidColorBrush(selected ? Color.FromRgb(240, 249, 252) : Color.FromRgb(120, 158, 178));
+
+            view.DrawText(dc, keyName, 730, baseline, 17, keyBrush, FontWeights.Bold);
+        }
+
+        view.DrawCenteredText(
+            dc, "ENTER  CHANGE       R  DEFAULTS       ESC  BACK", GameEngine.Width / 2, 642, 12,
+            new SolidColorBrush(Color.FromRgb(103, 175, 199)), FontWeights.SemiBold);
     }
 
     private static DrawingGroup BuildTitleChrome()
@@ -140,13 +185,11 @@ internal sealed class TitleScreenRenderer
 
         if (sprite is not null)
         {
-            double width = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor or GameView.TickerIcon.Wisp or GameView.TickerIcon.Bulwark or GameView.TickerIcon.Lancer
-                ? 30
-                : 27;
+            double width = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor
+                or GameView.TickerIcon.Wisp or GameView.TickerIcon.Bulwark or GameView.TickerIcon.Lancer ? 30 : 27;
 
-            double height = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor or GameView.TickerIcon.Wisp or GameView.TickerIcon.Bulwark or GameView.TickerIcon.Lancer
-                ? 24
-                : 27;
+            double height = icon is GameView.TickerIcon.Raider or GameView.TickerIcon.Interceptor
+                or GameView.TickerIcon.Wisp or GameView.TickerIcon.Bulwark or GameView.TickerIcon.Lancer ? 24 : 27;
 
             dc.DrawImage(sprite, new Rect(center.X - width / 2, center.Y - height / 2, width, height));
             return;
@@ -154,7 +197,13 @@ internal sealed class TitleScreenRenderer
 
         SolidColorBrush brush = new(tint);
         SolidColorBrush pale = new(view.Lighten(tint, .48));
-        Pen pen = new(pale, 1.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+
+        Pen pen = new(pale, 1.5)
+        {
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round
+        };
+
         dc.PushTransform(new TranslateTransform(center.X, center.Y));
 
         switch (icon)
@@ -252,9 +301,7 @@ internal sealed class TitleScreenRenderer
                     new Point(8, -6), 5, 5);
 
                 dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(255, 93, 101)), 2), new Point(8, -6), 4, -35, 75);
-
                 dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(255, 220, 71)), 2), new Point(8, -6), 4, 85, 75);
-
                 dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(70, 183, 255)), 2), new Point(8, -6), 4, 205, 75);
                 break;
 
@@ -303,7 +350,6 @@ internal sealed class TitleScreenRenderer
                 dc.DrawEllipse(
                     new RadialGradientBrush(view.Lighten(tint, .5), view.Darken(tint, .5)), pen, new Point(0, 0), 8,
                     8);
-
                 break;
 
             case GameView.TickerIcon.BlackHole:
@@ -330,11 +376,12 @@ internal sealed class TitleScreenRenderer
                 {
                     V2 direction = V2.FromAngle(i * Math.PI / 3);
 
-                    dc.DrawLine(new Pen(new SolidColorBrush(view.Darken(tint, .25)), 3.2)
-                    {
-                        StartLineCap = PenLineCap.Round,
-                        EndLineCap = PenLineCap.Round
-                    }, new Point(direction.X * 7, direction.Y * 7),
+                    dc.DrawLine(
+                        new Pen(new SolidColorBrush(view.Darken(tint, .25)), 3.2)
+                        {
+                            StartLineCap = PenLineCap.Round,
+                            EndLineCap = PenLineCap.Round
+                        }, new Point(direction.X * 7, direction.Y * 7),
                         new Point(direction.X * 15, direction.Y * 15));
                 }
 
@@ -364,50 +411,5 @@ internal sealed class TitleScreenRenderer
         }
 
         return width;
-    }
-
-    internal void DrawControlsMenu(GameView view, DrawingContext dc)
-    {
-        view.DrawCenteredText(dc, "CONTROLS", GameEngine.Width / 2, 91, 40, Brushes.White, FontWeights.Black);
-
-        view.DrawCenteredText(
-            dc, "KEYBOARD", GameEngine.Width / 2, 127, 14, new SolidColorBrush(Color.FromRgb(95, 209, 238)),
-            FontWeights.SemiBold);
-
-        dc.DrawLine(
-            new Pen(new SolidColorBrush(Color.FromArgb(110, 80, 166, 197)), 1), new Point(344, 151),
-            new Point(936, 151));
-
-        for (int i = 0; i < ControlBindings.Actions.Length; i++)
-        {
-            GameAction action = ControlBindings.Actions[i];
-            bool selected = view.Game.ControlSelection == i;
-            double baseline = 203 + i * 49;
-
-            Brush labelBrush =
-                new SolidColorBrush(selected ? Color.FromRgb(122, 229, 255) : Color.FromRgb(177, 199, 211));
-
-            if (selected)
-            {
-                view.DrawText(dc, ">", 354, baseline, 17, labelBrush, FontWeights.Bold);
-            }
-
-            view.DrawText(
-                dc, ControlBindings.ActionName(action), 390, baseline, 17, labelBrush,
-                selected ? FontWeights.Bold : FontWeights.SemiBold);
-
-            string keyName = selected && view.Game.WaitingForBinding
-                ? ((int)(view.Game.TotalTime * 3) & 1) == 0 ? "PRESS A KEY" : ""
-                : ControlBindings.KeyName(view.Game.Bindings[action]);
-
-            Brush keyBrush =
-                new SolidColorBrush(selected ? Color.FromRgb(240, 249, 252) : Color.FromRgb(120, 158, 178));
-
-            view.DrawText(dc, keyName, 730, baseline, 17, keyBrush, FontWeights.Bold);
-        }
-
-        view.DrawCenteredText(
-            dc, "ENTER  CHANGE       R  DEFAULTS       ESC  BACK", GameEngine.Width / 2, 642, 12,
-            new SolidColorBrush(Color.FromRgb(103, 175, 199)), FontWeights.SemiBold);
     }
 }

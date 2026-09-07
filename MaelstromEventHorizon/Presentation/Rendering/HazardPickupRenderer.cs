@@ -213,6 +213,7 @@ internal sealed class HazardPickupRenderer
                 if (view.TimeFreezeSprite is not null)
                 {
                     dc.DrawImage(view.TimeFreezeSprite, new Rect(-28, -28, 56, 56));
+
                     goto PickupComplete;
                 }
 
@@ -245,6 +246,7 @@ internal sealed class HazardPickupRenderer
                 if (view.RicochetArenaSprite is not null)
                 {
                     dc.DrawImage(view.RicochetArenaSprite, new Rect(-28, -28, 56, 56));
+
                     goto PickupComplete;
                 }
 
@@ -278,6 +280,7 @@ internal sealed class HazardPickupRenderer
                 if (view.SmartBombSprite is not null)
                 {
                     dc.DrawImage(view.SmartBombSprite, new Rect(-28, -28, 56, 56));
+
                     goto PickupComplete;
                 }
 
@@ -300,16 +303,15 @@ internal sealed class HazardPickupRenderer
                     new Pen(new SolidColorBrush(view.Lighten(color, .42)), 2.5), new Point(), 16, 16);
 
                 dc.DrawEllipse(
-                    new SolidColorBrush(Color.FromArgb(170, 35, 0, 10)), new Pen(Brushes.White, 1),
-                    new Point(), 8, 8);
+                    new SolidColorBrush(Color.FromArgb(170, 35, 0, 10)), new Pen(Brushes.White, 1), new Point(), 8, 8);
 
                 dc.DrawLine(
                     new Pen(new SolidColorBrush(Color.FromRgb(255, 239, 140)), 2.5), new Point(5, -13),
                     new Point(12, -21));
 
                 dc.DrawEllipse(
-                    new SolidColorBrush(Color.FromRgb(255, 247, 112)), new Pen(Brushes.White, 1),
-                    new Point(13, -22), 4, 4);
+                    new SolidColorBrush(Color.FromRgb(255, 247, 112)), new Pen(Brushes.White, 1), new Point(13, -22),
+                    4, 4);
 
                 view.DrawCenteredText(dc, "!", 0, 5.5, 14, Brushes.White, FontWeights.Black);
             }
@@ -376,6 +378,17 @@ internal sealed class HazardPickupRenderer
         }
     }
 
+    internal void DrawCometHead(GameView view, DrawingContext dc, Color color)
+    {
+        view.DrawGlowEllipse(dc, V2.Zero, 18, color, 4, .48);
+        RadialGradientBrush core = new();
+        core.GradientStops.Add(new GradientStop(Colors.White, 0));
+        core.GradientStops.Add(new GradientStop(view.Lighten(color, .42), .32));
+        core.GradientStops.Add(new GradientStop(view.Darken(color, .48), 1));
+        dc.DrawEllipse(core, new Pen(new SolidColorBrush(Color.FromArgb(210, 255, 255, 255)), 1), new Point(), 16, 16);
+        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(145, 255, 255, 255)), null, new Point(-5, -6), 4.2, 2.8);
+    }
+
     private void DrawComet(GameView view, DrawingContext dc, Comet comet, V2 position)
     {
         Color color = view.FromArgb(comet.Tint);
@@ -398,16 +411,5 @@ internal sealed class HazardPickupRenderer
         view.DrawCenteredText(
             dc, comet.Value >= 1000 ? $"${comet.Value / 1000.0:0.#}K" : $"${comet.Value}", position.X, position.Y + 4,
             8.5, new SolidColorBrush(Color.FromRgb(30, 22, 28)), FontWeights.Black);
-    }
-
-    internal void DrawCometHead(GameView view, DrawingContext dc, Color color)
-    {
-        view.DrawGlowEllipse(dc, V2.Zero, 18, color, 4, .48);
-        RadialGradientBrush core = new();
-        core.GradientStops.Add(new GradientStop(Colors.White, 0));
-        core.GradientStops.Add(new GradientStop(view.Lighten(color, .42), .32));
-        core.GradientStops.Add(new GradientStop(view.Darken(color, .48), 1));
-        dc.DrawEllipse(core, new Pen(new SolidColorBrush(Color.FromArgb(210, 255, 255, 255)), 1), new Point(), 16, 16);
-        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(145, 255, 255, 255)), null, new Point(-5, -6), 4.2, 2.8);
     }
 }

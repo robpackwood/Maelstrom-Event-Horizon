@@ -184,6 +184,136 @@ internal sealed class PowerupService
         game.Spark(game.Player.Position, 0xffffe7bb, 16);
     }
 
+    internal void ShrinkGiantShip(GameEngine game, V2 impactPosition)
+    {
+        game.Player.SetGiant(false);
+        game.UpgradeWavesRemaining.Remove(PowerupKind.GiantShip);
+        game.Player.Invulnerable = Math.Max(game.Player.Invulnerable, 1.2);
+        game.Player.Velocity *= .58;
+        game.SpawnShockwave(game.Player.Position, .7, 0xffffb44f, 155);
+        game.SpawnShockwave(game.Player.Position, .44, 0xffffffff, 92);
+        game.Spark(impactPosition, 0xffffe8a3, 28);
+        game.SpawnFloatingText(game.Player.Position, "GIANT HULL ABSORBED HIT", 0xffffdc72);
+        game.ShowBanner("GIANT SHIP SHRUNK - HULL INTACT", 2.1);
+        game.Audio.Play(SoundCue.GiantShrink, .95);
+    }
+
+    internal void ClearEquippedPowerups(GameEngine game)
+    {
+        game.RestoreGiantShipAfterBonus = false;
+        game.ReflectionShieldActive = false;
+        game.AirBrakesActive = false;
+        game.LuckActive = false;
+        game.TripleFireActive = false;
+        game.RiftVolleyActive = false;
+        game.LongRangeActive = false;
+        game.LaserShotsActive = false;
+        game.DoubleShotSizeActive = false;
+        game.RicochetArenaActive = false;
+        game.Player.SetGiant(false);
+        game.FreezeTime = 0;
+        game.UpgradeWavesRemaining.Clear();
+    }
+
+    internal void AdvanceTemporaryUpgrades(GameEngine game)
+    {
+        foreach (PowerupKind power in game.UpgradeWavesRemaining.Keys.ToArray())
+        {
+            int waves = game.UpgradeWavesRemaining[power] - 1;
+
+            if (waves > 0)
+            {
+                game.UpgradeWavesRemaining[power] = waves;
+                continue;
+            }
+
+            game.UpgradeWavesRemaining.Remove(power);
+            DeactivateTemporaryUpgrade(game, power);
+        }
+    }
+
+    internal void DetonateNova(GameEngine game, Nova nova)
+    {
+        nova.Detonated = true;
+        nova.Alive = false;
+        int asteroidCount = game.Asteroids.Count;
+
+        for (int i = 0; i < asteroidCount; i++)
+        {
+            Asteroid asteroid = game.Asteroids[i];
+
+            if (!asteroid.Alive)
+            {
+                continue;
+            }
+
+            if (asteroid.ExitsArena)
+            {
+                asteroid.Alive = false;
+                game.AsteroidBreakup(asteroid.Position, 16, 0xffe8c17a);
+                continue;
+            }
+
+            asteroid.Steel = false;
+            asteroid.HitPoints = 1;
+            game.HitAsteroid(asteroid);
+        }
+
+        for (int i = 0; i < game.Fighters.Count; i++)
+        {
+            if (game.Fighters[i].Alive)
+            {
+                game.DestroyFighter(game.Fighters[i]);
+            }
+        }
+
+        for (int i = 0; i < game.Mines.Count; i++)
+        {
+            if (game.Mines[i].Alive)
+            {
+                game.DestroyMine(game.Mines[i]);
+            }
+        }
+
+        game.BossInvulnerability = 0;
+
+        for (int i = 0; i < game.Bosses.Count; i++)
+        {
+            if (game.Bosses[i].Alive)
+            {
+                game.DamageBoss(game.Bosses[i], game.Bosses[i].HitPoints, game.Bosses[i].Position);
+            }
+        }
+
+        for (int i = 0; i < game.Shots.Count; i++)
+        {
+            if (game.Shots[i].Enemy)
+            {
+                game.Shots[i].Alive = false;
+            }
+        }
+
+        game.SpawnShockwave(nova.Position, 1.45, 0xffffe8a0, 1250);
+        game.Explosion(nova.Position, 80, 0xffffffff);
+        game.TriggerScreenShake(1, 16);
+        game.Audio.Play(SoundCue.ShipBlast);
+        game.Audio.Play(SoundCue.Nova);
+        game.Audio.Play(SoundCue.SupernovaDetonation);
+        game.ShowBanner("SUPERNOVA", 2.2);
+    }
+
+    internal void NeutralizeNova(GameEngine game, Nova nova)
+    {
+        nova.Detonated = true;
+        nova.Alive = false;
+        game.AddScore(500);
+        game.Spark(nova.Position, 0xffa7efff, 16);
+        game.SpawnShockwave(nova.Position, .42, 0xffa7efff, 68);
+        game.ShowBanner("NOVA NEUTRALIZED", 1.8);
+        game.Audio.Play(SoundCue.NovaHit);
+        game.Audio.Play(SoundCue.Explosion, .9);
+    }
+
     private static string PowerupAnnouncementText(PowerupKind power)
     {
         return power switch
@@ -244,60 +374,11 @@ internal sealed class PowerupService
                game.Player.Giant;
     }
 
-    internal void ShrinkGiantShip(GameEngine game, V2 impactPosition)
-    {
-        game.Player.SetGiant(false);
-        game.UpgradeWavesRemaining.Remove(PowerupKind.GiantShip);
-        game.Player.Invulnerable = Math.Max(game.Player.Invulnerable, 1.2);
-        game.Player.Velocity *= .58;
-        game.SpawnShockwave(game.Player.Position, .7, 0xffffb44f, 155);
-        game.SpawnShockwave(game.Player.Position, .44, 0xffffffff, 92);
-        game.Spark(impactPosition, 0xffffe8a3, 28);
-        game.SpawnFloatingText(game.Player.Position, "GIANT HULL ABSORBED HIT", 0xffffdc72);
-        game.ShowBanner("GIANT SHIP SHRUNK - HULL INTACT", 2.1);
-        game.Audio.Play(SoundCue.GiantShrink, .95);
-    }
-
-    internal void ClearEquippedPowerups(GameEngine game)
-    {
-        game.RestoreGiantShipAfterBonus = false;
-        game.ReflectionShieldActive = false;
-        game.AirBrakesActive = false;
-        game.LuckActive = false;
-        game.TripleFireActive = false;
-        game.RiftVolleyActive = false;
-        game.LongRangeActive = false;
-        game.LaserShotsActive = false;
-        game.DoubleShotSizeActive = false;
-        game.RicochetArenaActive = false;
-        game.Player.SetGiant(false);
-        game.FreezeTime = 0;
-        game.UpgradeWavesRemaining.Clear();
-    }
-
-    internal void AdvanceTemporaryUpgrades(GameEngine game)
-    {
-        foreach (PowerupKind power in game.UpgradeWavesRemaining.Keys.ToArray())
-        {
-            int waves = game.UpgradeWavesRemaining[power] - 1;
-
-            if (waves > 0)
-            {
-                game.UpgradeWavesRemaining[power] = waves;
-                continue;
-            }
-
-            game.UpgradeWavesRemaining.Remove(power);
-            DeactivateTemporaryUpgrade(game, power);
-        }
-    }
-
     private static bool IsTemporaryUpgrade(PowerupKind power)
     {
-        return power is PowerupKind.AirBrakes or PowerupKind.Luck or PowerupKind.TripleFire or
-            PowerupKind.RiftVolley or PowerupKind.LongRange or PowerupKind.LaserShots or
-            PowerupKind.DoubleShotSize or PowerupKind.ReflectionShield or PowerupKind.RicochetArena or
-            PowerupKind.GiantShip;
+        return power is PowerupKind.AirBrakes or PowerupKind.Luck or PowerupKind.TripleFire or PowerupKind.RiftVolley
+            or PowerupKind.LongRange or PowerupKind.LaserShots or PowerupKind.DoubleShotSize
+            or PowerupKind.ReflectionShield or PowerupKind.RicochetArena or PowerupKind.GiantShip;
     }
 
     private static void DeactivateTemporaryUpgrade(GameEngine game, PowerupKind power)
@@ -404,87 +485,5 @@ internal sealed class PowerupService
         game.Audio.Play(SoundCue.ShipBlast);
         game.Audio.Play(SoundCue.Nova);
         game.Audio.Play(SoundCue.SupernovaDetonation);
-    }
-
-    internal void DetonateNova(GameEngine game, Nova nova)
-    {
-        nova.Detonated = true;
-        nova.Alive = false;
-        int asteroidCount = game.Asteroids.Count;
-
-        for (int i = 0; i < asteroidCount; i++)
-        {
-            Asteroid asteroid = game.Asteroids[i];
-
-            if (!asteroid.Alive)
-            {
-                continue;
-            }
-
-            if (asteroid.ExitsArena)
-            {
-                asteroid.Alive = false;
-                game.AsteroidBreakup(asteroid.Position, 16, 0xffe8c17a);
-                continue;
-            }
-
-            asteroid.Steel = false;
-            asteroid.HitPoints = 1;
-            game.HitAsteroid(asteroid);
-        }
-
-        for (int i = 0; i < game.Fighters.Count; i++)
-        {
-            if (game.Fighters[i].Alive)
-            {
-                game.DestroyFighter(game.Fighters[i]);
-            }
-        }
-
-        for (int i = 0; i < game.Mines.Count; i++)
-        {
-            if (game.Mines[i].Alive)
-            {
-                game.DestroyMine(game.Mines[i]);
-            }
-        }
-
-        game.BossInvulnerability = 0;
-
-        for (int i = 0; i < game.Bosses.Count; i++)
-        {
-            if (game.Bosses[i].Alive)
-            {
-                game.DamageBoss(game.Bosses[i], game.Bosses[i].HitPoints, game.Bosses[i].Position);
-            }
-        }
-
-        for (int i = 0; i < game.Shots.Count; i++)
-        {
-            if (game.Shots[i].Enemy)
-            {
-                game.Shots[i].Alive = false;
-            }
-        }
-
-        game.SpawnShockwave(nova.Position, 1.45, 0xffffe8a0, 1250);
-        game.Explosion(nova.Position, 80, 0xffffffff);
-        game.TriggerScreenShake(1, 16);
-        game.Audio.Play(SoundCue.ShipBlast);
-        game.Audio.Play(SoundCue.Nova);
-        game.Audio.Play(SoundCue.SupernovaDetonation);
-        game.ShowBanner("SUPERNOVA", 2.2);
-    }
-
-    internal void NeutralizeNova(GameEngine game, Nova nova)
-    {
-        nova.Detonated = true;
-        nova.Alive = false;
-        game.AddScore(500);
-        game.Spark(nova.Position, 0xffa7efff, 16);
-        game.SpawnShockwave(nova.Position, .42, 0xffa7efff, 68);
-        game.ShowBanner("NOVA NEUTRALIZED", 1.8);
-        game.Audio.Play(SoundCue.NovaHit);
-        game.Audio.Play(SoundCue.Explosion, .9);
     }
 }

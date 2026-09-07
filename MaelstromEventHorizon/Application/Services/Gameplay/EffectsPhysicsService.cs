@@ -38,7 +38,12 @@ internal sealed class EffectsPhysicsService
         {
             V2 direction = RandomDirection(game);
             double speed = game.Random.Next(18, 118);
-            uint color = i % 5 == 0 ? 0xffff9c5a : i % 3 == 0 ? 0xff6bd9e9 : 0xff8b9ca2;
+
+            uint color = i % 5 == 0
+                ? 0xffff9c5a
+                : i % 3 == 0
+                    ? 0xff6bd9e9
+                    : 0xff8b9ca2;
 
             AddParticle(
                 game, position + direction * game.Random.NextDouble() * 12 * scale,
@@ -95,7 +100,12 @@ internal sealed class EffectsPhysicsService
         for (int i = 0; i < effectCount; i++)
         {
             double speed = game.Random.NextDouble() * game.Random.Next(100, 390);
-            uint c = i % 4 == 0 ? 0xffffffff : i % 3 == 0 ? 0xffff5a36 : color;
+
+            uint c = i % 4 == 0
+                ? 0xffffffff
+                : i % 3 == 0
+                    ? 0xffff5a36
+                    : color;
 
             AddParticle(
                 game, position, RandomDirection(game) * speed, .35 + game.Random.NextDouble() * .85, c,
@@ -112,7 +122,12 @@ internal sealed class EffectsPhysicsService
         for (int i = 0; i < effectCount; i++)
         {
             double speed = game.Random.Next(150, 410);
-            uint fragmentColor = i % 5 == 0 ? 0xffffe1a4 : i % 3 == 0 ? 0xffd77542 : color;
+
+            uint fragmentColor = i % 5 == 0
+                ? 0xffffe1a4
+                : i % 3 == 0
+                    ? 0xffd77542
+                    : color;
 
             AddParticle(
                 game, position, RandomDirection(game) * speed, .16 + game.Random.NextDouble() * .32, fragmentColor,
@@ -120,42 +135,6 @@ internal sealed class EffectsPhysicsService
         }
 
         AddShockwave(game, position, .22, color, 38 + effectCount * 1.15);
-    }
-
-    private static void AddParticle(
-        GameEngine game, V2 position, V2 velocity, double lifetime, uint color, double size,
-        bool shipExplosion = false)
-    {
-        int maximum = game.VisualQuality switch { 0 => 160, 1 => 400, _ => MaxParticles };
-
-        if (game.Particles.Count >= maximum)
-        {
-            game.Particles[0].Alive = false;
-        }
-
-        game.SpawnParticle(position, velocity, lifetime, color, size, shipExplosion);
-    }
-
-    private static void AddShockwave(GameEngine game, V2 position, double lifetime, uint color, double maxRadius)
-    {
-        int maximum = game.VisualQuality switch { 0 => 6, 1 => 12, _ => MaxShockwaves };
-
-        if (game.Shockwaves.Count >= maximum)
-        {
-            game.Shockwaves[0].Alive = false;
-        }
-
-        game.SpawnShockwave(position, lifetime, color, maxRadius);
-    }
-
-    private static int EffectCount(GameEngine game, int count)
-    {
-        return game.VisualQuality switch
-        {
-            0 => Math.Max(1, (count + 5) / 6),
-            1 => Math.Max(1, (count + 1) / 2),
-            _ => count
-        };
     }
 
     internal void RemoveDead(GameEngine game)
@@ -259,7 +238,6 @@ internal sealed class EffectsPhysicsService
         double padding = pickup.Radius + 5;
         double length = 43 * game.Player.VisualScale + padding;
         double width = 24 * game.Player.VisualScale + padding;
-
         return along * along / (length * length) + across * across / (width * width) <= 1;
     }
 
@@ -357,32 +335,6 @@ internal sealed class EffectsPhysicsService
             (p.Y % GameEngine.Height + GameEngine.Height) % GameEngine.Height);
     }
 
-    private V2 WrappedDelta(V2 from, V2 to)
-    {
-        double x = to.X - from.X;
-        double y = to.Y - from.Y;
-
-        if (x > GameEngine.Width / 2)
-        {
-            x -= GameEngine.Width;
-        }
-        else if (x < -GameEngine.Width / 2)
-        {
-            x += GameEngine.Width;
-        }
-
-        if (y > GameEngine.Height / 2)
-        {
-            y -= GameEngine.Height;
-        }
-        else if (y < -GameEngine.Height / 2)
-        {
-            y += GameEngine.Height;
-        }
-
-        return new V2(x, y);
-    }
-
     internal V2 PredictAim(GameEngine game, V2 origin, V2 target, V2 targetVelocity, double projectileSpeed)
     {
         V2 delta = ArenaDelta(game, origin, target);
@@ -451,5 +403,67 @@ internal sealed class EffectsPhysicsService
             PowerupKind.GiantShip => "GIANT SHIP",
             _ => kind.ToString().ToUpperInvariant()
         };
+    }
+
+    private static void AddParticle(
+        GameEngine game, V2 position, V2 velocity, double lifetime, uint color, double size,
+        bool shipExplosion = false)
+    {
+        int maximum = game.VisualQuality switch { 0 => 160, 1 => 400, _ => MaxParticles };
+
+        if (game.Particles.Count >= maximum)
+        {
+            game.Particles[0].Alive = false;
+        }
+
+        game.SpawnParticle(position, velocity, lifetime, color, size, shipExplosion);
+    }
+
+    private static void AddShockwave(GameEngine game, V2 position, double lifetime, uint color, double maxRadius)
+    {
+        int maximum = game.VisualQuality switch { 0 => 6, 1 => 12, _ => MaxShockwaves };
+
+        if (game.Shockwaves.Count >= maximum)
+        {
+            game.Shockwaves[0].Alive = false;
+        }
+
+        game.SpawnShockwave(position, lifetime, color, maxRadius);
+    }
+
+    private static int EffectCount(GameEngine game, int count)
+    {
+        return game.VisualQuality switch
+        {
+            0 => Math.Max(1, (count + 5) / 6),
+            1 => Math.Max(1, (count + 1) / 2),
+            _ => count
+        };
+    }
+
+    private V2 WrappedDelta(V2 from, V2 to)
+    {
+        double x = to.X - from.X;
+        double y = to.Y - from.Y;
+
+        if (x > GameEngine.Width / 2)
+        {
+            x -= GameEngine.Width;
+        }
+        else if (x < -GameEngine.Width / 2)
+        {
+            x += GameEngine.Width;
+        }
+
+        if (y > GameEngine.Height / 2)
+        {
+            y -= GameEngine.Height;
+        }
+        else if (y < -GameEngine.Height / 2)
+        {
+            y += GameEngine.Height;
+        }
+
+        return new V2(x, y);
     }
 }

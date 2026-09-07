@@ -8,127 +8,6 @@ namespace MaelstromEventHorizon.Application.Services.Gameplay;
 
 internal sealed class PlayerSimulationService
 {
-    private static bool HasCanister(GameEngine game)
-    {
-        for (int i = 0; i < game.Pickups.Count; i++)
-        {
-            if (game.Pickups[i] is { Alive: true, Kind: PickupKind.Canister })
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static void UpdateShieldHum(GameEngine game, bool wasShielding, double dt)
-    {
-        if (!game.Player.Shielding)
-        {
-            game.ShieldHumTimer = 0;
-            return;
-        }
-
-        game.ShieldHumTimer -= dt;
-
-        if (!wasShielding || game.ShieldHumTimer <= 0)
-        {
-            game.Audio.Play(SoundCue.Shield);
-            game.Audio.Play(SoundCue.Shield, .92);
-            game.ShieldHumTimer = 2.25;
-        }
-    }
-
-    private static bool HasVortex(GameEngine game)
-    {
-        for (int i = 0; i < game.Vortices.Count; i++)
-        {
-            if (game.Vortices[i].Alive)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static Body? FindDemoTarget(GameEngine game)
-    {
-        if (game.DemoStage == 0)
-        {
-            for (int i = 0; i < game.Pickups.Count; i++)
-            {
-                if (game.Pickups[i] is { Alive: true, Kind: PickupKind.Canister } pickup)
-                {
-                    return pickup;
-                }
-            }
-        }
-
-        if (game.DemoStage == 1)
-        {
-            for (int i = 0; i < game.Fighters.Count; i++)
-            {
-                if (game.Fighters[i].Alive)
-                {
-                    return game.Fighters[i];
-                }
-            }
-        }
-
-        if (game.DemoStage == 2)
-        {
-            for (int i = 0; i < game.Vortices.Count; i++)
-            {
-                if (game.Vortices[i].Alive)
-                {
-                    return game.Vortices[i];
-                }
-            }
-        }
-
-        Asteroid? nearest = null;
-        double distance = double.MaxValue;
-
-        for (int i = 0; i < game.Asteroids.Count; i++)
-        {
-            if (game.Asteroids[i].Alive)
-            {
-                double candidate = game.ArenaDelta(game.Player.Position, game.Asteroids[i].Position).LengthSquared;
-
-                if (candidate < distance)
-                {
-                    distance = candidate;
-                    nearest = game.Asteroids[i];
-                }
-            }
-        }
-
-        return nearest;
-    }
-
-    private static bool HasNearbyThreat(GameEngine game)
-    {
-        for (int i = 0; i < game.Shots.Count; i++)
-        {
-            if (game.Shots[i] is { Alive: true, Enemy: true } shot &&
-                game.ArenaDelta(game.Player.Position, shot.Position).LengthSquared < 21_025)
-            {
-                return true;
-            }
-        }
-
-        for (int i = 0; i < game.Asteroids.Count; i++)
-        {
-            if (game.Asteroids[i].Alive &&
-                game.ArenaDelta(game.Player.Position, game.Asteroids[i].Position).LengthSquared < 8_464)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     internal void TickTimers(GameEngine game, double dt)
     {
@@ -247,12 +126,6 @@ internal sealed class PlayerSimulationService
         }
 
         game.Player.Position = game.MoveBody(game.Player, game.Player.Position + game.Player.Velocity * dt);
-    }
-
-    private static void SetThrustSound(GameEngine game)
-    {
-        double speed = Math.Clamp(game.Player.Velocity.Length / 650, 0, 1);
-        game.Audio.SetThrustIntensity(.38 + speed * .35);
     }
 
     internal void UpdateDemoPlayer(GameEngine game, double dt)
@@ -388,14 +261,6 @@ internal sealed class PlayerSimulationService
         }
     }
 
-    private void SpawnDemoBlackHole(GameEngine game)
-    {
-        game.BlackHoleSpawned = true;
-        V2 position = game.Wrap(game.Player.Position + new V2(355, -125));
-        game.Vortices.Add(new GravityVortex(position) { Lifetime = 20 });
-        game.ShowBanner("AUTOPILOT TARGET: BLACK HOLE", 1.8);
-    }
-
     internal void FirePlayer(GameEngine game)
     {
         V2 facing = V2.FromAngle(game.Player.Angle);
@@ -483,7 +348,6 @@ internal sealed class PlayerSimulationService
         foreach (Fighter fighter in game.Fighters)
         {
             fighter.Age += dt;
-
             V2 toShip = game.ArenaDelta(fighter.Position, game.Player.Position);
             V2 tangent = new(-toShip.Y, toShip.X);
             bool retreating = game.PlayerRespawning || game.ThreatRetreatTime > 0;
@@ -501,7 +365,6 @@ internal sealed class PlayerSimulationService
 
             double weave = Math.Sin(fighter.Age * weaveFrequency);
             V2 desired = pursuit * pursuitSpeed * eliteScale + tangent.Normalized * weave * tangentSpeed * eliteScale;
-
             desired += AsteroidAvoidance(game, fighter, desired);
             fighter.Velocity += (desired - fighter.Velocity) * Math.Min(1, dt * 1.15);
             const double enemyShotSpeed = 335;
@@ -605,6 +468,142 @@ internal sealed class PlayerSimulationService
         UpdateShots(game, dt, false);
         UpdateVisualEffects(game, dt);
         game.UpdateShipDebris(dt);
+    }
+
+    private static bool HasCanister(GameEngine game)
+    {
+        for (int i = 0; i < game.Pickups.Count; i++)
+        {
+            if (game.Pickups[i] is { Alive: true, Kind: PickupKind.Canister })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void UpdateShieldHum(GameEngine game, bool wasShielding, double dt)
+    {
+        if (!game.Player.Shielding)
+        {
+            game.ShieldHumTimer = 0;
+            return;
+        }
+
+        game.ShieldHumTimer -= dt;
+
+        if (!wasShielding || game.ShieldHumTimer <= 0)
+        {
+            game.Audio.Play(SoundCue.Shield);
+            game.Audio.Play(SoundCue.Shield, .92);
+            game.ShieldHumTimer = 2.25;
+        }
+    }
+
+    private static bool HasVortex(GameEngine game)
+    {
+        for (int i = 0; i < game.Vortices.Count; i++)
+        {
+            if (game.Vortices[i].Alive)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static Body? FindDemoTarget(GameEngine game)
+    {
+        if (game.DemoStage == 0)
+        {
+            for (int i = 0; i < game.Pickups.Count; i++)
+            {
+                if (game.Pickups[i] is { Alive: true, Kind: PickupKind.Canister } pickup)
+                {
+                    return pickup;
+                }
+            }
+        }
+
+        if (game.DemoStage == 1)
+        {
+            for (int i = 0; i < game.Fighters.Count; i++)
+            {
+                if (game.Fighters[i].Alive)
+                {
+                    return game.Fighters[i];
+                }
+            }
+        }
+
+        if (game.DemoStage == 2)
+        {
+            for (int i = 0; i < game.Vortices.Count; i++)
+            {
+                if (game.Vortices[i].Alive)
+                {
+                    return game.Vortices[i];
+                }
+            }
+        }
+
+        Asteroid? nearest = null;
+        double distance = double.MaxValue;
+
+        for (int i = 0; i < game.Asteroids.Count; i++)
+        {
+            if (game.Asteroids[i].Alive)
+            {
+                double candidate = game.ArenaDelta(game.Player.Position, game.Asteroids[i].Position).LengthSquared;
+
+                if (candidate < distance)
+                {
+                    distance = candidate;
+                    nearest = game.Asteroids[i];
+                }
+            }
+        }
+
+        return nearest;
+    }
+
+    private static bool HasNearbyThreat(GameEngine game)
+    {
+        for (int i = 0; i < game.Shots.Count; i++)
+        {
+            if (game.Shots[i] is { Alive: true, Enemy: true } shot &&
+                game.ArenaDelta(game.Player.Position, shot.Position).LengthSquared < 21_025)
+            {
+                return true;
+            }
+        }
+
+        for (int i = 0; i < game.Asteroids.Count; i++)
+        {
+            if (game.Asteroids[i].Alive &&
+                game.ArenaDelta(game.Player.Position, game.Asteroids[i].Position).LengthSquared < 8_464)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void SetThrustSound(GameEngine game)
+    {
+        double speed = Math.Clamp(game.Player.Velocity.Length / 650, 0, 1);
+        game.Audio.SetThrustIntensity(.38 + speed * .35);
+    }
+
+    private void SpawnDemoBlackHole(GameEngine game)
+    {
+        game.BlackHoleSpawned = true;
+        V2 position = game.Wrap(game.Player.Position + new V2(355, -125));
+        game.Vortices.Add(new GravityVortex(position) { Lifetime = 20 });
+        game.ShowBanner("AUTOPILOT TARGET: BLACK HOLE", 1.8);
     }
 
     private static V2 AsteroidAvoidance(GameEngine game, Fighter fighter, V2 desired)

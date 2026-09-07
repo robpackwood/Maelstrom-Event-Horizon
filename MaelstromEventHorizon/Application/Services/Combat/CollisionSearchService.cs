@@ -49,7 +49,6 @@ internal sealed partial class CollisionService
         Comet? comet = null;
         Pickup? prize = null;
 
-
         foreach (Body body in hash.Nearby(shot))
         {
             switch (body)
@@ -59,7 +58,6 @@ internal sealed partial class CollisionService
                                              candidate != shot.LastPiercedAsteroid &&
                                              game.Touching(shot, candidate):
                     asteroid = candidate;
-
                     break;
 
                 case Fighter candidate when fighter is null && candidate.Alive && game.Touching(shot, candidate):
@@ -82,7 +80,6 @@ internal sealed partial class CollisionService
                                          candidate is { Alive: true, Detonated: false } &&
                                          game.Touching(shot, candidate):
                     nova = candidate;
-
                     break;
 
                 case Comet candidate when comet is null && candidate.Alive && game.TouchingComet(shot, candidate):
@@ -93,7 +90,6 @@ internal sealed partial class CollisionService
                                            candidate is { Alive: true, Kind: PickupKind.Multiplier or PickupKind.Bonus } &&
                                            game.Touching(shot, candidate):
                     prize = candidate;
-
                     break;
             }
         }

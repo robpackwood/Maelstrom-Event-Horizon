@@ -72,14 +72,14 @@ internal sealed class SynthAudio : IAudioService
         string[] waveMusicPaths1 =
         [
             assets.PathFor("Music", "wave-12-gsf-discovery.mp3"), assets.PathFor("Music", "wave-02-persevere.mp3"),
-            assets.PathFor("Music", "singularity-action.mp3"),
+            assets.PathFor("Music", "wave-03-trance-battle.mp3"),
             assets.PathFor("Music", "wave-04-star-on-the-horizon.mp3"),
-            assets.PathFor("Music", "wave-05-racing-through-asteroids.mp3"),
+            assets.PathFor("Music", "wave-05-trance-boss-battle.mp3"),
             assets.PathFor("Music", "wave-06-emergency.mp3"),
             assets.PathFor("Music", "wave-07-magic-space.mp3"),
             assets.PathFor("Music", "wave-08-the-calm-unknown.mp3"),
             assets.PathFor("Music", "wave-09-anti-entity.mp3"),
-            assets.PathFor("Music", "wave-10-battle-in-outer-space.mp3"),
+            assets.PathFor("Music", "wave-10-space-boss-battle.mp3"),
             assets.PathFor("Music", "wave-11-outworld.mp3"), assets.PathFor("Music", "wave-13-joining-forces.mp3"),
             assets.PathFor("Music", "wave-18-robotic-soundtrack.mp3"),
             assets.PathFor("Music", "wave-19-anti-entity-original.mp3"),
@@ -89,12 +89,11 @@ internal sealed class SynthAudio : IAudioService
             assets.PathFor("Music", "wave-13-the-rift.mp3")
         ];
 
-        // Keep numbered backgrounds aligned with their waves. The special
-        // Singularity track formerly occupied wave three, so wave three uses
-        // the next regular background without shifting every later wave.
+        // Keep numbered backgrounds aligned with their waves, with the first
+        // two intentionally swapped to match their corresponding visuals.
         backgroundWaveMusicPaths =
         [
-            waveMusicPaths1[1], waveMusicPaths1[0], waveMusicPaths1[3], waveMusicPaths1[3], waveMusicPaths1[4],
+            waveMusicPaths1[1], waveMusicPaths1[0], waveMusicPaths1[2], waveMusicPaths1[3], waveMusicPaths1[4],
             waveMusicPaths1[5], waveMusicPaths1[6], waveMusicPaths1[7], waveMusicPaths1[8], waveMusicPaths1[9],
             waveMusicPaths1[10], waveMusicPaths1[11], waveMusicPaths1[12], waveMusicPaths1[13], waveMusicPaths1[14],
             waveMusicPaths1[15], waveMusicPaths1[16], waveMusicPaths1[17]
@@ -671,28 +670,26 @@ internal sealed class SynthAudio : IAudioService
             {
                 string path = assets.PathFor("SoundEffects", recorded.Value);
 
-                if (File.Exists(path) && recorded.Key is SoundCue.EnemyFire or
-                        SoundCue.EnemyWarning or SoundCue.BossAlarm or SoundCue.Pickup or SoundCue.BonusVoice or
-                        SoundCue.AnnouncerWarning or SoundCue.AnnouncerBossDown or SoundCue.AnnouncerExtraShip or
-                        SoundCue.Shield or SoundCue.Nova or SoundCue.AnnouncerWaveStart or
-                        SoundCue.AnnouncerEnemyInbound or SoundCue.AnnouncerEnemyAssault or
-                        SoundCue.AnnouncerMineAlert or SoundCue.AnnouncerBlackHoleAlert or
-                        SoundCue.AnnouncerNovaAlert or SoundCue.AnnouncerItemBox or SoundCue.AnnouncerCometStorm or
-                        SoundCue.AnnouncerBonusComet or SoundCue.AnnouncerAirBrakes or SoundCue.AnnouncerLuck or
-                        SoundCue.AnnouncerTripleFire or SoundCue.AnnouncerRiftVolley or SoundCue.AnnouncerLongRange or
-                        SoundCue.AnnouncerShields or SoundCue.AnnouncerReflectionShield or
-                        SoundCue.AnnouncerTimeFreeze or SoundCue.AnnouncerSmartBomb or
-                        SoundCue.AnnouncerRicochetArena or SoundCue.AnnouncerGiantShip or SoundCue.Vortex or
-                        SoundCue.Life or SoundCue.RescueCelebration or SoundCue.ChaChing or
-                        SoundCue.CometCelebration or SoundCue.CometSpawn or SoundCue.MultiplierWoohoo or
-                        SoundCue.BonusFailed or SoundCue.GiantGrow or SoundCue.GiantShrink or
-                        SoundCue.ShieldImpact or SoundCue.ShieldSave or SoundCue.ReflectionBreak or SoundCue.VortexHit or
-                        SoundCue.NovaHit or SoundCue.RicochetBounce or SoundCue.EnemyHit or SoundCue.EnemyDestroyed or
-                        SoundCue.MineHit or SoundCue.ShipCrash or SoundCue.ShipBlast or SoundCue.SupernovaDetonation or SoundCue.Coin or
-                        SoundCue.SludgeMawHit or SoundCue.EyeTyrantHit or SoundCue.BoneBroodmotherHit or
-                        SoundCue.VoidLeechHit or SoundCue.DreadHarvesterHit or SoundCue.SolarWardenHit or
-                        SoundCue.SludgeMawFire or SoundCue.EyeTyrantFire or SoundCue.BoneBroodmotherFire or
-                        SoundCue.VoidLeechFire or SoundCue.DreadHarvesterFire or SoundCue.SolarWardenFire)
+                if (File.Exists(path) && recorded.Key is SoundCue.EnemyFire or SoundCue.EnemyWarning
+                    or SoundCue.BossAlarm or SoundCue.Pickup or SoundCue.BonusVoice or SoundCue.AnnouncerWarning
+                    or SoundCue.AnnouncerBossDown or SoundCue.AnnouncerExtraShip or SoundCue.Shield or SoundCue.Nova
+                    or SoundCue.AnnouncerWaveStart or SoundCue.AnnouncerEnemyInbound or SoundCue.AnnouncerEnemyAssault
+                    or SoundCue.AnnouncerMineAlert or SoundCue.AnnouncerBlackHoleAlert or SoundCue.AnnouncerNovaAlert
+                    or SoundCue.AnnouncerItemBox or SoundCue.AnnouncerCometStorm or SoundCue.AnnouncerBonusComet
+                    or SoundCue.AnnouncerAirBrakes or SoundCue.AnnouncerLuck or SoundCue.AnnouncerTripleFire
+                    or SoundCue.AnnouncerRiftVolley or SoundCue.AnnouncerLongRange or SoundCue.AnnouncerShields
+                    or SoundCue.AnnouncerReflectionShield or SoundCue.AnnouncerTimeFreeze or SoundCue.AnnouncerSmartBomb
+                    or SoundCue.AnnouncerRicochetArena or SoundCue.AnnouncerGiantShip or SoundCue.Vortex
+                    or SoundCue.Life or SoundCue.RescueCelebration or SoundCue.ChaChing or SoundCue.CometCelebration
+                    or SoundCue.CometSpawn or SoundCue.MultiplierWoohoo or SoundCue.BonusFailed or SoundCue.GiantGrow
+                    or SoundCue.GiantShrink or SoundCue.ShieldImpact or SoundCue.ShieldSave or SoundCue.ReflectionBreak
+                    or SoundCue.VortexHit or SoundCue.NovaHit or SoundCue.RicochetBounce or SoundCue.EnemyHit
+                    or SoundCue.EnemyDestroyed or SoundCue.MineHit or SoundCue.ShipCrash or SoundCue.ShipBlast
+                    or SoundCue.SupernovaDetonation or SoundCue.Coin or SoundCue.SludgeMawHit or SoundCue.EyeTyrantHit
+                    or SoundCue.BoneBroodmotherHit or SoundCue.VoidLeechHit or SoundCue.DreadHarvesterHit
+                    or SoundCue.SolarWardenHit or SoundCue.SludgeMawFire or SoundCue.EyeTyrantFire
+                    or SoundCue.BoneBroodmotherFire or SoundCue.VoidLeechFire or SoundCue.DreadHarvesterFire
+                    or SoundCue.SolarWardenFire)
                 {
                     layeredEffectPaths[recorded.Key] = path;
                 }
@@ -768,7 +765,6 @@ internal sealed class SynthAudio : IAudioService
         }
     }
 
-
     private void ScheduleEffectCutoff(LayeredEffectVoice voice, SoundCue cue)
     {
         double seconds = cue is SoundCue.Pickup
@@ -783,9 +779,8 @@ internal sealed class SynthAudio : IAudioService
                             ? .9
                             : cue is SoundCue.SludgeMawHit
                                 ? .19
-                                : cue is SoundCue.EyeTyrantHit or SoundCue.BoneBroodmotherHit or SoundCue.VoidLeechHit or SoundCue.DreadHarvesterHit or SoundCue.SolarWardenHit
-                                    ? .15
-                                    : 0;
+                                : cue is SoundCue.EyeTyrantHit or SoundCue.BoneBroodmotherHit or SoundCue.VoidLeechHit
+                                    or SoundCue.DreadHarvesterHit or SoundCue.SolarWardenHit ? .15 : 0;
 
         if (seconds <= 0)
         {
@@ -847,7 +842,6 @@ internal sealed class SynthAudio : IAudioService
             }
         }
     }
-
 
     private bool IsLayeredEffect(SoundCue cue)
     {

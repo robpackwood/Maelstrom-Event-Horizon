@@ -6,9 +6,9 @@ namespace MaelstromEventHorizon.Application.Input;
 
 internal sealed class ControlBindings
 {
-    public static readonly GameAction[] Actions = Enum.GetValues<GameAction>();
     private readonly Dictionary<GameAction, Key> keys;
     private readonly IControlBindingStore store;
+    public static readonly GameAction[] Actions = Enum.GetValues<GameAction>();
 
     public ControlBindings(IControlBindingStore store)
     {

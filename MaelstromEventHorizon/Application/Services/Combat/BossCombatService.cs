@@ -116,6 +116,72 @@ internal sealed class BossCombatService
         }
     }
 
+    internal void SplitSludgeGlob(GameEngine game, Shot glob)
+    {
+        if (!glob.Alive)
+        {
+            return;
+        }
+
+        glob.Alive = false;
+        V2 forward = glob.Velocity.Normalized;
+        int fragments = 2 + game.Random.Next(2);
+
+        for (int i = 0; i < fragments; i++)
+        {
+            double spread = (i - (fragments - 1) / 2.0) * .17 + (game.Random.NextDouble() - .5) * .12;
+            V2 direction = game.Rotate(forward, spread);
+
+            Shot fragment = game.SpawnShot(
+                glob.Position + game.RandomDirection() * 5, direction * (125 + game.Random.NextDouble() * 45), true,
+                2.5 + game.Random.NextDouble() * .5);
+
+            fragment.Radius = 4.5 + game.Random.NextDouble() * 1.8;
+            fragment.BossShot = true;
+            fragment.Tint = game.Random.Next(3) == 0 ? 0xff4f8f2d : 0xff8fe84f;
+            fragment.Sludge = true;
+            fragment.Angle = game.Random.NextDouble() * Math.PI * 2;
+        }
+
+        game.Spark(glob.Position, 0xff9bf25b, 14);
+        game.SpawnShockwave(glob.Position, .3, 0xff75cf3d, 38);
+        game.Audio.Play(SoundCue.SludgeMawFire, .7);
+    }
+
+    internal void ApplyGravity(GameEngine game, Body body, double dt)
+    {
+        for (int i = 0; i < game.Vortices.Count; i++)
+        {
+            GravityVortex vortex = game.Vortices[i];
+
+            if (!vortex.Alive)
+            {
+                continue;
+            }
+
+            V2 delta = game.ArenaDelta(body.Position, vortex.Position);
+            double d2 = Math.Max(1400, delta.LengthSquared);
+            body.Velocity += delta.Normalized * (4_200_000 / d2 * dt);
+        }
+    }
+
+    internal void ApplyPlayerGravity(GameEngine game, double dt)
+    {
+        for (int i = 0; i < game.Vortices.Count; i++)
+        {
+            GravityVortex vortex = game.Vortices[i];
+
+            if (!vortex.Alive)
+            {
+                continue;
+            }
+
+            V2 delta = game.ArenaDelta(game.Player.Position, vortex.Position);
+            double d2 = Math.Max(2200, delta.LengthSquared);
+            game.Player.Velocity += delta.Normalized * (GameEngine.PlayerVortexGravity / d2 * dt);
+        }
+    }
+
     private void FireBossAttack(GameEngine game, AlienBoss boss)
     {
         double tempo = Math.Min(.32, (boss.Encounter - 1) * .025);
@@ -205,10 +271,7 @@ internal sealed class BossCombatService
     private void AddBossShot(GameEngine game, AlienBoss boss, V2 direction, double speed, uint tint, double lifetime)
     {
         direction = direction.Normalized;
-
-        Shot shot = game.SpawnShot(
-            boss.Position + direction * (boss.Radius * .72), direction * speed, true, lifetime);
-
+        Shot shot = game.SpawnShot(boss.Position + direction * (boss.Radius * .72), direction * speed, true, lifetime);
         shot.Radius = 5.2;
         shot.BossShot = true;
         shot.Tint = tint;
@@ -227,38 +290,6 @@ internal sealed class BossCombatService
         shot.Sludge = true;
         shot.SplitAge = .95 + game.Random.NextDouble() * .35;
         shot.Angle = game.Random.NextDouble() * Math.PI * 2;
-    }
-
-    internal void SplitSludgeGlob(GameEngine game, Shot glob)
-    {
-        if (!glob.Alive)
-        {
-            return;
-        }
-
-        glob.Alive = false;
-        V2 forward = glob.Velocity.Normalized;
-        int fragments = 2 + game.Random.Next(2);
-
-        for (int i = 0; i < fragments; i++)
-        {
-            double spread = (i - (fragments - 1) / 2.0) * .17 + (game.Random.NextDouble() - .5) * .12;
-            V2 direction = game.Rotate(forward, spread);
-
-            Shot fragment = game.SpawnShot(
-                glob.Position + game.RandomDirection() * 5, direction * (125 + game.Random.NextDouble() * 45), true,
-                2.5 + game.Random.NextDouble() * .5);
-
-            fragment.Radius = 4.5 + game.Random.NextDouble() * 1.8;
-            fragment.BossShot = true;
-            fragment.Tint = game.Random.Next(3) == 0 ? 0xff4f8f2d : 0xff8fe84f;
-            fragment.Sludge = true;
-            fragment.Angle = game.Random.NextDouble() * Math.PI * 2;
-        }
-
-        game.Spark(glob.Position, 0xff9bf25b, 14);
-        game.SpawnShockwave(glob.Position, .3, 0xff75cf3d, 38);
-        game.Audio.Play(SoundCue.SludgeMawFire, .7);
     }
 
     private void FireSludgeVomit(GameEngine game, AlienBoss boss, V2 aim)
@@ -285,39 +316,5 @@ internal sealed class BossCombatService
 
         game.Spark(boss.Position + aim * (boss.Radius * .7), 0xffa8ef62, 20);
         game.Audio.Play(SoundCue.SludgeMawFire);
-    }
-
-    internal void ApplyGravity(GameEngine game, Body body, double dt)
-    {
-        for (int i = 0; i < game.Vortices.Count; i++)
-        {
-            GravityVortex vortex = game.Vortices[i];
-
-            if (!vortex.Alive)
-            {
-                continue;
-            }
-
-            V2 delta = game.ArenaDelta(body.Position, vortex.Position);
-            double d2 = Math.Max(1400, delta.LengthSquared);
-            body.Velocity += delta.Normalized * (4_200_000 / d2 * dt);
-        }
-    }
-
-    internal void ApplyPlayerGravity(GameEngine game, double dt)
-    {
-        for (int i = 0; i < game.Vortices.Count; i++)
-        {
-            GravityVortex vortex = game.Vortices[i];
-
-            if (!vortex.Alive)
-            {
-                continue;
-            }
-
-            V2 delta = game.ArenaDelta(game.Player.Position, vortex.Position);
-            double d2 = Math.Max(2200, delta.LengthSquared);
-            game.Player.Velocity += delta.Normalized * (GameEngine.PlayerVortexGravity / d2 * dt);
-        }
     }
 }

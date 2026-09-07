@@ -53,8 +53,8 @@ internal sealed class DrawingPrimitiveService
             }
 
             Brush rowBrush = new SolidColorBrush(highlighted
-                ? Color.FromRgb(255, 225, 112)
-                : Color.FromRgb(174, 203, 216));
+                    ? Color.FromRgb(255, 225, 112)
+                    : Color.FromRgb(174, 203, 216));
 
             FontWeight weight = highlighted ? FontWeights.Bold : FontWeights.SemiBold;
 
@@ -73,8 +73,7 @@ internal sealed class DrawingPrimitiveService
                     FontWeights.SemiBold);
 
                 DrawText(
-                    dc, "---", 475, baseline, 14, new SolidColorBrush(Color.FromRgb(70, 92, 107)),
-                    FontWeights.Normal);
+                    dc, "---", 475, baseline, 14, new SolidColorBrush(Color.FromRgb(70, 92, 107)), FontWeights.Normal);
             }
         }
     }
@@ -119,21 +118,6 @@ internal sealed class DrawingPrimitiveService
     internal Geometry AsteroidGeometry(Asteroid rock)
     {
         return asteroidGeometry.GetValue(rock, CreateAsteroidGeometry);
-    }
-
-    private Geometry CreateAsteroidGeometry(Asteroid rock)
-    {
-        int count = rock.Colossal ? 23 : rock.Mega ? 17 : rock.Size == 3 ? 13 : rock.Size == 2 ? 11 : 9;
-        (double x, double y)[] points = new (double x, double y)[count];
-
-        for (int i = 0; i < count; i++)
-        {
-            double a = i * Math.PI * 2 / count;
-            double noise = .78 + .25 * Hash(rock.Seed, i);
-            points[i] = (Math.Cos(a) * rock.Radius * noise, Math.Sin(a) * rock.Radius * noise);
-        }
-
-        return Polygon(points);
     }
 
     internal double Hash(int seed, int index)
@@ -277,26 +261,6 @@ internal sealed class DrawingPrimitiveService
         return pen;
     }
 
-    private static Color QuantizeColor(Color color)
-    {
-        byte alpha = (byte)Math.Clamp((int)Math.Round(color.A / 17d) * 17, 0, 255);
-        return alpha == color.A ? color : Color.FromArgb(alpha, color.R, color.G, color.B);
-    }
-
-    private static FormattedText CreateFormattedText(string text, double size, Brush brush, FontWeight weight)
-    {
-        return new FormattedText(
-            text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, weight, FontStretches.Normal), size, brush,
-            1.0)
-        { TextAlignment = TextAlignment.Left };
-    }
-
-    private static uint ColorKey(Color color)
-    {
-        return ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
-    }
-
     internal Point Pt(V2 v)
     {
         return new Point(v.X, v.Y);
@@ -327,5 +291,51 @@ internal sealed class DrawingPrimitiveService
     internal Color Darken(Color c, double amount)
     {
         return Color.FromRgb((byte)(c.R * (1 - amount)), (byte)(c.G * (1 - amount)), (byte)(c.B * (1 - amount)));
+    }
+
+    private Geometry CreateAsteroidGeometry(Asteroid rock)
+    {
+        int count = rock.Colossal
+            ? 23
+            : rock.Mega
+                ? 17
+                : rock.Size == 3
+                    ? 13
+                    : rock.Size == 2
+                        ? 11
+                        : 9;
+
+        (double x, double y)[] points = new (double x, double y)[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            double a = i * Math.PI * 2 / count;
+            double noise = .78 + .25 * Hash(rock.Seed, i);
+            points[i] = (Math.Cos(a) * rock.Radius * noise, Math.Sin(a) * rock.Radius * noise);
+        }
+
+        return Polygon(points);
+    }
+
+    private static Color QuantizeColor(Color color)
+    {
+        byte alpha = (byte)Math.Clamp((int)Math.Round(color.A / 17d) * 17, 0, 255);
+        return alpha == color.A ? color : Color.FromArgb(alpha, color.R, color.G, color.B);
+    }
+
+    private static FormattedText CreateFormattedText(string text, double size, Brush brush, FontWeight weight)
+    {
+        return new FormattedText(
+            text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, weight, FontStretches.Normal), size, brush,
+            1.0)
+        {
+            TextAlignment = TextAlignment.Left
+        };
+    }
+
+    private static uint ColorKey(Color color)
+    {
+        return ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
     }
 }

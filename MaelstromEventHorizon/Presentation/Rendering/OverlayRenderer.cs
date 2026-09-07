@@ -44,8 +44,8 @@ internal sealed class OverlayRenderer
 
             string[] menuItems =
             [
-                "PLAY", "CONTROLS", "MUSIC", "SOUND FX", "GRAPHICS", "FULL SCREEN", "BONUS STAGES",
-                "BOSS FIGHTS", "CLEAR HIGH SCORES", "QUIT"
+                "PLAY", "CONTROLS", "MUSIC", "SOUND FX", "WAVE TRACK", "GRAPHICS", "FULL SCREEN",
+                "BONUS STAGES", "BOSS FIGHTS", "CLEAR HIGH SCORES", "QUIT"
             ];
 
             for (int i = 0; i < menuItems.Length; i++)
@@ -71,6 +71,10 @@ internal sealed class OverlayRenderer
                 }
                 else if (i == 4)
                 {
+                    DrawOptionValue(view, dc, $"WAVE {view.Game.WaveMusicPreviewWave:00}", 323, baseline, selected);
+                }
+                else if (i == 5)
+                {
                     DrawOptionValue(view, dc, view.Game.VisualQuality switch
                     {
                         0 => "LOW",
@@ -78,15 +82,15 @@ internal sealed class OverlayRenderer
                         _ => "HIGH"
                     }, 323, baseline, selected);
                 }
-                else if (i is 5 or 6 or 7)
+                else if (i is 6 or 7 or 8)
                 {
                     Rect box = new(363, baseline - 18, 22, 22);
                     dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(175, 3, 15, 27)), new Pen(brush, 1.5), box);
 
                     bool enabled = i switch
                     {
-                        5 => view.Game.FullScreenEnabled,
-                        6 => view.Game.BonusStagesEnabled,
+                        6 => view.Game.FullScreenEnabled,
+                        7 => view.Game.BonusStagesEnabled,
                         _ => view.Game.BossFightsEnabled
                     };
 
@@ -151,8 +155,7 @@ internal sealed class OverlayRenderer
                 new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.SemiBold);
 
             view.DrawCenteredText(
-                dc, "ENTER  CLEAR", 524, 421, 14, new SolidColorBrush(Color.FromRgb(255, 180, 128)),
-                FontWeights.Bold);
+                dc, "ENTER  CLEAR", 524, 421, 14, new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.Bold);
 
             view.DrawCenteredText(
                 dc, "ESC  CANCEL", 756, 421, 14, new SolidColorBrush(Color.FromRgb(128, 213, 241)), FontWeights.Bold);
@@ -224,11 +227,24 @@ internal sealed class OverlayRenderer
         dc.Pop();
     }
 
+    internal void DrawTransitionCurtain(GameView view, DrawingContext dc)
+    {
+        if (view.Game.TransitionAlpha <= 0)
+        {
+            return;
+        }
+
+        byte alpha = (byte)(255 * Math.Clamp(view.Game.TransitionAlpha, 0, 1));
+
+        dc.DrawRectangle(
+            new SolidColorBrush(Color.FromArgb(alpha, 0, 1, 5)), null,
+            new Rect(0, 0, GameEngine.Width, GameEngine.Height));
+    }
+
     private static void DrawOptionValue(
         GameView view, DrawingContext dc, string value, double x, double baseline, bool selected)
     {
         Brush valueBrush = new SolidColorBrush(selected ? Color.FromRgb(255, 222, 110) : Color.FromRgb(137, 178, 195));
-
         view.DrawText(dc, $"<  {value}  >", x, baseline, 15, valueBrush, FontWeights.Bold);
     }
 
@@ -340,7 +356,6 @@ internal sealed class OverlayRenderer
         }
     }
 
-
     private void DrawWaveSummary(GameView view, DrawingContext dc)
     {
         string title = view.Game.BonusStageFailed
@@ -348,7 +363,9 @@ internal sealed class OverlayRenderer
             : view.Game.IsBonusStage
                 ? "BONUS STAGE COMPLETE"
                 : view.Game.IsBossStage
-                    ? view.Game.BossOnlyMode ? "BOSS ONLY VICTORY" : "ALIEN BOSS DEFEATED"
+                    ? view.Game.BossOnlyMode
+                        ? "BOSS ONLY VICTORY"
+                        : "ALIEN BOSS DEFEATED"
                     : $"WAVE {view.Game.Wave} COMPLETE";
 
         Brush titleBrush = view.Game.BonusStageFailed
@@ -413,25 +430,13 @@ internal sealed class OverlayRenderer
 
         string prompt = view.Game.SummaryInputReady
             ? "PRESS ANY KEY"
-            : view.Game.SummaryComplete ? "STANDBY" : "COUNTING WAVE CASH";
+            : view.Game.SummaryComplete
+                ? "STANDBY"
+                : "COUNTING WAVE CASH";
 
         view.DrawCenteredText(
             dc, prompt, GameEngine.Width / 2, 608, 14, new SolidColorBrush(Color.FromRgb(139, 206, 226)),
             FontWeights.SemiBold);
-    }
-
-    internal void DrawTransitionCurtain(GameView view, DrawingContext dc)
-    {
-        if (view.Game.TransitionAlpha <= 0)
-        {
-            return;
-        }
-
-        byte alpha = (byte)(255 * Math.Clamp(view.Game.TransitionAlpha, 0, 1));
-
-        dc.DrawRectangle(
-            new SolidColorBrush(Color.FromArgb(alpha, 0, 1, 5)), null,
-            new Rect(0, 0, GameEngine.Width, GameEngine.Height));
     }
 
     private void DrawTitleHighScores(GameView view, DrawingContext dc)

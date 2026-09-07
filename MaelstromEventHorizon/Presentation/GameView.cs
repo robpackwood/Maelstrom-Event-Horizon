@@ -15,11 +15,16 @@ namespace MaelstromEventHorizon.Presentation;
 
 internal sealed class GameView : FrameworkElement
 {
-    internal const int BossSpriteFrameCount = 12;
-    internal const double BossSpriteFrameRate = 12;
     private const double SimulationStep = 1.0 / 120;
     private const double MaximumSimulationCatchUp = SimulationStep * 8;
     private const double FrameSchedulingTolerance = .0015;
+    private double simulationAccumulator;
+    private int renderedFrames;
+    private double frameSampleStarted;
+    private DrawingGroup? cachedHudFrame;
+    private bool cachedHudFrameIsBonusStage;
+    internal const int BossSpriteFrameCount = 12;
+    internal const double BossSpriteFrameRate = 12;
 
     internal const string TitleObjectives =
         "BREAK ASTEROIDS  /  SURVIVE EACH WAVE  /  DESTROY ENEMY SHIPS  /  SHOOT COMETS FOR CASH  /  " +
@@ -82,7 +87,6 @@ internal sealed class GameView : FrameworkElement
     internal readonly Dictionary<uint, BitmapSource> CometHeadSprites;
     internal readonly BitmapImage? CometTailSprite;
     internal readonly BitmapImage? DollarSprite;
-
     internal readonly GameEngine Game;
     internal readonly BitmapSource GiantPlayerShipSprite;
     internal readonly BitmapImage? InterceptorSprite;
@@ -112,11 +116,6 @@ internal sealed class GameView : FrameworkElement
     internal bool UseGpuPlayfield { get; set; }
     internal double NextFrameTime;
     internal double PreviousTime;
-    private double simulationAccumulator;
-    private int renderedFrames;
-    private double frameSampleStarted;
-    private DrawingGroup? cachedHudFrame;
-    private bool cachedHudFrameIsBonusStage;
     internal double FramesPerSecond { get; private set; }
     internal int HardwareRenderingTier { get; }
 
@@ -163,14 +162,16 @@ internal sealed class GameView : FrameworkElement
         RicochetShotSprite = LoadSprite("ricochet-shot-sprite.png");
 
         PlayerShipSprite =
-            LoadOrPrerenderSprite("player-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(72, 220,
-                255), false));
+            LoadOrPrerenderSprite("player-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(
+                72, 220, 255), false));
 
         GiantPlayerShipSprite =
-            LoadOrPrerenderSprite("player-ship-giant.png", 192, 80, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(72, 220, 255), true));
+            LoadOrPrerenderSprite("player-ship-giant.png", 192, 80, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(
+                72, 220, 255), true));
 
         RescueShipSprite =
-            LoadOrPrerenderSprite("rescue-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(74, 255, 145), false));
+            LoadOrPrerenderSprite("rescue-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(
+                74, 255, 145), false));
 
         MineBodySprite = LoadOrPrerenderSprite("hazard-mine-v2.png", 160, 54, DrawMineBody);
         VortexCoreSprite = LoadOrPrerenderSprite("hazard-black-hole-core-v2.png", 192, 84, DrawVortexCore);
@@ -222,27 +223,6 @@ internal sealed class GameView : FrameworkElement
         };
     }
 
-    private BitmapImage? LoadSprite(string filename)
-    {
-        try
-        {
-            string path = Assets.PathFor("Sprites", filename);
-            BitmapImage image = new();
-            image.BeginInit();
-            image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.UriSource = new Uri(path, UriKind.Absolute);
-            image.EndInit();
-            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.Fant);
-            image.Freeze();
-            return image;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
     internal static BitmapSource PrerenderSprite(int pixelSize, double logicalSize, Action<DrawingContext> draw)
     {
         DrawingVisual visual = new();
@@ -262,125 +242,6 @@ internal sealed class GameView : FrameworkElement
         RenderOptions.SetBitmapScalingMode(bitmap, BitmapScalingMode.Fant);
         bitmap.Freeze();
         return bitmap;
-    }
-
-    private BitmapSource LoadOrPrerenderSprite(
-        string filename, int pixelSize, double logicalSize, Action<DrawingContext> draw)
-    {
-        string? outputDirectory = Environment.GetEnvironmentVariable("MAELSTROM_SPRITE_OUTPUT");
-        string? forceScope = Environment.GetEnvironmentVariable("MAELSTROM_SPRITE_FORCE");
-
-        bool forceBake = !string.IsNullOrWhiteSpace(outputDirectory) &&
-                         (forceScope == "1" ||
-                          (forceScope == "boss" && filename.StartsWith("boss-", StringComparison.Ordinal)));
-
-        BitmapImage? loaded = forceBake ? null : LoadSprite(filename);
-
-        if (loaded is not null)
-        {
-            return loaded;
-        }
-
-        BitmapSource rendered = PrerenderSprite(pixelSize, logicalSize, draw);
-
-        if (!string.IsNullOrWhiteSpace(outputDirectory))
-        {
-            Directory.CreateDirectory(outputDirectory);
-            string path = Path.Combine(outputDirectory, filename);
-            PngBitmapEncoder encoder = new();
-            encoder.Frames.Add(BitmapFrame.Create(rendered));
-            using FileStream stream = File.Create(path);
-            encoder.Save(stream);
-        }
-
-        return rendered;
-    }
-
-    private Dictionary<uint, BitmapSource> BuildCometHeadSprites()
-    {
-        uint[] tints = [0xffff6e9e, 0xffc977ff, 0xff62dcff, 0xff63f0ca, 0xffffc65b];
-        Dictionary<uint, BitmapSource> sprites = new(tints.Length);
-
-        foreach (uint tint in tints)
-        {
-            Color color = FromArgb(tint);
-
-            sprites[tint] =
-                LoadOrPrerenderSprite($"comet-head-{tint:x8}.png", 160, 80, dc => DrawCometHead(dc, color));
-        }
-
-        return sprites;
-    }
-
-    private BitmapSource[][] BuildBossSpriteFrames()
-    {
-        AlienBossKind[] kinds = Enum.GetValues<AlienBossKind>();
-        BitmapSource[][] sprites = new BitmapSource[kinds.Length][];
-
-        foreach (AlienBossKind kind in kinds)
-        {
-            BitmapSource[] frames = new BitmapSource[BossSpriteFrameCount];
-            AlienBoss sample = new(V2.Zero, kind, 1);
-
-            for (int frame = 0; frame < frames.Length; frame++)
-            {
-                sample.Age = frame / BossSpriteFrameRate;
-                string filename = $"boss-{kind.ToString().ToLowerInvariant()}-{frame:00}.png";
-                frames[frame] = LoadOrPrerenderSprite(filename, 320, 200, dc => DrawBossBody(dc, sample));
-            }
-
-            sprites[(int)kind] = frames;
-        }
-
-        return sprites;
-    }
-
-    private BitmapImage? LoadBitmapAsset(string filename)
-    {
-        try
-        {
-            string path = Assets.PathFor(filename);
-            BitmapImage image = new();
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.UriSource = new Uri(path, UriKind.Absolute);
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private void LoadBackgroundAtlas(string filename, int startIndex)
-    {
-        BitmapSource? atlas = LoadBitmapAsset(filename);
-
-        if (atlas is null)
-        {
-            return;
-        }
-
-        int halfWidth = atlas.PixelWidth / 2;
-        int halfHeight = atlas.PixelHeight / 2;
-
-        for (int row = 0; row < 2; row++)
-        {
-            for (int column = 0; column < 2; column++)
-            {
-                int x = column * halfWidth;
-                int y = row * halfHeight;
-                int width = column == 0 ? halfWidth : atlas.PixelWidth - halfWidth;
-                int height = row == 0 ? halfHeight : atlas.PixelHeight - halfHeight;
-                CroppedBitmap crop = new(atlas, new Int32Rect(x, y, width, height));
-                crop.Freeze();
-                int index = startIndex + row * 2 + column;
-                WaveBackgrounds[index] = crop;
-                BonusBackgroundBrushes[index] = CreateBonusBackgroundBrush(crop);
-            }
-        }
     }
 
     internal static ImageBrush CreateBonusBackgroundBrush(BitmapSource source)
@@ -414,128 +275,6 @@ internal sealed class GameView : FrameworkElement
         vignette.GradientStops.Add(new GradientStop(Color.FromArgb(155, 0, 0, 5), 1));
         vignette.Freeze();
         return vignette;
-    }
-
-    private void RenderFrame(object? sender, EventArgs e)
-    {
-        double now = Clock.Elapsed.TotalSeconds;
-        double elapsed = PreviousTime == 0 ? SimulationStep : Math.Min(now - PreviousTime, MaximumSimulationCatchUp);
-        PreviousTime = now;
-        simulationAccumulator = Math.Min(simulationAccumulator + elapsed, MaximumSimulationCatchUp);
-        long simulationStartedAt = Stopwatch.GetTimestamp();
-
-        while (simulationAccumulator >= SimulationStep)
-        {
-            Game.Update(SimulationStep);
-            simulationAccumulator -= SimulationStep;
-        }
-
-        FrameTimings.RecordSimulation(simulationStartedAt);
-        Game.RenderInterpolation = simulationAccumulator / SimulationStep;
-        bool isCapped = Game.FrameRateLimit > 0;
-        double targetFrameInterval = isCapped ? 1.0 / Game.FrameRateLimit : 0;
-
-        if (isCapped)
-        {
-            if (NextFrameTime == 0)
-            {
-                NextFrameTime = now;
-            }
-
-            if (now + FrameSchedulingTolerance < NextFrameTime)
-            {
-                return;
-            }
-
-            NextFrameTime += targetFrameInterval;
-
-            if (NextFrameTime < now - targetFrameInterval * 2)
-            {
-                NextFrameTime = now + targetFrameInterval;
-            }
-        }
-        else
-        {
-            NextFrameTime = 0;
-        }
-
-        bool useFastSampling = Game is { IsBonusStage: true, Mode: GameMode.Playing };
-
-        if (useFastSampling != FastBonusSampling)
-        {
-            FastBonusSampling = useFastSampling;
-
-            RenderOptions.SetBitmapScalingMode(
-                this, FastBonusSampling ? BitmapScalingMode.Linear : BitmapScalingMode.Fant);
-        }
-
-        InvalidateVisual();
-        Game.PresentedFrame++;
-        renderedFrames++;
-
-        if (frameSampleStarted == 0)
-        {
-            frameSampleStarted = now;
-        }
-        else if (now - frameSampleStarted >= .5)
-        {
-            FramesPerSecond = renderedFrames / (now - frameSampleStarted);
-            renderedFrames = 0;
-            frameSampleStarted = now;
-        }
-    }
-
-    protected override void OnRender(DrawingContext dc)
-    {
-        base.OnRender(dc);
-
-        if (!UseGpuPlayfield)
-        {
-            dc.DrawRectangle(Brushes.Black, null, new Rect(0, 0, ActualWidth, ActualHeight));
-        }
-
-        if (ActualWidth < 1 || ActualHeight < 1)
-        {
-            return;
-        }
-
-        double scale = Math.Min(ActualWidth / GameEngine.Width, ActualHeight / GameEngine.Height);
-        double x = (ActualWidth - GameEngine.Width * scale) / 2;
-        double y = (ActualHeight - GameEngine.Height * scale) / 2;
-        dc.PushClip(new RectangleGeometry(new Rect(x, y, GameEngine.Width * scale, GameEngine.Height * scale)));
-        dc.PushTransform(new TranslateTransform(x, y));
-        dc.PushTransform(new ScaleTransform(scale, scale));
-        long renderStartedAt = Stopwatch.GetTimestamp();
-
-        if (UseGpuPlayfield)
-        {
-            DrawGpuOverlay(dc);
-            FrameTimings.RecordWpfOverlay(renderStartedAt);
-        }
-        else
-        {
-            DrawGameCanvas(dc);
-            FrameTimings.RecordWpfFallback(renderStartedAt);
-        }
-
-        dc.Pop();
-        dc.Pop();
-        dc.Pop();
-    }
-
-    private void DrawGpuOverlay(DrawingContext dc)
-    {
-        Renderers.EffectsHudRenderer.DrawSpriteShots(this, dc);
-        Renderers.EffectsHudRenderer.DrawShipExplosionSprites(this, dc);
-        DrawHud(dc);
-        DrawOverlay(dc);
-
-        if (Game.RicochetArenaActive)
-        {
-            DrawArenaFrame(dc);
-        }
-
-        DrawTransitionCurtain(dc);
     }
 
     internal void DrawGameCanvas(DrawingContext dc)
@@ -806,6 +545,268 @@ internal sealed class GameView : FrameworkElement
     internal Pen Pen(Color color, double thickness)
     {
         return Renderers.DrawingPrimitiveService.Pen(color, thickness);
+    }
+
+    private BitmapImage? LoadSprite(string filename)
+    {
+        try
+        {
+            string path = Assets.PathFor("Sprites", filename);
+            BitmapImage image = new();
+            image.BeginInit();
+            image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri(path, UriKind.Absolute);
+            image.EndInit();
+            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.Fant);
+            image.Freeze();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private BitmapSource LoadOrPrerenderSprite(
+        string filename, int pixelSize, double logicalSize, Action<DrawingContext> draw)
+    {
+        string? outputDirectory = Environment.GetEnvironmentVariable("MAELSTROM_SPRITE_OUTPUT");
+        string? forceScope = Environment.GetEnvironmentVariable("MAELSTROM_SPRITE_FORCE");
+
+        bool forceBake = !string.IsNullOrWhiteSpace(outputDirectory) &&
+                         (forceScope == "1" ||
+                          (forceScope == "boss" && filename.StartsWith("boss-", StringComparison.Ordinal)));
+
+        BitmapImage? loaded = forceBake ? null : LoadSprite(filename);
+
+        if (loaded is not null)
+        {
+            return loaded;
+        }
+
+        BitmapSource rendered = PrerenderSprite(pixelSize, logicalSize, draw);
+
+        if (!string.IsNullOrWhiteSpace(outputDirectory))
+        {
+            Directory.CreateDirectory(outputDirectory);
+            string path = Path.Combine(outputDirectory, filename);
+            PngBitmapEncoder encoder = new();
+            encoder.Frames.Add(BitmapFrame.Create(rendered));
+            using FileStream stream = File.Create(path);
+            encoder.Save(stream);
+        }
+
+        return rendered;
+    }
+
+    private Dictionary<uint, BitmapSource> BuildCometHeadSprites()
+    {
+        uint[] tints = [0xffff6e9e, 0xffc977ff, 0xff62dcff, 0xff63f0ca, 0xffffc65b];
+        Dictionary<uint, BitmapSource> sprites = new(tints.Length);
+
+        foreach (uint tint in tints)
+        {
+            Color color = FromArgb(tint);
+
+            sprites[tint] =
+                LoadOrPrerenderSprite($"comet-head-{tint:x8}.png", 160, 80, dc => DrawCometHead(dc, color));
+        }
+
+        return sprites;
+    }
+
+    private BitmapSource[][] BuildBossSpriteFrames()
+    {
+        AlienBossKind[] kinds = Enum.GetValues<AlienBossKind>();
+        BitmapSource[][] sprites = new BitmapSource[kinds.Length][];
+
+        foreach (AlienBossKind kind in kinds)
+        {
+            BitmapSource[] frames = new BitmapSource[BossSpriteFrameCount];
+            AlienBoss sample = new(V2.Zero, kind, 1);
+
+            for (int frame = 0; frame < frames.Length; frame++)
+            {
+                sample.Age = frame / BossSpriteFrameRate;
+                string filename = $"boss-{kind.ToString().ToLowerInvariant()}-{frame:00}.png";
+                frames[frame] = LoadOrPrerenderSprite(filename, 320, 200, dc => DrawBossBody(dc, sample));
+            }
+
+            sprites[(int)kind] = frames;
+        }
+
+        return sprites;
+    }
+
+    private BitmapImage? LoadBitmapAsset(string filename)
+    {
+        try
+        {
+            string path = Assets.PathFor(filename);
+            BitmapImage image = new();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri(path, UriKind.Absolute);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private void LoadBackgroundAtlas(string filename, int startIndex)
+    {
+        BitmapSource? atlas = LoadBitmapAsset(filename);
+
+        if (atlas is null)
+        {
+            return;
+        }
+
+        int halfWidth = atlas.PixelWidth / 2;
+        int halfHeight = atlas.PixelHeight / 2;
+
+        for (int row = 0; row < 2; row++)
+        {
+            for (int column = 0; column < 2; column++)
+            {
+                int x = column * halfWidth;
+                int y = row * halfHeight;
+                int width = column == 0 ? halfWidth : atlas.PixelWidth - halfWidth;
+                int height = row == 0 ? halfHeight : atlas.PixelHeight - halfHeight;
+                CroppedBitmap crop = new(atlas, new Int32Rect(x, y, width, height));
+                crop.Freeze();
+                int index = startIndex + row * 2 + column;
+                WaveBackgrounds[index] = crop;
+                BonusBackgroundBrushes[index] = CreateBonusBackgroundBrush(crop);
+            }
+        }
+    }
+
+    private void RenderFrame(object? sender, EventArgs e)
+    {
+        double now = Clock.Elapsed.TotalSeconds;
+        double elapsed = PreviousTime == 0 ? SimulationStep : Math.Min(now - PreviousTime, MaximumSimulationCatchUp);
+        PreviousTime = now;
+        simulationAccumulator = Math.Min(simulationAccumulator + elapsed, MaximumSimulationCatchUp);
+        long simulationStartedAt = Stopwatch.GetTimestamp();
+
+        while (simulationAccumulator >= SimulationStep)
+        {
+            Game.Update(SimulationStep);
+            simulationAccumulator -= SimulationStep;
+        }
+
+        FrameTimings.RecordSimulation(simulationStartedAt);
+        Game.RenderInterpolation = simulationAccumulator / SimulationStep;
+        bool isCapped = Game.FrameRateLimit > 0;
+        double targetFrameInterval = isCapped ? 1.0 / Game.FrameRateLimit : 0;
+
+        if (isCapped)
+        {
+            if (NextFrameTime == 0)
+            {
+                NextFrameTime = now;
+            }
+
+            if (now + FrameSchedulingTolerance < NextFrameTime)
+            {
+                return;
+            }
+
+            NextFrameTime += targetFrameInterval;
+
+            if (NextFrameTime < now - targetFrameInterval * 2)
+            {
+                NextFrameTime = now + targetFrameInterval;
+            }
+        }
+        else
+        {
+            NextFrameTime = 0;
+        }
+
+        bool useFastSampling = Game is { IsBonusStage: true, Mode: GameMode.Playing };
+
+        if (useFastSampling != FastBonusSampling)
+        {
+            FastBonusSampling = useFastSampling;
+
+            RenderOptions.SetBitmapScalingMode(
+                this, FastBonusSampling ? BitmapScalingMode.Linear : BitmapScalingMode.Fant);
+        }
+
+        InvalidateVisual();
+        Game.PresentedFrame++;
+        renderedFrames++;
+
+        if (frameSampleStarted == 0)
+        {
+            frameSampleStarted = now;
+        }
+        else if (now - frameSampleStarted >= .5)
+        {
+            FramesPerSecond = renderedFrames / (now - frameSampleStarted);
+            renderedFrames = 0;
+            frameSampleStarted = now;
+        }
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+
+        if (!UseGpuPlayfield)
+        {
+            dc.DrawRectangle(Brushes.Black, null, new Rect(0, 0, ActualWidth, ActualHeight));
+        }
+
+        if (ActualWidth < 1 || ActualHeight < 1)
+        {
+            return;
+        }
+
+        double scale = Math.Min(ActualWidth / GameEngine.Width, ActualHeight / GameEngine.Height);
+        double x = (ActualWidth - GameEngine.Width * scale) / 2;
+        double y = (ActualHeight - GameEngine.Height * scale) / 2;
+        dc.PushClip(new RectangleGeometry(new Rect(x, y, GameEngine.Width * scale, GameEngine.Height * scale)));
+        dc.PushTransform(new TranslateTransform(x, y));
+        dc.PushTransform(new ScaleTransform(scale, scale));
+        long renderStartedAt = Stopwatch.GetTimestamp();
+
+        if (UseGpuPlayfield)
+        {
+            DrawGpuOverlay(dc);
+            FrameTimings.RecordWpfOverlay(renderStartedAt);
+        }
+        else
+        {
+            DrawGameCanvas(dc);
+            FrameTimings.RecordWpfFallback(renderStartedAt);
+        }
+
+        dc.Pop();
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private void DrawGpuOverlay(DrawingContext dc)
+    {
+        Renderers.EffectsHudRenderer.DrawSpriteShots(this, dc);
+        Renderers.EffectsHudRenderer.DrawShipExplosionSprites(this, dc);
+        DrawHud(dc);
+        DrawOverlay(dc);
+
+        if (Game.RicochetArenaActive)
+        {
+            DrawArenaFrame(dc);
+        }
+
+        DrawTransitionCurtain(dc);
     }
 
     internal enum TickerIcon

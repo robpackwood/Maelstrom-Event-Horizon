@@ -6,18 +6,6 @@ namespace MaelstromEventHorizon.Application.Services.Waves;
 
 internal sealed class WaveSpawnService
 {
-    private static bool HasAlive<T>(List<T> bodies) where T : Body
-    {
-        for (int i = 0; i < bodies.Count; i++)
-        {
-            if (bodies[i].Alive)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     internal void BeginNextWave(GameEngine game)
     {
@@ -27,8 +15,14 @@ internal sealed class WaveSpawnService
         game.CenterPlayerWithShield();
 
         game.Wave = game.BonusOnlyMode
-            ? game.Wave < 5 ? 5 : game.Wave + 5
-            : game.BossOnlyMode ? game.Wave < 6 ? 6 : game.Wave + 5 : game.Wave + 1;
+            ? game.Wave < 5
+                ? 5
+                : game.Wave + 5
+            : game.BossOnlyMode
+                ? game.Wave < 6
+                    ? 6
+                    : game.Wave + 5
+                : game.Wave + 1;
 
         game.WaveStartedAt = game.TotalTime;
 
@@ -91,7 +85,8 @@ internal sealed class WaveSpawnService
             ? 3 + game.Random.NextDouble() * 7.5
             : -1;
 
-        game.CometTimer = standardWave && (game.CometStormWave || game.Random.NextDouble() < eventChance)
+        game.CometTimer = standardWave &&
+                          (game.CometStormWave || game.Random.NextDouble() < eventChance)
             ? 3.5 + game.Random.NextDouble() * 7.5
             : -1;
 
@@ -218,7 +213,7 @@ internal sealed class WaveSpawnService
         {
             game.Audio.StartBossMusic();
         }
-        else if (disabledBonusStageSlot)
+        else if (disabledBonusStageSlot && game.Wave is not 5 and not 10)
         {
             game.Audio.StartDisabledBonusStageMusic();
         }
@@ -242,14 +237,6 @@ internal sealed class WaveSpawnService
             game.ShowBanner(banner, game.IsBonusStage ? 4 : 2.2);
             game.Audio.Play(SoundCue.Wave, .8);
         }
-    }
-
-    private void SpawnAlienBoss(GameEngine game)
-    {
-        int encounter = Math.Max(1, (game.Wave - 1) / 5);
-        AlienBossKind kind = (AlienBossKind)((encounter - 1) % 6);
-        V2 position = new(GameEngine.Width * .78, GameEngine.Height * (.28 + game.Random.NextDouble() * .34));
-        game.Bosses.Add(new AlienBoss(position, kind, encounter));
     }
 
     internal void UpdateBonusAsteroidStream(GameEngine game, double dt)
@@ -289,6 +276,313 @@ internal sealed class WaveSpawnService
         }
 
         game.BonusPatternStep++;
+    }
+
+    internal void SpawnFighter(GameEngine game)
+    {
+        if (HasAlive(game.Fighters))
+        {
+            return;
+        }
+
+        if (game.FighterSpawnedThisWave)
+        {
+            return;
+        }
+
+        game.FighterSpawnedThisWave = true;
+        FighterKind kind = SelectFighterKind(game);
+        V2 pos = game.SafeEdgePosition();
+        game.Fighters.Add(CreateFighter(game, pos, game.RandomDirection() * 80, kind));
+        game.Announce("ENEMY INBOUND", 1.5);
+        game.Audio.Play(SoundCue.EnemyWarning, .68);
+    }
+
+    internal void SpawnFighterAssault(GameEngine game)
+    {
+        if (HasAlive(game.Fighters) || game.FighterSpawnedThisWave)
+        {
+            return;
+        }
+
+        game.FighterSpawnedThisWave = true;
+
+        for (int i = 0; i < 3; i++)
+        {
+            FighterKind kind = SelectFighterKind(game);
+
+            game.Fighters.Add(CreateFighter(
+                game, game.SafeEdgePosition(), game.RandomDirection() * game.Random.Next(70, 105), kind));
+        }
+
+        game.Announce("ENEMY ASSAULT — THREE HOSTILES", 2.2);
+        game.Audio.Play(SoundCue.EnemyWarning);
+        game.Audio.Play(SoundCue.BossAlarm, .9);
+    }
+
+    internal void SpawnMine(GameEngine game)
+    {
+        if (game.MineSpawnedThisWave)
+        {
+            return;
+        }
+
+        game.MineSpawnedThisWave = true;
+        game.Mines.Add(new HomingMine(game.SafeEdgePosition(), game.RandomDirection() * 75));
+        game.Announce("HOMING MINE DETECTED", 1.4);
+    }
+
+    internal void SpawnVortex(GameEngine game)
+    {
+        if (game.BlackHoleSpawned)
+        {
+            return;
+        }
+
+        game.BlackHoleSpawned = true;
+        game.BlackHoleTimer = -1;
+        game.Vortices.Add(new GravityVortex(game.SafePosition(250)));
+        game.Announce("BLACK HOLE DETECTED", 1.6);
+        game.Audio.Play(SoundCue.Vortex, .52);
+    }
+
+    internal void SpawnVortexAssault(GameEngine game)
+    {
+        game.BlackHoleSpawned = true;
+        game.BlackHoleTimer = -1;
+
+        for (int i = 0; i < 3; i++)
+        {
+            game.Vortices.Add(new GravityVortex(game.SafePosition(250)));
+        }
+
+        game.Announce("BLACK HOLE DETECTED", 2.2);
+        game.Audio.Play(SoundCue.BossAlarm);
+        game.Audio.Play(SoundCue.Vortex, .78);
+    }
+
+    internal void SpawnNova(GameEngine game)
+    {
+        game.Novas.Add(new Nova(game.SafePosition(300)));
+        game.Announce("SUPERNOVA DETECTED", 1.8);
+        game.Audio.Play(SoundCue.Nova, .42);
+    }
+
+    internal void SpawnNovaAssault(GameEngine game)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            game.Novas.Add(new Nova(game.SafePosition(300)));
+        }
+
+        game.Announce("SUPERNOVA DETECTED", 2.2);
+        game.Audio.Play(SoundCue.BossAlarm);
+        game.Audio.Play(SoundCue.Nova, .7);
+    }
+
+    internal void SpawnCanister(GameEngine game)
+    {
+        if (game.BonusSpawnsDisabled)
+        {
+            return;
+        }
+
+        if (game.CanisterSpawned)
+        {
+            return;
+        }
+
+        game.CanisterSpawned = true;
+        game.CanisterTimer = -1;
+        SpawnCanisterEntity(game);
+        game.Announce("UPGRADE AVAILABLE", 1.25);
+    }
+
+    internal void SpawnCanisterEntity(GameEngine game)
+    {
+        if (game.BonusSpawnsDisabled)
+        {
+            return;
+        }
+
+        V2 position = game.SafeEdgePosition();
+
+        V2 destination = new(GameEngine.Width * (.3 + game.Random.NextDouble() * .4),
+            GameEngine.Height * (.28 + game.Random.NextDouble() * .44));
+
+        V2 velocity = (destination - position).Normalized * game.Random.Next(48, 82) + game.RandomDirection() * 15;
+        game.Pickups.Add(new Pickup(position, velocity, PickupKind.Canister));
+    }
+
+    internal void SpawnRarePowerup(GameEngine game)
+    {
+        if (game.RarePowerupScheduled is not { } kind)
+        {
+            return;
+        }
+
+        game.RarePowerupScheduled = null;
+        game.RarePowerupTimer = -1;
+        SpawnRarePowerupEntity(game, kind);
+    }
+
+    internal void SpawnComet(GameEngine game)
+    {
+        if (game.BonusSpawnsDisabled)
+        {
+            return;
+        }
+
+        if (game.CometSpawned)
+        {
+            return;
+        }
+
+        game.CometSpawned = true;
+        game.CometTimer = -1;
+
+        if (game.CometStormWave)
+        {
+            game.CometStormRemaining = game.Random.Next(5, 11);
+            game.Announce("COMET STORM", 1.8);
+            SpawnCometEntity(game);
+            game.CometStormRemaining--;
+            game.CometStormSpawnTimer = .55;
+            return;
+        }
+
+        SpawnCometEntity(game);
+        game.Announce("BONUS COMET", 1.25);
+    }
+
+    internal void SpawnCometEntity(GameEngine game)
+    {
+        if (game.BonusSpawnsDisabled)
+        {
+            return;
+        }
+
+        bool fromLeft = game.Random.Next(2) == 0;
+
+        V2 position = new(fromLeft ? 1 : GameEngine.Width - 1,
+            100 + game.Random.NextDouble() * (GameEngine.Height - 200));
+
+        V2 target = new(fromLeft ? GameEngine.Width + 100 : -100,
+            90 + game.Random.NextDouble() * (GameEngine.Height - 180));
+
+        int value = GameEngine.CometValues[game.Random.Next(GameEngine.CometValues.Length)];
+
+        uint tint = value switch
+        {
+            >= 5000 => 0xffff6e9e,
+            >= 3000 => 0xffc977ff,
+            >= 2000 => 0xff62dcff,
+            >= 1000 => 0xff63f0ca,
+            _ => 0xffffc65b
+        };
+
+        game.Comets.Add(new Comet(position, (target - position).Normalized * game.Random.Next(310, 430), value, tint));
+        game.Audio.Play(SoundCue.CometSpawn, .96);
+    }
+
+    internal void SpawnMultiplier(GameEngine game)
+    {
+        if (game.BonusSpawnsDisabled)
+        {
+            return;
+        }
+
+        if (game.MultiplierSpawned)
+        {
+            return;
+        }
+
+        game.MultiplierSpawned = true;
+        game.MultiplierTimer = -1;
+        game.Pickups.Add(new Pickup(game.SafePosition(180), V2.Zero, PickupKind.Multiplier, game.Random.Next(2, 6)));
+    }
+
+    internal void SpawnBonusPickup(GameEngine game, V2? at = null)
+    {
+        if (game.BonusSpawnsDisabled)
+        {
+            return;
+        }
+
+        int value = game.Random.Next(1, 6) * 1000;
+
+        game.Pickups.Add(
+            new Pickup(at ?? game.SafeEdgePosition(), game.RandomDirection() * 45, PickupKind.Bonus, value));
+    }
+
+    internal void SpawnRescueShip(GameEngine game)
+    {
+        if (game.BonusSpawnsDisabled || game.Lives >= GameEngine.MaxLives)
+        {
+            return;
+        }
+
+        for (int i = 0; i < game.Pickups.Count; i++)
+        {
+            if (game.Pickups[i] is { Alive: true, Kind: PickupKind.RescueShip })
+            {
+                return;
+            }
+        }
+
+        V2 position = game.Random.Next(4) switch
+        {
+            0 => new V2(game.Random.NextDouble() * GameEngine.Width, -38),
+            1 => new V2(GameEngine.Width + 38, game.Random.NextDouble() * GameEngine.Height),
+            2 => new V2(game.Random.NextDouble() * GameEngine.Width, GameEngine.Height + 38),
+            _ => new V2(-38, game.Random.NextDouble() * GameEngine.Height)
+        };
+
+        V2 destination = new(GameEngine.Width * (.3 + game.Random.NextDouble() * .4),
+            GameEngine.Height * (.28 + game.Random.NextDouble() * .44));
+
+        Pickup rescue = new(position, (destination - position).Normalized * game.Random.Next(78, 108),
+            PickupKind.RescueShip)
+        {
+            Angle = game.Random.NextDouble() * Math.PI * 2
+        };
+
+        game.Pickups.Add(rescue);
+        game.ShowBanner("RESCUE SHIP", 1.7);
+    }
+
+    internal void RollDrop(GameEngine game, V2 at, double chance = .09)
+    {
+        if (game.TotalTime - game.WaveStartedAt >= 60)
+        {
+            return;
+        }
+
+        if (game.Random.NextDouble() < chance * .35)
+        {
+            SpawnBonusPickup(game, at);
+        }
+    }
+
+    private static bool HasAlive<T>(List<T> bodies) where T : Body
+    {
+        for (int i = 0; i < bodies.Count; i++)
+        {
+            if (bodies[i].Alive)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void SpawnAlienBoss(GameEngine game)
+    {
+        int encounter = Math.Max(1, (game.Wave - 1) / 5);
+        AlienBossKind kind = (AlienBossKind)((encounter - 1) % 6);
+        V2 position = new(GameEngine.Width * .78, GameEngine.Height * (.28 + game.Random.NextDouble() * .34));
+        game.Bosses.Add(new AlienBoss(position, kind, encounter));
     }
 
     private void SpawnDiagonalStorm(GameEngine game, int difficulty)
@@ -407,48 +701,6 @@ internal sealed class WaveSpawnService
         game.BonusAsteroidsRemaining--;
     }
 
-    internal void SpawnFighter(GameEngine game)
-    {
-        if (HasAlive(game.Fighters))
-        {
-            return;
-        }
-
-        if (game.FighterSpawnedThisWave)
-        {
-            return;
-        }
-
-        game.FighterSpawnedThisWave = true;
-        FighterKind kind = SelectFighterKind(game);
-        V2 pos = game.SafeEdgePosition();
-        game.Fighters.Add(CreateFighter(game, pos, game.RandomDirection() * 80, kind));
-        game.Announce("ENEMY INBOUND", 1.5);
-        game.Audio.Play(SoundCue.EnemyWarning, .68);
-    }
-
-    internal void SpawnFighterAssault(GameEngine game)
-    {
-        if (HasAlive(game.Fighters) || game.FighterSpawnedThisWave)
-        {
-            return;
-        }
-
-        game.FighterSpawnedThisWave = true;
-
-        for (int i = 0; i < 3; i++)
-        {
-            FighterKind kind = SelectFighterKind(game);
-
-            game.Fighters.Add(CreateFighter(
-                game, game.SafeEdgePosition(), game.RandomDirection() * game.Random.Next(70, 105), kind));
-        }
-
-        game.Announce("ENEMY ASSAULT — THREE HOSTILES", 2.2);
-        game.Audio.Play(SoundCue.EnemyWarning);
-        game.Audio.Play(SoundCue.BossAlarm, .9);
-    }
-
     private static Fighter CreateFighter(GameEngine game, V2 position, V2 velocity, FighterKind kind)
     {
         // Elite variants are driven solely by wave number, not player upgrades.
@@ -488,112 +740,6 @@ internal sealed class WaveSpawnService
         };
     }
 
-    internal void SpawnMine(GameEngine game)
-    {
-        if (game.MineSpawnedThisWave)
-        {
-            return;
-        }
-
-        game.MineSpawnedThisWave = true;
-        game.Mines.Add(new HomingMine(game.SafeEdgePosition(), game.RandomDirection() * 75));
-        game.Announce("HOMING MINE DETECTED", 1.4);
-    }
-
-    internal void SpawnVortex(GameEngine game)
-    {
-        if (game.BlackHoleSpawned)
-        {
-            return;
-        }
-
-        game.BlackHoleSpawned = true;
-        game.BlackHoleTimer = -1;
-        game.Vortices.Add(new GravityVortex(game.SafePosition(250)));
-        game.Announce("BLACK HOLE DETECTED", 1.6);
-        game.Audio.Play(SoundCue.Vortex, .52);
-    }
-
-    internal void SpawnVortexAssault(GameEngine game)
-    {
-        game.BlackHoleSpawned = true;
-        game.BlackHoleTimer = -1;
-
-        for (int i = 0; i < 3; i++)
-        {
-            game.Vortices.Add(new GravityVortex(game.SafePosition(250)));
-        }
-
-        game.Announce("BLACK HOLE DETECTED", 2.2);
-        game.Audio.Play(SoundCue.BossAlarm);
-        game.Audio.Play(SoundCue.Vortex, .78);
-    }
-
-    internal void SpawnNova(GameEngine game)
-    {
-        game.Novas.Add(new Nova(game.SafePosition(300)));
-        game.Announce("SUPERNOVA DETECTED", 1.8);
-        game.Audio.Play(SoundCue.Nova, .42);
-    }
-
-    internal void SpawnNovaAssault(GameEngine game)
-    {
-        for (int i = 0; i < 3; i++)
-        {
-            game.Novas.Add(new Nova(game.SafePosition(300)));
-        }
-
-        game.Announce("SUPERNOVA DETECTED", 2.2);
-        game.Audio.Play(SoundCue.BossAlarm);
-        game.Audio.Play(SoundCue.Nova, .7);
-    }
-
-    internal void SpawnCanister(GameEngine game)
-    {
-        if (game.BonusSpawnsDisabled)
-        {
-            return;
-        }
-
-        if (game.CanisterSpawned)
-        {
-            return;
-        }
-
-        game.CanisterSpawned = true;
-        game.CanisterTimer = -1;
-        SpawnCanisterEntity(game);
-        game.Announce("UPGRADE AVAILABLE", 1.25);
-    }
-
-    internal void SpawnCanisterEntity(GameEngine game)
-    {
-        if (game.BonusSpawnsDisabled)
-        {
-            return;
-        }
-
-        V2 position = game.SafeEdgePosition();
-
-        V2 destination = new(GameEngine.Width * (.3 + game.Random.NextDouble() * .4),
-            GameEngine.Height * (.28 + game.Random.NextDouble() * .44));
-
-        V2 velocity = (destination - position).Normalized * game.Random.Next(48, 82) + game.RandomDirection() * 15;
-        game.Pickups.Add(new Pickup(position, velocity, PickupKind.Canister));
-    }
-
-    internal void SpawnRarePowerup(GameEngine game)
-    {
-        if (game.RarePowerupScheduled is not { } kind)
-        {
-            return;
-        }
-
-        game.RarePowerupScheduled = null;
-        game.RarePowerupTimer = -1;
-        SpawnRarePowerupEntity(game, kind);
-    }
-
     private static void SpawnRarePowerupEntity(GameEngine game, PickupKind kind)
     {
         if (kind == PickupKind.RicochetArena && game.RicochetArenaActive)
@@ -608,145 +754,5 @@ internal sealed class WaveSpawnService
 
         V2 velocity = (destination - position).Normalized * game.Random.Next(42, 68);
         game.Pickups.Add(new Pickup(position, velocity, kind));
-    }
-
-    internal void SpawnComet(GameEngine game)
-    {
-        if (game.BonusSpawnsDisabled)
-        {
-            return;
-        }
-
-        if (game.CometSpawned)
-        {
-            return;
-        }
-
-        game.CometSpawned = true;
-        game.CometTimer = -1;
-
-        if (game.CometStormWave)
-        {
-            game.CometStormRemaining = game.Random.Next(5, 11);
-            game.Announce("COMET STORM", 1.8);
-            SpawnCometEntity(game);
-            game.CometStormRemaining--;
-            game.CometStormSpawnTimer = .55;
-            return;
-        }
-
-        SpawnCometEntity(game);
-        game.Announce("BONUS COMET", 1.25);
-    }
-
-    internal void SpawnCometEntity(GameEngine game)
-    {
-        if (game.BonusSpawnsDisabled)
-        {
-            return;
-        }
-
-        bool fromLeft = game.Random.Next(2) == 0;
-
-        V2 position = new(fromLeft ? 1 : GameEngine.Width - 1,
-            100 + game.Random.NextDouble() * (GameEngine.Height - 200));
-
-        V2 target = new(fromLeft ? GameEngine.Width + 100 : -100,
-            90 + game.Random.NextDouble() * (GameEngine.Height - 180));
-
-        int value = GameEngine.CometValues[game.Random.Next(GameEngine.CometValues.Length)];
-
-        uint tint = value switch
-        {
-            >= 5000 => 0xffff6e9e,
-            >= 3000 => 0xffc977ff,
-            >= 2000 => 0xff62dcff,
-            >= 1000 => 0xff63f0ca,
-            _ => 0xffffc65b
-        };
-
-        game.Comets.Add(new Comet(position, (target -
-                                             position).Normalized * game.Random.Next(310, 430), value, tint));
-
-        game.Audio.Play(SoundCue.CometSpawn, .96);
-    }
-
-    internal void SpawnMultiplier(GameEngine game)
-    {
-        if (game.BonusSpawnsDisabled)
-        {
-            return;
-        }
-
-        if (game.MultiplierSpawned)
-        {
-            return;
-        }
-
-        game.MultiplierSpawned = true;
-        game.MultiplierTimer = -1;
-        game.Pickups.Add(new Pickup(game.SafePosition(180), V2.Zero, PickupKind.Multiplier, game.Random.Next(2, 6)));
-    }
-
-    internal void SpawnBonusPickup(GameEngine game, V2? at = null)
-    {
-        if (game.BonusSpawnsDisabled)
-        {
-            return;
-        }
-
-        int value = game.Random.Next(1, 6) * 1000;
-
-        game.Pickups.Add(
-            new Pickup(at ?? game.SafeEdgePosition(), game.RandomDirection() * 45, PickupKind.Bonus, value));
-    }
-
-    internal void SpawnRescueShip(GameEngine game)
-    {
-        if (game.BonusSpawnsDisabled || game.Lives >= GameEngine.MaxLives)
-        {
-            return;
-        }
-
-        for (int i = 0; i < game.Pickups.Count; i++)
-        {
-            if (game.Pickups[i] is { Alive: true, Kind: PickupKind.RescueShip })
-            {
-                return;
-            }
-        }
-
-        V2 position = game.Random.Next(4) switch
-        {
-            0 => new V2(game.Random.NextDouble() * GameEngine.Width, -38),
-            1 => new V2(GameEngine.Width + 38, game.Random.NextDouble() * GameEngine.Height),
-            2 => new V2(game.Random.NextDouble() * GameEngine.Width, GameEngine.Height + 38),
-            _ => new V2(-38, game.Random.NextDouble() * GameEngine.Height)
-        };
-
-        V2 destination = new(GameEngine.Width * (.3 + game.Random.NextDouble() * .4),
-            GameEngine.Height * (.28 + game.Random.NextDouble() * .44));
-
-        Pickup rescue = new(position, (destination - position).Normalized * game.Random.Next(78, 108),
-            PickupKind.RescueShip)
-        {
-            Angle = game.Random.NextDouble() * Math.PI * 2
-        };
-
-        game.Pickups.Add(rescue);
-        game.ShowBanner("RESCUE SHIP", 1.7);
-    }
-
-    internal void RollDrop(GameEngine game, V2 at, double chance = .09)
-    {
-        if (game.TotalTime - game.WaveStartedAt >= 60)
-        {
-            return;
-        }
-
-        if (game.Random.NextDouble() < chance * .35)
-        {
-            SpawnBonusPickup(game, at);
-        }
     }
 }
