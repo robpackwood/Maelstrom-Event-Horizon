@@ -70,7 +70,7 @@ internal sealed class DirectTriangleBatch : IDisposable
         uint green = (uint)Math.Clamp(source[index + 3] * 255, 0, 255);
         uint blue = (uint)Math.Clamp(source[index + 4] * 255, 0, 255);
         uint alpha = (uint)Math.Clamp(source[index + 5] * 255, 0, 255);
-        return alpha << 24 | red << 16 | green << 8 | blue;
+        return (alpha << 24) | (red << 16) | (green << 8) | blue;
     }
 
     [StructLayout(LayoutKind.Sequential)]

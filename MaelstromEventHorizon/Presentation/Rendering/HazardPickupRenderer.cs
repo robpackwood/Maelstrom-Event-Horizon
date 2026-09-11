@@ -176,13 +176,12 @@ internal sealed class HazardPickupRenderer
                 dc.PushTransform(new ScaleTransform(pulse, pulse));
             }
 
-            if (pickup.Kind == PickupKind.Canister)
+            switch (pickup.Kind)
             {
-                if (view.CanisterSprite is not null)
-                {
+                case PickupKind.Canister when view.CanisterSprite is not null:
                     dc.DrawImage(view.CanisterSprite, new Rect(-21, -21, 42, 42));
-                }
-                else
+                    break;
+                case PickupKind.Canister:
                 {
                     LinearGradientBrush shell = new(Color.FromRgb(223, 252, 255), view.Darken(color, .68), 45);
 
@@ -192,152 +191,160 @@ internal sealed class HazardPickupRenderer
                     dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(8, 31, 47)), null, new Rect(-8, -7, 16, 14));
                     dc.DrawLine(new Pen(new SolidColorBrush(color), 2), new Point(-5, 0), new Point(5, 0));
                     dc.DrawLine(new Pen(new SolidColorBrush(color), 2), new Point(0, -5), new Point(0, 5));
+                    break;
                 }
-            }
-            else if (pickup.Kind == PickupKind.RescueShip)
-            {
-                double hullCanvas = 72 * Ship.BaseVisualScale;
-
-                dc.DrawImage(view.RescueShipSprite, new Rect(
-                    -hullCanvas / 2, -hullCanvas / 2, hullCanvas, hullCanvas));
-
-                double navPulse = .72 + Math.Sin(view.Game.TotalTime * 8.5) * .18;
-
-                dc.DrawEllipse(
-                    new SolidColorBrush(Color.FromArgb((byte)(210 * navPulse), 94, 255, 177)),
-                    new Pen(new SolidColorBrush(Color.FromRgb(174, 255, 213)), .55 * Ship.BaseVisualScale),
-                    new Point(10 * Ship.BaseVisualScale, 0), 2.1 * Ship.BaseVisualScale, 2.1 * Ship.BaseVisualScale);
-            }
-            else if (pickup.Kind == PickupKind.TimeFreeze)
-            {
-                if (view.TimeFreezeSprite is not null)
+                case PickupKind.RescueShip:
                 {
-                    dc.DrawImage(view.TimeFreezeSprite, new Rect(-28, -28, 56, 56));
+                    const double hullCanvas = 72 * Ship.BaseVisualScale;
 
-                    goto PickupComplete;
-                }
+                    dc.DrawImage(view.RescueShipSprite, new Rect(
+                        -hullCanvas / 2, -hullCanvas / 2, hullCanvas, hullCanvas));
 
-                Pen rim = new(new SolidColorBrush(view.Lighten(color, .5)), 2.5);
-
-                dc.DrawEllipse(new RadialGradientBrush(
-                    Colors.White, view.Darken(color, .72)), rim, new Point(), 17, 17);
-
-                dc.DrawEllipse(new SolidColorBrush(
-                    Color.FromArgb(150, 6, 30, 58)), new Pen(Brushes.White, 1), new Point(), 12, 12);
-
-                for (int i = 0; i < 8; i++)
-                {
-                    double angle = i * Math.PI / 4;
-                    V2 tick = V2.FromAngle(angle);
-                    dc.DrawLine(rim, new Point(tick.X * 12, tick.Y * 12), new Point(tick.X * 15, tick.Y * 15));
-                }
-
-                Geometry hourglass = view.Polygon(
-                    (-7, -8), (7, -8), (3.5, -2), (3.5, 2), (7, 8), (-7, 8), (-3.5, 2), (-3.5, -2));
-
-                dc.DrawGeometry(
-                    new SolidColorBrush(Color.FromArgb(210, 225, 255, 255)),
-                    new Pen(new SolidColorBrush(view.Darken(color, .5)), 1.2), hourglass);
-
-                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(112, 230, 255)), null, new Point(0, 4.5), 2.6, 1.8);
-            }
-            else if (pickup.Kind == PickupKind.RicochetArena)
-            {
-                if (view.RicochetArenaSprite is not null)
-                {
-                    dc.DrawImage(view.RicochetArenaSprite, new Rect(-28, -28, 56, 56));
-
-                    goto PickupComplete;
-                }
-
-                Geometry arena = view.RegularPolygon(6, 18, Math.PI / 6);
-                Geometry innerArena = view.RegularPolygon(6, 11, Math.PI / 6);
-
-                dc.DrawGeometry(
-                    new SolidColorBrush(Color.FromArgb(125, color.R, color.G, color.B)),
-                    new Pen(new SolidColorBrush(view.Lighten(color, .45)), 2.5), arena);
-
-                dc.DrawGeometry(
-                    new SolidColorBrush(Color.FromArgb(175, 20, 28, 58)),
-                    new Pen(new SolidColorBrush(Color.FromRgb(255, 245, 210)), 1.15), innerArena);
-
-                for (int i = 0; i < 3; i++)
-                {
-                    double angle = Math.PI / 6 + i * Math.PI * 2 / 3;
-                    V2 node = V2.FromAngle(angle) * 14;
+                    double navPulse = .72 + Math.Sin(view.Game.TotalTime * 8.5) * .18;
 
                     dc.DrawEllipse(
-                        new SolidColorBrush(Color.FromRgb(255, 244, 195)), new Pen(new SolidColorBrush(color), 1),
-                        new Point(node.X, node.Y), 3.4, 3.4);
+                        new SolidColorBrush(Color.FromArgb((byte)(210 * navPulse), 94, 255, 177)),
+                        new Pen(new SolidColorBrush(Color.FromRgb(174, 255, 213)), .55 * Ship.BaseVisualScale),
+                        new Point(10 * Ship.BaseVisualScale, 0), 2.1 * Ship.BaseVisualScale, 2.1 * Ship.BaseVisualScale);
+                    break;
                 }
-
-                dc.DrawLine(new Pen(Brushes.White, 2.4), new Point(-9, 7), new Point(4, -5));
-                dc.DrawLine(new Pen(Brushes.White, 2.4), new Point(4, -5), new Point(10, 3));
-                dc.DrawLine(new Pen(Brushes.White, 2.4), new Point(4, -5), new Point(3, 2));
-            }
-            else if (pickup.Kind == PickupKind.SmartBomb)
-            {
-                if (view.SmartBombSprite is not null)
+                case PickupKind.TimeFreeze:
                 {
-                    dc.DrawImage(view.SmartBombSprite, new Rect(-28, -28, 56, 56));
+                    if (view.TimeFreezeSprite is not null)
+                    {
+                        dc.DrawImage(view.TimeFreezeSprite, new Rect(-28, -28, 56, 56));
 
-                    goto PickupComplete;
-                }
+                        goto PickupComplete;
+                    }
 
-                for (int i = 0; i < 4; i++)
-                {
-                    double angle = i * Math.PI / 2 + Math.PI / 4;
-                    V2 fin = V2.FromAngle(angle);
+                    Pen rim = new(new SolidColorBrush(view.Lighten(color, .5)), 2.5);
 
-                    Geometry finShape = view.Polygon(
-                        (fin.X * 9, fin.Y * 9), (fin.X * 21 - fin.Y * 4, fin.Y * 21 + fin.X * 4),
-                        (fin.X * 16 + fin.Y * 4, fin.Y * 16 - fin.X * 4));
+                    dc.DrawEllipse(new RadialGradientBrush(
+                        Colors.White, view.Darken(color, .72)), rim, new Point(), 17, 17);
+
+                    dc.DrawEllipse(new SolidColorBrush(
+                        Color.FromArgb(150, 6, 30, 58)), new Pen(Brushes.White, 1), new Point(), 12, 12);
+
+                    for (int i = 0; i < 8; i++)
+                    {
+                        double angle = i * Math.PI / 4;
+                        V2 tick = V2.FromAngle(angle);
+                        dc.DrawLine(rim, new Point(tick.X * 12, tick.Y * 12), new Point(tick.X * 15, tick.Y * 15));
+                    }
+
+                    Geometry hourglass = view.Polygon(
+                        (-7, -8), (7, -8), (3.5, -2), (3.5, 2), (7, 8), (-7, 8), (-3.5, 2), (-3.5, -2));
 
                     dc.DrawGeometry(
-                        new SolidColorBrush(view.Darken(color, .5)),
-                        new Pen(new SolidColorBrush(view.Lighten(color, .28)), 1), finShape);
+                        new SolidColorBrush(Color.FromArgb(210, 225, 255, 255)),
+                        new Pen(new SolidColorBrush(view.Darken(color, .5)), 1.2), hourglass);
+
+                    dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(112, 230, 255)), null, new Point(0, 4.5), 2.6, 1.8);
+                    break;
                 }
-
-                dc.DrawEllipse(
-                    new RadialGradientBrush(Color.FromRgb(255, 247, 185), Color.FromRgb(112, 15, 23)),
-                    new Pen(new SolidColorBrush(view.Lighten(color, .42)), 2.5), new Point(), 16, 16);
-
-                dc.DrawEllipse(
-                    new SolidColorBrush(Color.FromArgb(170, 35, 0, 10)), new Pen(Brushes.White, 1), new Point(), 8, 8);
-
-                dc.DrawLine(
-                    new Pen(new SolidColorBrush(Color.FromRgb(255, 239, 140)), 2.5), new Point(5, -13),
-                    new Point(12, -21));
-
-                dc.DrawEllipse(
-                    new SolidColorBrush(Color.FromRgb(255, 247, 112)), new Pen(Brushes.White, 1), new Point(13, -22),
-                    4, 4);
-
-                view.DrawCenteredText(dc, "!", 0, 5.5, 14, Brushes.White, FontWeights.Black);
-            }
-            else
-            {
-                BitmapImage? sprite = pickup.Kind == PickupKind.Multiplier ? view.MultiplierSprite : view.DollarSprite;
-
-                if (sprite is not null)
+                case PickupKind.RicochetArena:
                 {
-                    dc.DrawImage(sprite, new Rect(-22, -22, 44, 44));
-                }
-                else
-                {
-                    Geometry badge = view.RegularPolygon(6, 15, -Math.PI / 6);
+                    if (view.RicochetArenaSprite is not null)
+                    {
+                        dc.DrawImage(view.RicochetArenaSprite, new Rect(-28, -28, 56, 56));
+
+                        goto PickupComplete;
+                    }
+
+                    Geometry arena = view.RegularPolygon(6, 18, Math.PI / 6);
+                    Geometry innerArena = view.RegularPolygon(6, 11, Math.PI / 6);
 
                     dc.DrawGeometry(
-                        new SolidColorBrush(view.Darken(color, .6)),
-                        new Pen(new SolidColorBrush(view.Lighten(color, .5)), 2), badge);
+                        new SolidColorBrush(Color.FromArgb(125, color.R, color.G, color.B)),
+                        new Pen(new SolidColorBrush(view.Lighten(color, .45)), 2.5), arena);
+
+                    dc.DrawGeometry(
+                        new SolidColorBrush(Color.FromArgb(175, 20, 28, 58)),
+                        new Pen(new SolidColorBrush(Color.FromRgb(255, 245, 210)), 1.15), innerArena);
+
+                    for (int i = 0; i < 3; i++)
+                    {
+                        double angle = Math.PI / 6 + i * Math.PI * 2 / 3;
+                        V2 node = V2.FromAngle(angle) * 14;
+
+                        dc.DrawEllipse(
+                            new SolidColorBrush(Color.FromRgb(255, 244, 195)), new Pen(new SolidColorBrush(color), 1),
+                            new Point(node.X, node.Y), 3.4, 3.4);
+                    }
+
+                    dc.DrawLine(new Pen(Brushes.White, 2.4), new Point(-9, 7), new Point(4, -5));
+                    dc.DrawLine(new Pen(Brushes.White, 2.4), new Point(4, -5), new Point(10, 3));
+                    dc.DrawLine(new Pen(Brushes.White, 2.4), new Point(4, -5), new Point(3, 2));
+                    break;
                 }
+                case PickupKind.SmartBomb:
+                {
+                    if (view.SmartBombSprite is not null)
+                    {
+                        dc.DrawImage(view.SmartBombSprite, new Rect(-28, -28, 56, 56));
 
-                string value = pickup.Kind == PickupKind.Multiplier ? $"{pickup.Value}x" : $"${pickup.Value / 1000}K";
+                        goto PickupComplete;
+                    }
 
-                view.DrawCenteredText(
-                    dc, value, 1, 7.5, 11, new SolidColorBrush(Color.FromArgb(210, 0, 0, 0)), FontWeights.Black);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        double angle = i * Math.PI / 2 + Math.PI / 4;
+                        V2 fin = V2.FromAngle(angle);
 
-                view.DrawCenteredText(dc, value, 0, 6.5, 11, Brushes.White, FontWeights.Black);
+                        Geometry finShape = view.Polygon(
+                            (fin.X * 9, fin.Y * 9), (fin.X * 21 - fin.Y * 4, fin.Y * 21 + fin.X * 4),
+                            (fin.X * 16 + fin.Y * 4, fin.Y * 16 - fin.X * 4));
+
+                        dc.DrawGeometry(
+                            new SolidColorBrush(view.Darken(color, .5)),
+                            new Pen(new SolidColorBrush(view.Lighten(color, .28)), 1), finShape);
+                    }
+
+                    dc.DrawEllipse(
+                        new RadialGradientBrush(Color.FromRgb(255, 247, 185), Color.FromRgb(112, 15, 23)),
+                        new Pen(new SolidColorBrush(view.Lighten(color, .42)), 2.5), new Point(), 16, 16);
+
+                    dc.DrawEllipse(
+                        new SolidColorBrush(Color.FromArgb(170, 35, 0, 10)), new Pen(Brushes.White, 1), new Point(), 8, 8);
+
+                    dc.DrawLine(
+                        new Pen(new SolidColorBrush(Color.FromRgb(255, 239, 140)), 2.5), new Point(5, -13),
+                        new Point(12, -21));
+
+                    dc.DrawEllipse(
+                        new SolidColorBrush(Color.FromRgb(255, 247, 112)), new Pen(Brushes.White, 1), new Point(13, -22),
+                        4, 4);
+
+                    view.DrawCenteredText(dc, "!", 0, 5.5, 14, Brushes.White, FontWeights.Black);
+                    break;
+                }
+                case PickupKind.Multiplier:
+                case PickupKind.Bonus:
+                default:
+                {
+                    BitmapImage? sprite = pickup.Kind == PickupKind.Multiplier ? view.MultiplierSprite : view.DollarSprite;
+
+                    if (sprite is not null)
+                    {
+                        dc.DrawImage(sprite, new Rect(-22, -22, 44, 44));
+                    }
+                    else
+                    {
+                        Geometry badge = view.RegularPolygon(6, 15, -Math.PI / 6);
+
+                        dc.DrawGeometry(
+                            new SolidColorBrush(view.Darken(color, .6)),
+                            new Pen(new SolidColorBrush(view.Lighten(color, .5)), 2), badge);
+                    }
+
+                    string value = pickup.Kind == PickupKind.Multiplier ? $"{pickup.Value}x" : $"${pickup.Value / 1000}K";
+
+                    view.DrawCenteredText(
+                        dc, value, 1, 7.5, 11, new SolidColorBrush(Color.FromArgb(210, 0, 0, 0)), FontWeights.Black);
+
+                    view.DrawCenteredText(dc, value, 0, 6.5, 11, Brushes.White, FontWeights.Black);
+                    break;
+                }
             }
 
             PickupComplete:
@@ -389,7 +396,7 @@ internal sealed class HazardPickupRenderer
         dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(145, 255, 255, 255)), null, new Point(-5, -6), 4.2, 2.8);
     }
 
-    private void DrawComet(GameView view, DrawingContext dc, Comet comet, V2 position)
+    private static void DrawComet(GameView view, DrawingContext dc, Comet comet, V2 position)
     {
         Color color = view.FromArgb(comet.Tint);
         double pulse = 1 + (Math.Sin(view.Game.TotalTime * 9 + comet.Position.X) + 1) * .09;

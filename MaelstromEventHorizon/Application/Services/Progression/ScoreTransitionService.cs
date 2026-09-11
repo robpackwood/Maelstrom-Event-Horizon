@@ -1,4 +1,5 @@
-﻿using MaelstromEventHorizon.Domain.Enums;
+﻿using MaelstromEventHorizon.Domain.Entities;
+using MaelstromEventHorizon.Domain.Enums;
 using MaelstromEventHorizon.Domain.Math;
 
 namespace MaelstromEventHorizon.Application.Services.Progression;
@@ -70,17 +71,21 @@ internal sealed class ScoreTransitionService
         int targetDeposit = progress >= 1 ? game.SummaryTotalCash : (int)Math.Round(game.SummaryTotalCash * eased);
         int delta = targetDeposit - game.SummaryDeposited;
 
-        if (delta > 0)
+        if (delta <= 0)
         {
-            BankScore(game, delta);
-            game.SummaryDeposited += delta;
-
-            if (game.CashTickCooldown <= 0)
-            {
-                game.Audio.Play(SoundCue.CashRegister, .48);
-                game.CashTickCooldown = .075;
-            }
+            return;
         }
+
+        BankScore(game, delta);
+        game.SummaryDeposited += delta;
+
+        if (!(game.CashTickCooldown <= 0))
+        {
+            return;
+        }
+
+        game.Audio.Play(SoundCue.CashRegister, .48);
+        game.CashTickCooldown = .075;
     }
 
     internal void UpdateLevelBonus(GameEngine game, double dt)
@@ -108,12 +113,14 @@ internal sealed class ScoreTransitionService
     {
         int remaining = game.SummaryTotalCash - game.SummaryDeposited;
 
-        if (remaining > 0)
+        if (remaining <= 0)
         {
-            BankScore(game, remaining);
-            game.SummaryDeposited += remaining;
-            game.Audio.Play(SoundCue.CashRegister, .65);
+            return;
         }
+
+        BankScore(game, remaining);
+        game.SummaryDeposited += remaining;
+        game.Audio.Play(SoundCue.CashRegister, .65);
     }
 
     internal void BeginWaveOutro(GameEngine game)
@@ -247,7 +254,7 @@ internal sealed class ScoreTransitionService
         game.ThrustRamp = 0;
     }
 
-    private void BankScore(GameEngine game, int amount)
+    private static void BankScore(GameEngine game, int amount)
     {
         if (amount <= 0)
         {
@@ -257,7 +264,7 @@ internal sealed class ScoreTransitionService
         game.Score += amount;
     }
 
-    private void BeginWaveSummary(GameEngine game)
+    private static void BeginWaveSummary(GameEngine game)
     {
         if (game.Mode != GameMode.WaveOutro)
         {
@@ -283,7 +290,7 @@ internal sealed class ScoreTransitionService
         game.Audio.StartSummaryMusic(earnedCashBonus);
     }
 
-    private void ClearCompletedWaveObjects(GameEngine game)
+    private static void ClearCompletedWaveObjects(GameEngine game)
     {
         game.Audio.SetCanisterPulseActive(false);
         game.Pickups.Clear();
@@ -296,7 +303,7 @@ internal sealed class ScoreTransitionService
         game.Novas.Clear();
     }
 
-    private void DisableBonusSpawns(GameEngine game)
+    private static void DisableBonusSpawns(GameEngine game)
     {
         game.BonusSpawnsDisabled = true;
         game.CanisterTimer = -1;
@@ -315,7 +322,7 @@ internal sealed class ScoreTransitionService
 
     private static bool HasExitedArena(GameEngine game)
     {
-        var ship = game.Player;
+        Ship ship = game.Player;
         double margin = ship.Radius + 32;
 
         return ship.Position.X < -margin ||

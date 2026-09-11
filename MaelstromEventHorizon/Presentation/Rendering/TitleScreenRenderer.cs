@@ -131,7 +131,7 @@ internal sealed class TitleScreenRenderer
         return group;
     }
 
-    private void DrawGuideTicker(
+    private static void DrawGuideTicker(
         GameView view, DrawingContext dc,
         (GameView.TickerIcon Icon, string Name, string Description, uint Tint)[] entries, Rect clip, double speed,
         double phase)
@@ -166,7 +166,7 @@ internal sealed class TitleScreenRenderer
         dc.Pop();
     }
 
-    private void DrawTickerIcon(GameView view, DrawingContext dc, GameView.TickerIcon icon, Point center, Color tint)
+    private static void DrawTickerIcon(GameView view, DrawingContext dc, GameView.TickerIcon icon, Point center, Color tint)
     {
         BitmapImage? sprite = icon switch
         {
@@ -393,6 +393,22 @@ internal sealed class TitleScreenRenderer
                 dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(15, 8, 18)), null, new Point(2, -1), 2.5, 4.5);
                 dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(42, 20, 24)), 1.4), new Point(0, 4), 6, 15, 150);
                 break;
+
+            case GameView.TickerIcon.Canister:
+            case GameView.TickerIcon.Cash:
+            case GameView.TickerIcon.Multiplier:
+            case GameView.TickerIcon.Asteroid:
+            case GameView.TickerIcon.SteelAsteroid:
+            case GameView.TickerIcon.Raider:
+            case GameView.TickerIcon.Interceptor:
+            case GameView.TickerIcon.Wisp:
+            case GameView.TickerIcon.Bulwark:
+            case GameView.TickerIcon.Lancer:
+            case GameView.TickerIcon.MetalStorm:
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(icon), icon, null);
         }
 
         dc.Pop();

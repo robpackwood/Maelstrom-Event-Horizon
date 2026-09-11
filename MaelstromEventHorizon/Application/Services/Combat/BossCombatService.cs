@@ -85,6 +85,7 @@ internal sealed class BossCombatService
                     desired = direction * solarRange - tangent * (95 * scale);
                     break;
 
+                case AlienBossKind.VoidLeech:
                 default:
                     desired = direction * (70 * scale) + tangent * Math.Sin(boss.Age * 1.9) * 80;
                     break;
@@ -182,7 +183,7 @@ internal sealed class BossCombatService
         }
     }
 
-    private void FireBossAttack(GameEngine game, AlienBoss boss)
+    private static void FireBossAttack(GameEngine game, AlienBoss boss)
     {
         double tempo = Math.Min(.32, (boss.Encounter - 1) * .025);
 
@@ -240,6 +241,7 @@ internal sealed class BossCombatService
                 boss.AttackTimer = Math.Max(.85, 1.45 - tempo);
                 break;
 
+            case AlienBossKind.VoidLeech:
             default:
                 for (int i = 0; i < 5; i++)
                 {
@@ -268,7 +270,7 @@ internal sealed class BossCombatService
         };
     }
 
-    private void AddBossShot(GameEngine game, AlienBoss boss, V2 direction, double speed, uint tint, double lifetime)
+    private static void AddBossShot(GameEngine game, AlienBoss boss, V2 direction, double speed, uint tint, double lifetime)
     {
         direction = direction.Normalized;
         Shot shot = game.SpawnShot(boss.Position + direction * (boss.Radius * .72), direction * speed, true, lifetime);
@@ -277,7 +279,7 @@ internal sealed class BossCombatService
         shot.Tint = tint;
     }
 
-    private void AddSludgeGlob(GameEngine game, AlienBoss boss, V2 direction)
+    private static void AddSludgeGlob(GameEngine game, AlienBoss boss, V2 direction)
     {
         direction = direction.Normalized;
 
@@ -292,7 +294,7 @@ internal sealed class BossCombatService
         shot.Angle = game.Random.NextDouble() * Math.PI * 2;
     }
 
-    private void FireSludgeVomit(GameEngine game, AlienBoss boss, V2 aim)
+    private static void FireSludgeVomit(GameEngine game, AlienBoss boss, V2 aim)
     {
         int droplets = 6 + Math.Min(3, boss.Encounter / 3);
         V2 tangent = new(-aim.Y, aim.X);

@@ -587,15 +587,17 @@ internal sealed class GameView : FrameworkElement
 
         BitmapSource rendered = PrerenderSprite(pixelSize, logicalSize, draw);
 
-        if (!string.IsNullOrWhiteSpace(outputDirectory))
+        if (string.IsNullOrWhiteSpace(outputDirectory))
         {
-            Directory.CreateDirectory(outputDirectory);
-            string path = Path.Combine(outputDirectory, filename);
-            PngBitmapEncoder encoder = new();
-            encoder.Frames.Add(BitmapFrame.Create(rendered));
-            using FileStream stream = File.Create(path);
-            encoder.Save(stream);
+            return rendered;
         }
+
+        Directory.CreateDirectory(outputDirectory);
+        string path = Path.Combine(outputDirectory, filename);
+        PngBitmapEncoder encoder = new();
+        encoder.Frames.Add(BitmapFrame.Create(rendered));
+        using FileStream stream = File.Create(path);
+        encoder.Save(stream);
 
         return rendered;
     }

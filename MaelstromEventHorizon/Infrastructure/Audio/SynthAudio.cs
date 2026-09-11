@@ -192,11 +192,13 @@ internal sealed class SynthAudio : IAudioService
 
             RebalanceLayeredEffects();
 
-            if (thrustLoopActive)
+            if (!thrustLoopActive)
             {
-                thrustLoop.Volume = thrustIntensity * effectsVolume;
-                thrustLoopSecondary.Volume = thrustIntensity * effectsVolume;
+                return;
             }
+
+            thrustLoop.Volume = thrustIntensity * effectsVolume;
+            thrustLoopSecondary.Volume = thrustIntensity * effectsVolume;
         }
     }
 
@@ -354,14 +356,16 @@ internal sealed class SynthAudio : IAudioService
                 thrustLoop.Volume = thrustIntensity * effectsVolume;
                 thrustLoopSecondary.Volume = thrustIntensity * effectsVolume;
 
-                if (!thrustLoopActive)
+                if (thrustLoopActive)
                 {
-                    thrustLoop.Position = TimeSpan.Zero;
-                    thrustLoop.Play();
-                    thrustLoopActive = true;
-                    thrustLoopUsesSecondary = false;
-                    thrustLoopTimer.Start();
+                    return;
                 }
+
+                thrustLoop.Position = TimeSpan.Zero;
+                thrustLoop.Play();
+                thrustLoopActive = true;
+                thrustLoopUsesSecondary = false;
+                thrustLoopTimer.Start();
             }
             catch
             {
@@ -469,15 +473,17 @@ internal sealed class SynthAudio : IAudioService
                 musicEndedHandlerAttached = true;
             }
 
-            if (!audioPaused)
+            if (audioPaused)
             {
-                if (restart)
-                {
-                    music.Position = requestedMusicLoopStart;
-                }
-
-                music.Play();
+                return;
             }
+
+            if (restart)
+            {
+                music.Position = requestedMusicLoopStart;
+            }
+
+            music.Play();
         }
         catch
         {
@@ -767,20 +773,18 @@ internal sealed class SynthAudio : IAudioService
 
     private void ScheduleEffectCutoff(LayeredEffectVoice voice, SoundCue cue)
     {
-        double seconds = cue is SoundCue.Pickup
-            ? .75
-            : cue is SoundCue.BonusVoice
-                ? 1.1
-                : cue is SoundCue.ShieldImpact
-                    ? .55
-                    : cue is SoundCue.ShieldSave
-                        ? 1.0
-                        : cue is SoundCue.RescueCelebration
-                            ? .9
-                            : cue is SoundCue.SludgeMawHit
-                                ? .19
-                                : cue is SoundCue.EyeTyrantHit or SoundCue.BoneBroodmotherHit or SoundCue.VoidLeechHit
-                                    or SoundCue.DreadHarvesterHit or SoundCue.SolarWardenHit ? .15 : 0;
+        double seconds = cue switch
+        {
+            SoundCue.Pickup => .75,
+            SoundCue.BonusVoice => 1.1,
+            SoundCue.ShieldImpact => .55,
+            SoundCue.ShieldSave => 1.0,
+            SoundCue.RescueCelebration => .9,
+            SoundCue.SludgeMawHit => .19,
+            SoundCue.EyeTyrantHit or SoundCue.BoneBroodmotherHit or SoundCue.VoidLeechHit
+                or SoundCue.DreadHarvesterHit or SoundCue.SolarWardenHit => .15,
+            _ => 0
+        };
 
         if (seconds <= 0)
         {
@@ -820,16 +824,7 @@ internal sealed class SynthAudio : IAudioService
 
     private void RebalanceLayeredEffects()
     {
-        int activeCount = 0;
-
-        for (int i = 0; i < layeredEffectVoices.Count; i++)
-        {
-            if (layeredEffectVoices[i].Busy)
-            {
-                activeCount++;
-            }
-        }
-
+        int activeCount = layeredEffectVoices.Count(t => t.Busy);
         double headroom = activeCount <= 1 ? 1 : Math.Max(.4, 1 / Math.Sqrt(1 + (activeCount - 1) * .38));
 
         for (int i = 0; i < layeredEffectVoices.Count; i++)

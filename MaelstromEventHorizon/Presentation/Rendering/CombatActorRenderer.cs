@@ -179,6 +179,9 @@ internal sealed class CombatActorRenderer
             case AlienBossKind.SolarWarden:
                 DrawEyeTyrant(view, dc, boss);
                 break;
+
+            default:
+                throw new ArgumentOutOfRangeException();
         }
     }
 
@@ -233,7 +236,7 @@ internal sealed class CombatActorRenderer
         dc.DrawEllipse(glow, null, focus, radius, radius);
     }
 
-    private void DrawSludgeMaw(GameView view, DrawingContext dc, AlienBoss boss)
+    private static void DrawSludgeMaw(GameView view, DrawingContext dc, AlienBoss boss)
     {
         for (int i = 0; i < 6; i++)
         {
@@ -350,7 +353,7 @@ internal sealed class CombatActorRenderer
         }
     }
 
-    private void DrawEyeTyrant(GameView view, DrawingContext dc, AlienBoss boss)
+    private static void DrawEyeTyrant(GameView view, DrawingContext dc, AlienBoss boss)
     {
         for (int i = 0; i < 10; i++)
         {
@@ -427,7 +430,7 @@ internal sealed class CombatActorRenderer
         }
     }
 
-    private void DrawBoneBroodmother(GameView view, DrawingContext dc, AlienBoss boss)
+    private static void DrawBoneBroodmother(GameView view, DrawingContext dc, AlienBoss boss)
     {
         for (int i = 0; i < 8; i++)
         {
@@ -509,7 +512,7 @@ internal sealed class CombatActorRenderer
         }
     }
 
-    private void DrawVoidLeech(GameView view, DrawingContext dc, AlienBoss boss)
+    private static void DrawVoidLeech(GameView view, DrawingContext dc, AlienBoss boss)
     {
         Pen connectiveTissue = new(new LinearGradientBrush(Color.FromRgb(83, 205, 186), Color.FromRgb(18, 62, 73), 45),
             15)
@@ -597,7 +600,7 @@ internal sealed class CombatActorRenderer
         }
     }
 
-    private void DrawBossSurfaceTexture(
+    private static void DrawBossSurfaceTexture(
         DrawingContext dc, Geometry clip, Point center, double radiusX, double radiusY, Color shadow, Color highlight,
         int seed, int detailCount)
     {
@@ -645,13 +648,13 @@ internal sealed class CombatActorRenderer
         dc.Pop();
     }
 
-    private double TextureNoise(int seed, int index, int channel)
+    private static double TextureNoise(int seed, int index, int channel)
     {
         double value = Math.Sin(seed * 91.731 + index * 17.113 + channel * 43.717) * 43758.5453;
         return value - Math.Floor(value);
     }
 
-    private void DrawOrganicTentacle(
+    private static void DrawOrganicTentacle(
         GameView view, DrawingContext dc, double angle, double length, double wave, Color color, double width)
     {
         V2 direction = V2.FromAngle(angle);

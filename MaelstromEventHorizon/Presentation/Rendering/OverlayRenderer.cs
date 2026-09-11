@@ -29,199 +29,202 @@ internal sealed class OverlayRenderer
                     : (byte)145, 0, 2, 9)),
             null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
 
-        if (view.Game.Mode == GameMode.Title)
+        switch (view.Game.Mode)
         {
-            view.DrawText(
-                dc, "MAELSTROM", 82, 72, 58, new SolidColorBrush(Color.FromRgb(225, 247, 255)), FontWeights.Black);
-
-            view.DrawText(
-                dc, "EVENT HORIZON", 88, 111, 19, new SolidColorBrush(Color.FromRgb(82, 221, 255)),
-                FontWeights.SemiBold);
-
-            dc.DrawLine(
-                new Pen(new SolidColorBrush(Color.FromArgb(150, 84, 219, 255)), 1), new Point(88, 132),
-                new Point(551, 132));
-
-            string[] menuItems =
-            [
-                "PLAY", "CONTROLS", "MUSIC", "SOUND FX", "WAVE TRACK", "GRAPHICS", "FULL SCREEN",
-                "BONUS STAGES", "BOSS FIGHTS", "CLEAR HIGH SCORES", "QUIT"
-            ];
-
-            for (int i = 0; i < menuItems.Length; i++)
+            case GameMode.Title:
             {
-                double baseline = 158 + i * 38;
-                bool selected = view.Game.TitleMenuSelection == i;
-
-                Brush brush =
-                    new SolidColorBrush(selected ? Color.FromRgb(117, 230, 255) : Color.FromRgb(174, 194, 207));
-
-                if (selected)
-                {
-                    view.DrawText(dc, ">", 101, baseline, 21, brush, FontWeights.Bold);
-                }
+                view.DrawText(
+                    dc, "MAELSTROM", 82, 72, 58, new SolidColorBrush(Color.FromRgb(225, 247, 255)), FontWeights.Black);
 
                 view.DrawText(
-                    dc, menuItems[i], 140, baseline, 21, brush, selected ? FontWeights.Bold : FontWeights.SemiBold);
+                    dc, "EVENT HORIZON", 88, 111, 19, new SolidColorBrush(Color.FromRgb(82, 221, 255)),
+                    FontWeights.SemiBold);
 
-                if (i is 2 or 3)
-                {
-                    double volume = i == 2 ? view.Game.MusicVolume : view.Game.EffectsVolume;
-                    DrawVolumeSlider(view, dc, 323, baseline - 12, 176, volume, selected);
-                }
-                else if (i == 4)
-                {
-                    DrawOptionValue(view, dc, $"WAVE {view.Game.WaveMusicPreviewWave:00}", 323, baseline, selected);
-                }
-                else if (i == 5)
-                {
-                    DrawOptionValue(view, dc, view.Game.VisualQuality switch
-                    {
-                        0 => "LOW",
-                        1 => "MEDIUM",
-                        _ => "HIGH"
-                    }, 323, baseline, selected);
-                }
-                else if (i is 6 or 7 or 8)
-                {
-                    Rect box = new(363, baseline - 18, 22, 22);
-                    dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(175, 3, 15, 27)), new Pen(brush, 1.5), box);
+                dc.DrawLine(
+                    new Pen(new SolidColorBrush(Color.FromArgb(150, 84, 219, 255)), 1), new Point(88, 132),
+                    new Point(551, 132));
 
-                    bool enabled = i switch
-                    {
-                        6 => view.Game.FullScreenEnabled,
-                        7 => view.Game.BonusStagesEnabled,
-                        _ => view.Game.BossFightsEnabled
-                    };
+                string[] menuItems =
+                [
+                    "PLAY", "CONTROLS", "MUSIC", "SOUND FX", "WAVE TRACK", "GRAPHICS", "FULL SCREEN",
+                    "BONUS STAGES", "BOSS FIGHTS", "CLEAR HIGH SCORES", "QUIT"
+                ];
 
-                    if (enabled)
+                for (int i = 0; i < menuItems.Length; i++)
+                {
+                    double baseline = 158 + i * 38;
+                    bool selected = view.Game.TitleMenuSelection == i;
+
+                    Brush brush =
+                        new SolidColorBrush(selected ? Color.FromRgb(117, 230, 255) : Color.FromRgb(174, 194, 207));
+
+                    if (selected)
                     {
-                        Pen check = new(new SolidColorBrush(Color.FromRgb(255, 222, 110)), 2.6)
+                        view.DrawText(dc, ">", 101, baseline, 21, brush, FontWeights.Bold);
+                    }
+
+                    view.DrawText(
+                        dc, menuItems[i], 140, baseline, 21, brush, selected ? FontWeights.Bold : FontWeights.SemiBold);
+
+                    switch (i)
+                    {
+                        case 2 or 3:
                         {
-                            StartLineCap = PenLineCap.Round,
-                            EndLineCap = PenLineCap.Round
-                        };
+                            double volume = i == 2 ? view.Game.MusicVolume : view.Game.EffectsVolume;
+                            DrawVolumeSlider(view, dc, 323, baseline - 12, 176, volume, selected);
+                            break;
+                        }
+                        case 4:
+                            DrawOptionValue(view, dc, $"WAVE {view.Game.WaveMusicPreviewWave:00}", 323, baseline, selected);
+                            break;
+                        case 5:
+                            DrawOptionValue(view, dc, view.Game.VisualQuality switch
+                            {
+                                0 => "LOW",
+                                1 => "MEDIUM",
+                                _ => "HIGH"
+                            }, 323, baseline, selected);
+                            break;
+                        case 6 or 7 or 8:
+                        {
+                            Rect box = new(363, baseline - 18, 22, 22);
+                            dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(175, 3, 15, 27)), new Pen(brush, 1.5), box);
 
-                        dc.DrawLine(check, new Point(368, baseline - 6), new Point(373, baseline - 1));
-                        dc.DrawLine(check, new Point(373, baseline - 1), new Point(381, baseline - 12));
+                            bool enabled = i switch
+                            {
+                                6 => view.Game.FullScreenEnabled,
+                                7 => view.Game.BonusStagesEnabled,
+                                _ => view.Game.BossFightsEnabled
+                            };
+
+                            if (enabled)
+                            {
+                                Pen check = new(new SolidColorBrush(Color.FromRgb(255, 222, 110)), 2.6)
+                                {
+                                    StartLineCap = PenLineCap.Round,
+                                    EndLineCap = PenLineCap.Round
+                                };
+
+                                dc.DrawLine(check, new Point(368, baseline - 6), new Point(373, baseline - 1));
+                                dc.DrawLine(check, new Point(373, baseline - 1), new Point(381, baseline - 12));
+                            }
+
+                            break;
+                        }
                     }
                 }
+
+                dc.DrawLine(
+                    new Pen(new SolidColorBrush(Color.FromArgb(100, 84, 155, 184)), 1), new Point(642, 38),
+                    new Point(642, 542));
+
+                DrawTitleHighScores(view, dc);
+                view.DrawTitleTickers(dc);
+                break;
             }
+            case GameMode.Controls:
+                view.DrawControlsMenu(dc);
+                break;
+            case GameMode.QuitConfirm:
+                dc.DrawRoundedRectangle(
+                    new SolidColorBrush(Color.FromArgb(235, 4, 12, 22)),
+                    new Pen(new SolidColorBrush(Color.FromRgb(104, 207, 235)), 1.4), new Rect(382, 243, 516, 224), 5, 5);
 
-            dc.DrawLine(
-                new Pen(new SolidColorBrush(Color.FromArgb(100, 84, 155, 184)), 1), new Point(642, 38),
-                new Point(642, 542));
+                view.DrawCenteredText(
+                    dc, "RETURN TO TITLE?", GameEngine.Width / 2, 305, 32,
+                    new SolidColorBrush(Color.FromRgb(230, 247, 252)), FontWeights.Black);
 
-            DrawTitleHighScores(view, dc);
-            view.DrawTitleTickers(dc);
-        }
-        else if (view.Game.Mode == GameMode.Controls)
-        {
-            view.DrawControlsMenu(dc);
-        }
-        else if (view.Game.Mode == GameMode.QuitConfirm)
-        {
-            dc.DrawRoundedRectangle(
-                new SolidColorBrush(Color.FromArgb(235, 4, 12, 22)),
-                new Pen(new SolidColorBrush(Color.FromRgb(104, 207, 235)), 1.4), new Rect(382, 243, 516, 224), 5, 5);
+                view.DrawCenteredText(
+                    dc, "THE CURRENT RUN WILL END", GameEngine.Width / 2, 356, 14,
+                    new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.SemiBold);
 
-            view.DrawCenteredText(
-                dc, "RETURN TO TITLE?", GameEngine.Width / 2, 305, 32,
-                new SolidColorBrush(Color.FromRgb(230, 247, 252)), FontWeights.Black);
+                view.DrawCenteredText(
+                    dc, "ENTER  CONTINUE", 524, 421, 14, new SolidColorBrush(Color.FromRgb(118, 239, 168)),
+                    FontWeights.Bold);
 
-            view.DrawCenteredText(
-                dc, "THE CURRENT RUN WILL END", GameEngine.Width / 2, 356, 14,
-                new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.SemiBold);
+                view.DrawCenteredText(
+                    dc, "ESC  EXIT", 756, 421, 14, new SolidColorBrush(Color.FromRgb(128, 213, 241)), FontWeights.Bold);
+                break;
+            case GameMode.ClearHighScoresConfirm:
+                dc.DrawRoundedRectangle(
+                    new SolidColorBrush(Color.FromArgb(235, 4, 12, 22)),
+                    new Pen(new SolidColorBrush(Color.FromRgb(104, 207, 235)), 1.4), new Rect(382, 243, 516, 224), 5, 5);
 
-            view.DrawCenteredText(
-                dc, "ENTER  CONTINUE", 524, 421, 14, new SolidColorBrush(Color.FromRgb(118, 239, 168)),
-                FontWeights.Bold);
+                view.DrawCenteredText(
+                    dc, "CLEAR HIGH SCORES?", GameEngine.Width / 2, 305, 32,
+                    new SolidColorBrush(Color.FromRgb(230, 247, 252)), FontWeights.Black);
 
-            view.DrawCenteredText(
-                dc, "ESC  EXIT", 756, 421, 14, new SolidColorBrush(Color.FromRgb(128, 213, 241)), FontWeights.Bold);
-        }
-        else if (view.Game.Mode == GameMode.ClearHighScoresConfirm)
-        {
-            dc.DrawRoundedRectangle(
-                new SolidColorBrush(Color.FromArgb(235, 4, 12, 22)),
-                new Pen(new SolidColorBrush(Color.FromRgb(104, 207, 235)), 1.4), new Rect(382, 243, 516, 224), 5, 5);
+                view.DrawCenteredText(
+                    dc, "THIS CANNOT BE UNDONE", GameEngine.Width / 2, 356, 14,
+                    new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.SemiBold);
 
-            view.DrawCenteredText(
-                dc, "CLEAR HIGH SCORES?", GameEngine.Width / 2, 305, 32,
-                new SolidColorBrush(Color.FromRgb(230, 247, 252)), FontWeights.Black);
+                view.DrawCenteredText(
+                    dc, "ENTER  CLEAR", 524, 421, 14, new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.Bold);
 
-            view.DrawCenteredText(
-                dc, "THIS CANNOT BE UNDONE", GameEngine.Width / 2, 356, 14,
-                new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.SemiBold);
+                view.DrawCenteredText(
+                    dc, "ESC  CANCEL", 756, 421, 14, new SolidColorBrush(Color.FromRgb(128, 213, 241)), FontWeights.Bold);
+                break;
+            case GameMode.Paused:
+                view.DrawCenteredText(dc, "PAUSED", GameEngine.Width / 2, 350, 46, Brushes.White, FontWeights.Bold);
+                break;
+            case GameMode.WaveSummary or GameMode.WaveSummaryExit:
+                DrawWaveSummary(view, dc);
+                break;
+            case GameMode.NameEntry:
+            {
+                DrawGameOverScene(view, dc, true);
 
-            view.DrawCenteredText(
-                dc, "ENTER  CLEAR", 524, 421, 14, new SolidColorBrush(Color.FromRgb(255, 180, 128)), FontWeights.Bold);
+                view.DrawCenteredText(
+                    dc, "GAME OVER", GameEngine.Width / 2, 105, 50, new SolidColorBrush(Color.FromRgb(255, 105, 97)),
+                    FontWeights.Black);
 
-            view.DrawCenteredText(
-                dc, "ESC  CANCEL", 756, 421, 14, new SolidColorBrush(Color.FromRgb(128, 213, 241)), FontWeights.Bold);
-        }
-        else if (view.Game.Mode == GameMode.Paused)
-        {
-            view.DrawCenteredText(dc, "PAUSED", GameEngine.Width / 2, 350, 46, Brushes.White, FontWeights.Bold);
-        }
-        else if (view.Game.Mode == GameMode.WaveSummary || view.Game.Mode == GameMode.WaveSummaryExit)
-        {
-            DrawWaveSummary(view, dc);
-        }
-        else if (view.Game.Mode == GameMode.NameEntry)
-        {
-            DrawGameOverScene(view, dc, true);
+                view.DrawCenteredText(
+                    dc, "TOP 10 SCORE", GameEngine.Width / 2, 190, 38, new SolidColorBrush(Color.FromRgb(109, 224, 255)),
+                    FontWeights.Black);
 
-            view.DrawCenteredText(
-                dc, "GAME OVER", GameEngine.Width / 2, 105, 50, new SolidColorBrush(Color.FromRgb(255, 105, 97)),
-                FontWeights.Black);
+                view.DrawCenteredText(
+                    dc,
+                    $"RANK {view.Game.PendingHighScoreRank:00}  /  {view.Money(view.Game.Score)}  /  WAVE {view.Game.Wave}",
+                    GameEngine.Width / 2, 236, 18, Brushes.White, FontWeights.Bold);
 
-            view.DrawCenteredText(
-                dc, "TOP 10 SCORE", GameEngine.Width / 2, 190, 38, new SolidColorBrush(Color.FromRgb(109, 224, 255)),
-                FontWeights.Black);
+                view.DrawCenteredText(
+                    dc, "ENTER PILOT NAME", GameEngine.Width / 2, 342, 15,
+                    new SolidColorBrush(Color.FromRgb(151, 187, 207)), FontWeights.SemiBold);
 
-            view.DrawCenteredText(
-                dc,
-                $"RANK {view.Game.PendingHighScoreRank:00}  /  {view.Money(view.Game.Score)}  /  WAVE {view.Game.Wave}",
-                GameEngine.Width / 2, 236, 18, Brushes.White, FontWeights.Bold);
+                dc.DrawRoundedRectangle(
+                    new SolidColorBrush(Color.FromArgb(210, 4, 13, 24)),
+                    new Pen(new SolidColorBrush(Color.FromRgb(66, 190, 228)), 1.4), new Rect(446, 363, 388, 62), 4, 4);
 
-            view.DrawCenteredText(
-                dc, "ENTER PILOT NAME", GameEngine.Width / 2, 342, 15,
-                new SolidColorBrush(Color.FromRgb(151, 187, 207)), FontWeights.SemiBold);
+                string cursor = ((int)(view.Game.TotalTime * 2) & 1) == 0 ? "_" : " ";
 
-            dc.DrawRoundedRectangle(
-                new SolidColorBrush(Color.FromArgb(210, 4, 13, 24)),
-                new Pen(new SolidColorBrush(Color.FromRgb(66, 190, 228)), 1.4), new Rect(446, 363, 388, 62), 4, 4);
+                view.DrawCenteredText(
+                    dc, view.Game.PendingName + cursor, GameEngine.Width / 2, 404, 25, Brushes.White, FontWeights.Bold);
 
-            string cursor = ((int)(view.Game.TotalTime * 2) & 1) == 0 ? "_" : " ";
+                view.DrawCenteredText(
+                    dc, "ENTER TO SAVE", GameEngine.Width / 2, 469, 13, new SolidColorBrush(Color.FromRgb(122, 215, 239)),
+                    FontWeights.SemiBold);
+                break;
+            }
+            default:
+                DrawGameOverScene(view, dc, false);
 
-            view.DrawCenteredText(
-                dc, view.Game.PendingName + cursor, GameEngine.Width / 2, 404, 25, Brushes.White, FontWeights.Bold);
+                view.DrawCenteredText(
+                    dc, "GAME OVER", GameEngine.Width / 2, 92, 48, new SolidColorBrush(Color.FromRgb(255, 105, 97)),
+                    FontWeights.Black);
 
-            view.DrawCenteredText(
-                dc, "ENTER TO SAVE", GameEngine.Width / 2, 469, 13, new SolidColorBrush(Color.FromRgb(122, 215, 239)),
-                FontWeights.SemiBold);
-        }
-        else
-        {
-            DrawGameOverScene(view, dc, false);
+                view.DrawCenteredText(
+                    dc, $"FINAL SCORE  {view.Money(view.Game.Score)}     WAVE {view.Game.Wave}", GameEngine.Width / 2, 139,
+                    18, Brushes.White, FontWeights.Bold);
 
-            view.DrawCenteredText(
-                dc, "GAME OVER", GameEngine.Width / 2, 92, 48, new SolidColorBrush(Color.FromRgb(255, 105, 97)),
-                FontWeights.Black);
+                view.DrawCenteredText(
+                    dc, "TOP 10 PILOTS", GameEngine.Width / 2, 190, 20, new SolidColorBrush(Color.FromRgb(143, 194, 222)),
+                    FontWeights.SemiBold);
 
-            view.DrawCenteredText(
-                dc, $"FINAL SCORE  {view.Money(view.Game.Score)}     WAVE {view.Game.Wave}", GameEngine.Width / 2, 139,
-                18, Brushes.White, FontWeights.Bold);
+                view.DrawHighScores(dc);
 
-            view.DrawCenteredText(
-                dc, "TOP 10 PILOTS", GameEngine.Width / 2, 190, 20, new SolidColorBrush(Color.FromRgb(143, 194, 222)),
-                FontWeights.SemiBold);
-
-            view.DrawHighScores(dc);
-
-            view.DrawCenteredText(
-                dc, "PRESS ENTER FOR TITLE", GameEngine.Width / 2, 626, 15, Brushes.White, FontWeights.Bold);
+                view.DrawCenteredText(
+                    dc, "PRESS ENTER FOR TITLE", GameEngine.Width / 2, 626, 15, Brushes.White, FontWeights.Bold);
+                break;
         }
 
         dc.Pop();
@@ -248,7 +251,7 @@ internal sealed class OverlayRenderer
         view.DrawText(dc, $"<  {value}  >", x, baseline, 15, valueBrush, FontWeights.Bold);
     }
 
-    private void DrawVolumeSlider(
+    private static void DrawVolumeSlider(
         GameView view, DrawingContext dc, double x, double y, double width, double value, bool selected)
     {
         value = Math.Clamp(value, 0, 1);
@@ -287,7 +290,7 @@ internal sealed class OverlayRenderer
             FontWeights.SemiBold);
     }
 
-    private void DrawGameOverScene(GameView view, DrawingContext dc, bool highScore)
+    private static void DrawGameOverScene(GameView view, DrawingContext dc, bool highScore)
     {
         double t = view.Game.TotalTime;
         double pulse = .5 + .5 * Math.Sin(t * 3.2);
@@ -356,7 +359,7 @@ internal sealed class OverlayRenderer
         }
     }
 
-    private void DrawWaveSummary(GameView view, DrawingContext dc)
+    private static void DrawWaveSummary(GameView view, DrawingContext dc)
     {
         string title = view.Game.BonusStageFailed
             ? "BONUS STAGE FAILED"
@@ -439,7 +442,7 @@ internal sealed class OverlayRenderer
             FontWeights.SemiBold);
     }
 
-    private void DrawTitleHighScores(GameView view, DrawingContext dc)
+    private static void DrawTitleHighScores(GameView view, DrawingContext dc)
     {
         view.DrawText(
             dc, "TOP 10 PILOTS", 704, 61, 21, new SolidColorBrush(Color.FromRgb(145, 220, 241)), FontWeights.Bold);

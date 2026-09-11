@@ -129,21 +129,20 @@ internal sealed class WaveEventService
             game.EventTimer = Math.Max(4.5, 10.5 - game.Wave * .28) + game.Random.NextDouble() * 5;
             int assaultRoll = game.Random.Next(1000);
 
-            if (game.Wave >= 3 && assaultRoll < 18)
+            switch (game.Wave)
             {
-                game.SpawnFighterAssault();
-            }
-            else if (game.Wave >= 6 && assaultRoll < 27)
-            {
-                game.SpawnVortexAssault();
-            }
-            else if (game.Wave >= 4 && assaultRoll < 36)
-            {
-                game.SpawnNovaAssault();
-            }
-            else
-            {
-                SpawnStandardEvent(game);
+                case >= 3 when assaultRoll < 18:
+                    game.SpawnFighterAssault();
+                    break;
+                case >= 6 when assaultRoll < 27:
+                    game.SpawnVortexAssault();
+                    break;
+                case >= 4 when assaultRoll < 36:
+                    game.SpawnNovaAssault();
+                    break;
+                default:
+                    SpawnStandardEvent(game);
+                    break;
             }
         }
 
@@ -175,42 +174,29 @@ internal sealed class WaveEventService
     {
         int roll = game.Random.Next(100);
 
-        if (roll < 31)
+        switch (roll)
         {
-            game.SpawnFighter();
-        }
-        else if (roll < 49 && game.Wave >= 2)
-        {
-            game.SpawnMine();
-        }
-        else if (roll < 63 && game.Wave >= 4)
-        {
-            game.SpawnNova();
-        }
-        else if (roll < 76)
-        {
-            game.SpawnBonusPickup();
-        }
-        else if (roll < 90)
-        {
-            game.SpawnBonusPickup();
-        }
-        else
-        {
-            game.SpawnFighter();
+            case < 31:
+                game.SpawnFighter();
+                break;
+            case < 49 when game.Wave >= 2:
+                game.SpawnMine();
+                break;
+            case < 63 when game.Wave >= 4:
+                game.SpawnNova();
+                break;
+            case < 76:
+            case < 90:
+                game.SpawnBonusPickup();
+                break;
+            default:
+                game.SpawnFighter();
+                break;
         }
     }
 
     private static bool HasAlive<T>(List<T> entities) where T : Body
     {
-        foreach (T entity in entities)
-        {
-            if (entity.Alive)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return entities.Any(entity => entity.Alive);
     }
 }

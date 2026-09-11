@@ -102,7 +102,7 @@ internal sealed class SceneRenderer
         return true;
     }
 
-    private void DrawBackdrop(GameView view, DrawingContext dc)
+    private static void DrawBackdrop(GameView view, DrawingContext dc)
     {
         bool titleScene = view.Game.Mode is GameMode.Title or GameMode.Controls;
         int waveIndex = Math.Max(0, view.Game.Wave - 1);
@@ -154,14 +154,16 @@ internal sealed class SceneRenderer
 
         dc.DrawRectangle(GameView.VignetteBrush, null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
 
-        if (view.Game.Mode == GameMode.WaveOutro)
+        if (view.Game.Mode != GameMode.WaveOutro)
         {
-            double progress = Math.Clamp((view.Game.TransitionElapsed - GameEngine.WaveExitDelay) / 2.1, 0, 1);
-            byte alpha = (byte)(148 * progress * progress);
-
-            dc.DrawRectangle(
-                view.Brush(Color.FromArgb(alpha, 0, 2, 8)), null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
+            return;
         }
+
+        double progress = Math.Clamp((view.Game.TransitionElapsed - GameEngine.WaveExitDelay) / 2.1, 0, 1);
+        byte alpha = (byte)(148 * progress * progress);
+
+        dc.DrawRectangle(
+            view.Brush(Color.FromArgb(alpha, 0, 2, 8)), null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
     }
 
     private void DrawStars(GameView view, DrawingContext dc)
@@ -227,12 +229,14 @@ internal sealed class SceneRenderer
                             new Point(starX - streak, starY), new Point(starX + size, starY));
                     }
 
-                    if (star.Depth > .82 && twinkle > .78)
+                    if (!(star.Depth > .82) || !(twinkle > .78))
                     {
-                        Pen pen = view.Pen(Color.FromArgb((byte)(alpha / 2), 160, 205, 255), .7);
-                        dc.DrawLine(pen, new Point(starX - size * 3, starY), new Point(starX + size * 3, starY));
-                        dc.DrawLine(pen, new Point(starX, starY - size * 3), new Point(starX, starY + size * 3));
+                        continue;
                     }
+
+                    Pen pen = view.Pen(Color.FromArgb((byte)(alpha / 2), 160, 205, 255), .7);
+                    dc.DrawLine(pen, new Point(starX - size * 3, starY), new Point(starX + size * 3, starY));
+                    dc.DrawLine(pen, new Point(starX, starY - size * 3), new Point(starX, starY + size * 3));
                 }
             }
         }
@@ -253,36 +257,47 @@ internal sealed class SceneRenderer
             _ => Color.FromRgb(105, 219, 255)
         };
 
-        if (view.Game.BonusStageVariant == BonusStageKind.SlalomGates)
+        switch (view.Game.BonusStageVariant)
         {
-            for (int i = 1; i < 9; i++)
+            case BonusStageKind.SlalomGates:
             {
-                dc.DrawLine(
-                    view.Pen(Color.FromArgb(23, guide.R, guide.G, guide.B), 1),
-                    new Point(0, i * GameEngine.Height / 9), new Point(GameEngine.Width, i * GameEngine.Height / 9));
-            }
-        }
-        else if (view.Game.BonusStageVariant == BonusStageKind.SpiralSwarm)
-        {
-            for (int i = 0; i < 5; i++)
-            {
-                dc.DrawArc(
-                    view.Pen(Color.FromArgb((byte)(25 + i * 7), guide.R, guide.G, guide.B), 1.2),
-                    new Point(GameEngine.Width / 2, GameEngine.Height / 2), 130 + i * 105,
-                    view.Game.BonusTravelTime * (12 + i * 2) + i * 43, 215);
-            }
-        }
-        else
-        {
-            double slope = view.Game.BonusStageVariant == BonusStageKind.Crossfire ? 0 : .56;
+                for (int i = 1; i < 9; i++)
+                {
+                    dc.DrawLine(
+                        view.Pen(Color.FromArgb(23, guide.R, guide.G, guide.B), 1),
+                        new Point(0, i * GameEngine.Height / 9), new Point(GameEngine.Width, i * GameEngine.Height / 9));
+                }
 
-            for (int i = -3; i < 10; i++)
+                break;
+            }
+            case BonusStageKind.SpiralSwarm:
             {
-                double y = PositiveModulo(i * 105 + view.Game.BonusTravelTime * 95, GameEngine.Height + 210) - 105;
+                for (int i = 0; i < 5; i++)
+                {
+                    dc.DrawArc(
+                        view.Pen(Color.FromArgb((byte)(25 + i * 7), guide.R, guide.G, guide.B), 1.2),
+                        new Point(GameEngine.Width / 2, GameEngine.Height / 2), 130 + i * 105,
+                        view.Game.BonusTravelTime * (12 + i * 2) + i * 43, 215);
+                }
 
-                dc.DrawLine(
-                    view.Pen(Color.FromArgb(25, guide.R, guide.G, guide.B), 1.2), new Point(0, y),
-                    new Point(GameEngine.Width, y + GameEngine.Width * slope));
+                break;
+            }
+            case BonusStageKind.DiagonalStorm:
+            case BonusStageKind.Crossfire:
+            default:
+            {
+                double slope = view.Game.BonusStageVariant == BonusStageKind.Crossfire ? 0 : .56;
+
+                for (int i = -3; i < 10; i++)
+                {
+                    double y = PositiveModulo(i * 105 + view.Game.BonusTravelTime * 95, GameEngine.Height + 210) - 105;
+
+                    dc.DrawLine(
+                        view.Pen(Color.FromArgb(25, guide.R, guide.G, guide.B), 1.2), new Point(0, y),
+                        new Point(GameEngine.Width, y + GameEngine.Width * slope));
+                }
+
+                break;
             }
         }
     }

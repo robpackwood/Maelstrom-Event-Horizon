@@ -15,8 +15,8 @@ internal sealed class CachedBackdropPass : IDisposable
         new(-1, 0), new(-.707f, -.707f), new(0, -1), new(.707f, -.707f)
     ];
 
-    private static readonly int TextureWidth = (int)GameEngine.Width;
-    private static readonly int TextureHeight = (int)GameEngine.Height;
+    private const int TextureWidth = (int)GameEngine.Width;
+    private const int TextureHeight = (int)GameEngine.Height;
     private readonly IDirect3DVertexBuffer9 quadBuffer;
     private readonly IDirect3DVertexDeclaration9 declaration;
     private readonly IDirect3DTexture9 starTexture;
@@ -40,9 +40,7 @@ internal sealed class CachedBackdropPass : IDisposable
             VertexElement.VertexDeclarationEnd
         ]);
 
-        starTexture = device.CreateTexture(
-            (uint)TextureWidth, (uint)TextureHeight, 1, Usage.None, Format.A8R8G8B8, Pool.Default);
-
+        starTexture = device.CreateTexture(TextureWidth, TextureHeight, 1, Usage.None, Format.A8R8G8B8, Pool.Default);
         BuildStars(game.Stars);
         vertexShader = device.CreateVertexShader(MemoryMarshal.Cast<byte, uint>(Compile(VertexSource, "vs_3_0").Span));
         pixelShader = device.CreatePixelShader(MemoryMarshal.Cast<byte, uint>(Compile(PixelSource, "ps_3_0").Span));
@@ -89,7 +87,7 @@ internal sealed class CachedBackdropPass : IDisposable
 
     private void BuildStars(IEnumerable<Star> stars)
     {
-        int stride = TextureWidth * 4;
+        const int stride = TextureWidth * 4;
         byte[] pixels = new byte[stride * TextureHeight];
 
         foreach (Star star in stars)

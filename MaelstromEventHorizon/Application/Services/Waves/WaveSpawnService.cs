@@ -34,15 +34,16 @@ internal sealed class WaveSpawnService
                             game.BossFightsEnabled &&
                             game.Wave % 5 == 1);
 
-        if (game.IsBonusStage && game.Player.Giant)
+        switch (game.IsBonusStage)
         {
-            game.RestoreGiantShipAfterBonus = true;
-            game.Player.SetGiant(false);
-        }
-        else if (!game.IsBonusStage && game.RestoreGiantShipAfterBonus)
-        {
-            game.Player.SetGiant(true);
-            game.RestoreGiantShipAfterBonus = false;
+            case true when game.Player.Giant:
+                game.RestoreGiantShipAfterBonus = true;
+                game.Player.SetGiant(false);
+                break;
+            case false when game.RestoreGiantShipAfterBonus:
+                game.Player.SetGiant(true);
+                game.RestoreGiantShipAfterBonus = false;
+                break;
         }
 
         bool standardWave = game is { IsBonusStage: false, IsBossStage: false };
@@ -75,7 +76,7 @@ internal sealed class WaveSpawnService
         game.CometStormWave = standardWave && game.Random.NextDouble() < .075;
         bool lucky = game.LuckActive;
         double eventChance = lucky ? .8 : 1.0 / 3;
-        double canisterChance = .70;
+        const double canisterChance = .70;
 
         game.CanisterTimer = standardWave && game.Random.NextDouble() < canisterChance
             ? 3 + game.Random.NextDouble() * 30
@@ -273,6 +274,9 @@ internal sealed class WaveSpawnService
             case BonusStageKind.SpiralSwarm:
                 SpawnSpiralSwarm(game, difficulty);
                 break;
+
+            default:
+                throw new ArgumentOutOfRangeException();
         }
 
         game.BonusPatternStep++;
@@ -566,18 +570,10 @@ internal sealed class WaveSpawnService
 
     private static bool HasAlive<T>(List<T> bodies) where T : Body
     {
-        for (int i = 0; i < bodies.Count; i++)
-        {
-            if (bodies[i].Alive)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return bodies.Any(t => t.Alive);
     }
 
-    private void SpawnAlienBoss(GameEngine game)
+    private static void SpawnAlienBoss(GameEngine game)
     {
         int encounter = Math.Max(1, (game.Wave - 1) / 5);
         AlienBossKind kind = (AlienBossKind)((encounter - 1) % 6);
@@ -585,7 +581,7 @@ internal sealed class WaveSpawnService
         game.Bosses.Add(new AlienBoss(position, kind, encounter));
     }
 
-    private void SpawnDiagonalStorm(GameEngine game, int difficulty)
+    private static void SpawnDiagonalStorm(GameEngine game, int difficulty)
     {
         bool aimed = game.BonusPatternStep % 3 == 1;
         V2 origin = new(GameEngine.Width + 60 + game.Random.NextDouble() * 100, -70 + game.Random.NextDouble() * 155);
@@ -599,7 +595,7 @@ internal sealed class WaveSpawnService
         game.BonusAsteroidSpawnTimer = Math.Max(.42, .74 - difficulty * .025) + game.Random.NextDouble() * .16;
     }
 
-    private void SpawnCrossfire(GameEngine game, int difficulty)
+    private static void SpawnCrossfire(GameEngine game, int difficulty)
     {
         int side = game.BonusPatternStep % 4;
         double edgeX = 80 + game.Random.NextDouble() * (GameEngine.Width - 160);
@@ -640,7 +636,7 @@ internal sealed class WaveSpawnService
         game.BonusAsteroidSpawnTimer = Math.Max(.48, .74 - difficulty * .018) + game.Random.NextDouble() * .17;
     }
 
-    private void SpawnSlalomGate(GameEngine game, int difficulty)
+    private static void SpawnSlalomGate(GameEngine game, int difficulty)
     {
         int lanes = Math.Clamp(9 + difficulty / 2, 9, 12);
         const int gapWidth = 2;
@@ -668,7 +664,7 @@ internal sealed class WaveSpawnService
         game.BonusAsteroidSpawnTimer = Math.Max(.82, 1.12 - difficulty * .035);
     }
 
-    private void SpawnSpiralSwarm(GameEngine game, int difficulty)
+    private static void SpawnSpiralSwarm(GameEngine game, int difficulty)
     {
         double angle = game.BonusPatternStep * 2.399 + difficulty * .31;
         V2 radial = V2.FromAngle(angle);
@@ -694,7 +690,7 @@ internal sealed class WaveSpawnService
         }
     }
 
-    private void SpawnBonusRock(GameEngine game, V2 origin, V2 target, double speed, int size)
+    private static void SpawnBonusRock(GameEngine game, V2 origin, V2 target, double speed, int size)
     {
         V2 direction = (target - origin).Normalized;
         game.Asteroids.Add(new Asteroid(origin, direction * speed, size, true, game.Random.Next(), true));
@@ -710,33 +706,24 @@ internal sealed class WaveSpawnService
 
     private static FighterKind SelectFighterKind(GameEngine game)
     {
-        if (game.Wave < 3)
+        return game.Wave switch
         {
-            return FighterKind.Raider;
-        }
-
-        if (game.Wave < 6)
-        {
-            return game.Random.NextDouble() < .42 ? FighterKind.Interceptor : FighterKind.Raider;
-        }
-
-        if (game.Wave < 9)
-        {
-            return game.Random.Next(4) switch
+            < 3 => FighterKind.Raider,
+            < 6 => game.Random.NextDouble() < .42 ? FighterKind.Interceptor : FighterKind.Raider,
+            < 9 => game.Random.Next(4) switch
             {
                 0 => FighterKind.Wisp,
                 1 => FighterKind.Interceptor,
                 _ => FighterKind.Raider
-            };
-        }
-
-        return game.Random.Next(100) switch
-        {
-            < 18 => FighterKind.Wisp,
-            < 34 => FighterKind.Bulwark,
-            < 52 => FighterKind.Lancer,
-            < 72 => FighterKind.Interceptor,
-            _ => FighterKind.Raider
+            },
+            _ => game.Random.Next(100) switch
+            {
+                < 18 => FighterKind.Wisp,
+                < 34 => FighterKind.Bulwark,
+                < 52 => FighterKind.Lancer,
+                < 72 => FighterKind.Interceptor,
+                _ => FighterKind.Raider
+            }
         };
     }
 

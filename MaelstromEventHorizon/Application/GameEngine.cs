@@ -279,61 +279,50 @@ internal sealed class GameEngine
             }
         }
 
-        if (Mode == GameMode.Title)
+        switch (Mode)
         {
-            TitleIdleTime += dt;
-
-            if (TitleIdleTime >= TitleDemoDelay)
+            case GameMode.Title:
             {
-                StartDemo();
+                TitleIdleTime += dt;
+
+                if (TitleIdleTime >= TitleDemoDelay)
+                {
+                    StartDemo();
+                }
+
+                return;
             }
-
-            return;
-        }
-
-        if (Mode == GameMode.GameOverDelay)
-        {
-            UpdateDeathEffects(dt);
-            GameOverDelayTimer = Math.Max(0, GameOverDelayTimer - dt);
-
-            if (GameOverDelayTimer <= 0)
+            case GameMode.GameOverDelay:
             {
+                UpdateDeathEffects(dt);
+                GameOverDelayTimer = Math.Max(0, GameOverDelayTimer - dt);
+
+                if (!(GameOverDelayTimer <= 0))
+                {
+                    return;
+                }
+
                 GameOverFadeElapsed = 0;
                 Mode = PendingGameOverHighScore ? GameMode.NameEntry : GameMode.GameOver;
+
+                return;
             }
-
-            return;
-        }
-
-        if (Mode is GameMode.NameEntry or GameMode.GameOver)
-        {
-            GameOverFadeElapsed += dt;
-            UpdateDeathEffects(dt);
-            return;
-        }
-
-        if (Mode == GameMode.WaveOutro)
-        {
-            UpdateWaveOutro(dt);
-            return;
-        }
-
-        if (Mode == GameMode.WaveSummary)
-        {
-            UpdateWaveSummary(dt);
-            return;
-        }
-
-        if (Mode == GameMode.WaveSummaryExit)
-        {
-            UpdateWaveSummaryExit(dt);
-            return;
-        }
-
-        if (Mode == GameMode.WaveIntro)
-        {
-            UpdateWaveIntro(dt);
-            return;
+            case GameMode.NameEntry or GameMode.GameOver:
+                GameOverFadeElapsed += dt;
+                UpdateDeathEffects(dt);
+                return;
+            case GameMode.WaveOutro:
+                UpdateWaveOutro(dt);
+                return;
+            case GameMode.WaveSummary:
+                UpdateWaveSummary(dt);
+                return;
+            case GameMode.WaveSummaryExit:
+                UpdateWaveSummaryExit(dt);
+                return;
+            case GameMode.WaveIntro:
+                UpdateWaveIntro(dt);
+                return;
         }
 
         if (Mode != GameMode.Playing)
@@ -486,11 +475,13 @@ internal sealed class GameEngine
     {
         for (int i = ShipDebrisPieces.Count - 1; i >= 0; i--)
         {
-            if (!ShipDebrisPieces[i].Alive)
+            if (ShipDebrisPieces[i].Alive)
             {
-                shipDebrisPool.Push(ShipDebrisPieces[i]);
-                ShipDebrisPieces.RemoveAt(i);
+                continue;
             }
+
+            shipDebrisPool.Push(ShipDebrisPieces[i]);
+            ShipDebrisPieces.RemoveAt(i);
         }
     }
 
@@ -507,11 +498,13 @@ internal sealed class GameEngine
 
         for (int i = FloatingTexts.Count - 1; i >= 0; i--)
         {
-            if (!FloatingTexts[i].Alive)
+            if (FloatingTexts[i].Alive)
             {
-                floatingTextPool.Push(FloatingTexts[i]);
-                FloatingTexts.RemoveAt(i);
+                continue;
             }
+
+            floatingTextPool.Push(FloatingTexts[i]);
+            FloatingTexts.RemoveAt(i);
         }
     }
 
@@ -519,11 +512,13 @@ internal sealed class GameEngine
     {
         for (int i = Shots.Count - 1; i >= 0; i--)
         {
-            if (!Shots[i].Enemy)
+            if (Shots[i].Enemy)
             {
-                shotPool.Push(Shots[i]);
-                Shots.RemoveAt(i);
+                continue;
             }
+
+            shotPool.Push(Shots[i]);
+            Shots.RemoveAt(i);
         }
     }
 
@@ -932,11 +927,13 @@ internal sealed class GameEngine
     {
         for (int i = active.Count - 1; i >= 0; i--)
         {
-            if (!active[i].Alive)
+            if (active[i].Alive)
             {
-                pool.Push(active[i]);
-                active.RemoveAt(i);
+                continue;
             }
+
+            pool.Push(active[i]);
+            active.RemoveAt(i);
         }
     }
 
@@ -1028,11 +1025,13 @@ internal sealed class GameEngine
     {
         for (int i = 0; i < Pickups.Count; i++)
         {
-            if (Pickups[i] is { Alive: true, Kind: PickupKind.Canister })
+            if (Pickups[i] is not { Alive: true, Kind: PickupKind.Canister })
             {
-                Audio.SetCanisterPulseActive(true);
-                return;
+                continue;
             }
+
+            Audio.SetCanisterPulseActive(true);
+            return;
         }
 
         Audio.SetCanisterPulseActive(false);

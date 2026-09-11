@@ -61,15 +61,10 @@ internal sealed class PowerupService
             return;
         }
 
-        List<PowerupKind> available = [];
-
-        foreach (PowerupKind candidate in Enum.GetValues<PowerupKind>())
-        {
-            if (CanAwardPowerup(game, candidate))
-            {
-                available.Add(candidate);
-            }
-        }
+        List<PowerupKind> available =
+        [
+            .. Enum.GetValues<PowerupKind>().Where(candidate => CanAwardPowerup(game, candidate))
+        ];
 
         if (available.Count == 0)
         {
@@ -136,6 +131,8 @@ internal sealed class PowerupService
                 game.SpawnShockwave(game.Player.Position, .72, 0xffffd85a, 145);
                 game.Spark(game.Player.Position, 0xffffef9c, 24);
                 break;
+            default:
+                throw new ArgumentOutOfRangeException();
         }
 
         if (IsTemporaryUpgrade(power))
@@ -156,24 +153,30 @@ internal sealed class PowerupService
 
     internal void AwardRarePowerup(GameEngine game, PickupKind kind)
     {
-        if (kind == PickupKind.TimeFreeze)
+        switch (kind)
         {
-            game.FreezeTime = 8;
-            game.ShowBanner("TIME FREEZE ACQUIRED", 2.2);
-            game.Audio.Play(SoundCue.Pickup, .9);
-            game.SpawnShockwave(game.Player.Position, .52, 0xff8eecff, 120);
-            game.Spark(game.Player.Position, 0xffd7fbff, 16);
-            return;
-        }
-
-        if (kind == PickupKind.SmartBomb)
-        {
-            SmartBomb(game);
-            game.ShowBanner("SMART BOMB DETONATED", 2.2);
-            game.Audio.Play(SoundCue.Pickup, .9);
-            game.SpawnShockwave(game.Player.Position, .68, 0xffff674f, 155);
-            game.Spark(game.Player.Position, 0xffffd49b, 22);
-            return;
+            case PickupKind.TimeFreeze:
+                game.FreezeTime = 8;
+                game.ShowBanner("TIME FREEZE ACQUIRED", 2.2);
+                game.Audio.Play(SoundCue.Pickup, .9);
+                game.SpawnShockwave(game.Player.Position, .52, 0xff8eecff, 120);
+                game.Spark(game.Player.Position, 0xffd7fbff, 16);
+                return;
+            case PickupKind.SmartBomb:
+                SmartBomb(game);
+                game.ShowBanner("SMART BOMB DETONATED", 2.2);
+                game.Audio.Play(SoundCue.Pickup, .9);
+                game.SpawnShockwave(game.Player.Position, .68, 0xffff674f, 155);
+                game.Spark(game.Player.Position, 0xffffd49b, 22);
+                return;
+            case PickupKind.Canister:
+            case PickupKind.Multiplier:
+            case PickupKind.Bonus:
+            case PickupKind.RescueShip:
+            case PickupKind.RicochetArena:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
         }
 
         game.RicochetArenaActive = true;
@@ -424,10 +427,17 @@ internal sealed class PowerupService
             case PowerupKind.GiantShip:
                 game.Player.SetGiant(false);
                 break;
+
+            case PowerupKind.Shields:
+            case PowerupKind.Freeze:
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(power), power, null);
         }
     }
 
-    private void SmartBomb(GameEngine game)
+    private static void SmartBomb(GameEngine game)
     {
         // Match a supernova: process only the original asteroids, so every
         // surviving rock fractures once and newly created fragments remain.
@@ -471,12 +481,9 @@ internal sealed class PowerupService
             game.DamageBoss(boss, boss.HitPoints, boss.Position);
         }
 
-        foreach (Shot shot in game.Shots)
+        foreach (Shot shot in game.Shots.Where(shot => shot.Enemy))
         {
-            if (shot.Enemy)
-            {
-                shot.Alive = false;
-            }
+            shot.Alive = false;
         }
 
         game.SpawnShockwave(game.Player.Position, 1.45, 0xffffe8a0, 1250);

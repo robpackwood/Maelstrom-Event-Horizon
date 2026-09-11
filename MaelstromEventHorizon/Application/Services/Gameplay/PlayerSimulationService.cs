@@ -118,7 +118,7 @@ internal sealed class PlayerSimulationService
 
         UpdateShieldHum(game, wasShielding, dt);
         game.ApplyPlayerGravity(dt);
-        double maxSpeed = GameEngine.PlayerMaxSpeed;
+        const double maxSpeed = GameEngine.PlayerMaxSpeed;
 
         if (game.Player.Velocity.Length > maxSpeed)
         {
@@ -247,17 +247,19 @@ internal sealed class PlayerSimulationService
             return;
         }
 
-        if (game.DemoStage == 2)
+        if (game.DemoStage != 2)
         {
-            if (game.DemoBlackHoleDestroyed)
-            {
-                game.DemoStage = 3;
-                game.ShowBanner("AUTOPILOT COMBAT PATROL", 1.8);
-            }
-            else if (!HasVortex(game))
-            {
-                SpawnDemoBlackHole(game);
-            }
+            return;
+        }
+
+        if (game.DemoBlackHoleDestroyed)
+        {
+            game.DemoStage = 3;
+            game.ShowBanner("AUTOPILOT COMBAT PATROL", 1.8);
+        }
+        else if (!HasVortex(game))
+        {
+            SpawnDemoBlackHole(game);
         }
     }
 
@@ -265,6 +267,19 @@ internal sealed class PlayerSimulationService
     {
         V2 facing = V2.FromAngle(game.Player.Angle);
         double range = game.LongRangeActive ? 1.45 : 1;
+
+        Add(0);
+
+        if (game.TripleFireActive)
+        {
+            Add(-.17, !game.RiftVolleyActive);
+            Add(.17, !game.RiftVolleyActive);
+        }
+
+        game.FireCooldown = 0;
+        game.Player.Velocity -= facing * .8;
+        game.Audio.Play(SoundCue.Fire, .58);
+        return;
 
         void Add(double offset, bool createRiftShots = true)
         {
@@ -280,18 +295,6 @@ internal sealed class PlayerSimulationService
             shot.PowerLevel = 0;
             shot.RiftDelay = game.RiftVolleyActive && createRiftShots ? .18 : -1;
         }
-
-        Add(0);
-
-        if (game.TripleFireActive)
-        {
-            Add(-.17, !game.RiftVolleyActive);
-            Add(.17, !game.RiftVolleyActive);
-        }
-
-        game.FireCooldown = 0;
-        game.Player.Velocity -= facing * .8;
-        game.Audio.Play(SoundCue.Fire, .58);
     }
 
     internal void UpdateWorld(GameEngine game, double dt)
@@ -381,13 +384,15 @@ internal sealed class PlayerSimulationService
             fighter.Position = game.MoveBody(fighter, fighter.Position + fighter.Velocity * dt);
             fighter.FireDelay -= dt;
 
-            if (!retreating && fighter.FireDelay <= 0 && toShip.Length < 720 && Math.Abs(angleError) < .1)
+            if (retreating || !(fighter.FireDelay <= 0) || !(toShip.Length < 720) || !(Math.Abs(angleError) < .1))
             {
-                V2 direction = V2.FromAngle(fighter.Angle);
-                FireFighterPattern(game, fighter, direction, enemyShotSpeed);
-                fighter.FireDelay = FighterFireInterval(game, fighter);
-                game.Audio.Play(SoundCue.EnemyFire, .55);
+                continue;
             }
+
+            V2 direction = V2.FromAngle(fighter.Angle);
+            FireFighterPattern(game, fighter, direction, enemyShotSpeed);
+            fighter.FireDelay = FighterFireInterval(game, fighter);
+            game.Audio.Play(SoundCue.EnemyFire, .55);
         }
 
         game.UpdateBosses(dt);
@@ -453,16 +458,18 @@ internal sealed class PlayerSimulationService
                 comet.Alive = false;
             }
 
-            if (game.Random.NextDouble() < Math.Min(1, dt * 70))
+            if (!(game.Random.NextDouble() < Math.Min(1, dt * 70)))
             {
-                V2 tail = -comet.Velocity.Normalized;
-
-                game.SpawnParticle(
-                    comet.Position + tail * 16 + game.RandomDirection() * 6,
-                    tail * game.Random.Next(90, 250) + game.RandomDirection() * 24,
-                    .35 + game.Random.NextDouble() * .45, game.Random.Next(3) == 0 ? 0xffffffff : comet.Tint,
-                    2 + game.Random.NextDouble() * 5);
+                continue;
             }
+
+            V2 tail = -comet.Velocity.Normalized;
+
+            game.SpawnParticle(
+                comet.Position + tail * 16 + game.RandomDirection() * 6,
+                tail * game.Random.Next(90, 250) + game.RandomDirection() * 24,
+                .35 + game.Random.NextDouble() * .45, game.Random.Next(3) == 0 ? 0xffffffff : comet.Tint,
+                2 + game.Random.NextDouble() * 5);
         }
 
         UpdateShots(game, dt, false);
@@ -493,59 +500,60 @@ internal sealed class PlayerSimulationService
 
         game.ShieldHumTimer -= dt;
 
-        if (!wasShielding || game.ShieldHumTimer <= 0)
+        if (wasShielding && !(game.ShieldHumTimer <= 0))
         {
-            game.Audio.Play(SoundCue.Shield);
-            game.Audio.Play(SoundCue.Shield, .92);
-            game.ShieldHumTimer = 2.25;
+            return;
         }
+
+        game.Audio.Play(SoundCue.Shield);
+        game.Audio.Play(SoundCue.Shield, .92);
+        game.ShieldHumTimer = 2.25;
     }
 
     private static bool HasVortex(GameEngine game)
     {
-        for (int i = 0; i < game.Vortices.Count; i++)
-        {
-            if (game.Vortices[i].Alive)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return game.Vortices.Any(t => t.Alive);
     }
 
     private static Body? FindDemoTarget(GameEngine game)
     {
-        if (game.DemoStage == 0)
+        switch (game.DemoStage)
         {
-            for (int i = 0; i < game.Pickups.Count; i++)
+            case 0:
             {
-                if (game.Pickups[i] is { Alive: true, Kind: PickupKind.Canister } pickup)
+                for (int i = 0; i < game.Pickups.Count; i++)
                 {
-                    return pickup;
+                    if (game.Pickups[i] is { Alive: true, Kind: PickupKind.Canister } pickup)
+                    {
+                        return pickup;
+                    }
                 }
-            }
-        }
 
-        if (game.DemoStage == 1)
-        {
-            for (int i = 0; i < game.Fighters.Count; i++)
-            {
-                if (game.Fighters[i].Alive)
-                {
-                    return game.Fighters[i];
-                }
+                break;
             }
-        }
-
-        if (game.DemoStage == 2)
-        {
-            for (int i = 0; i < game.Vortices.Count; i++)
+            case 1:
             {
-                if (game.Vortices[i].Alive)
+                for (int i = 0; i < game.Fighters.Count; i++)
                 {
-                    return game.Vortices[i];
+                    if (game.Fighters[i].Alive)
+                    {
+                        return game.Fighters[i];
+                    }
                 }
+
+                break;
+            }
+            case 2:
+            {
+                for (int i = 0; i < game.Vortices.Count; i++)
+                {
+                    if (game.Vortices[i].Alive)
+                    {
+                        return game.Vortices[i];
+                    }
+                }
+
+                break;
             }
         }
 
@@ -554,16 +562,20 @@ internal sealed class PlayerSimulationService
 
         for (int i = 0; i < game.Asteroids.Count; i++)
         {
-            if (game.Asteroids[i].Alive)
+            if (!game.Asteroids[i].Alive)
             {
-                double candidate = game.ArenaDelta(game.Player.Position, game.Asteroids[i].Position).LengthSquared;
-
-                if (candidate < distance)
-                {
-                    distance = candidate;
-                    nearest = game.Asteroids[i];
-                }
+                continue;
             }
+
+            double candidate = game.ArenaDelta(game.Player.Position, game.Asteroids[i].Position).LengthSquared;
+
+            if (!(candidate < distance))
+            {
+                continue;
+            }
+
+            distance = candidate;
+            nearest = game.Asteroids[i];
         }
 
         return nearest;
@@ -580,16 +592,8 @@ internal sealed class PlayerSimulationService
             }
         }
 
-        for (int i = 0; i < game.Asteroids.Count; i++)
-        {
-            if (game.Asteroids[i].Alive &&
-                game.ArenaDelta(game.Player.Position, game.Asteroids[i].Position).LengthSquared < 8_464)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return game.Asteroids.Any(
+            t => t.Alive && game.ArenaDelta(game.Player.Position, t.Position).LengthSquared < 8_464);
     }
 
     private static void SetThrustSound(GameEngine game)
@@ -598,7 +602,7 @@ internal sealed class PlayerSimulationService
         game.Audio.SetThrustIntensity(.38 + speed * .35);
     }
 
-    private void SpawnDemoBlackHole(GameEngine game)
+    private static void SpawnDemoBlackHole(GameEngine game)
     {
         game.BlackHoleSpawned = true;
         V2 position = game.Wrap(game.Player.Position + new V2(355, -125));
@@ -646,14 +650,14 @@ internal sealed class PlayerSimulationService
                 ? new V2(asteroidDirection.Y, -asteroidDirection.X)
                 : new V2(-asteroidDirection.Y, asteroidDirection.X);
 
-            double force = (fighter.Kind switch
+            double force = fighter.Kind switch
             {
                 FighterKind.Wisp => 76,
                 FighterKind.Bulwark => 115,
                 FighterKind.Lancer => 92,
                 FighterKind.Interceptor => 62,
                 _ => 82
-            }) * (fighter.Elite ? 1.16 : 1) * proximity;
+            } * (fighter.Elite ? 1.16 : 1) * proximity;
 
             avoidance += away * force + around * (force * ahead * 1.8);
         }
@@ -686,6 +690,7 @@ internal sealed class PlayerSimulationService
                 SpawnEnemyShot(game, fighter, direction, baseSpeed, (game.Random.NextDouble() * 2 - 1) * .23, 1);
                 break;
 
+            case FighterKind.Raider:
             default:
                 SpawnEnemyShot(game, fighter, direction, baseSpeed, (game.Random.NextDouble() * 2 - 1) * .32, 1);
                 break;
@@ -722,13 +727,8 @@ internal sealed class PlayerSimulationService
         List<Shot>? splittingSludge = null;
         List<(V2 Position, V2 Velocity, double Lifetime, double Radius, int Damage, int PowerLevel)>? riftShots = null;
 
-        foreach (Shot shot in game.Shots)
+        foreach (Shot shot in game.Shots.Where(shot => !playerShotsOnly || !shot.Enemy))
         {
-            if (playerShotsOnly && shot.Enemy)
-            {
-                continue;
-            }
-
             shot.Age += dt;
             shot.Angle += dt * (shot.Enemy ? -5.4 : 6.8);
             V2 nextPosition = shot.Position + shot.Velocity * dt;
@@ -760,23 +760,25 @@ internal sealed class PlayerSimulationService
                 (splittingSludge ??= []).Add(shot);
             }
 
-            if (shot is { Alive: true, Enemy: false, RiftDelay: > 0 } && shot.Age >= shot.RiftDelay)
+            if (shot is not { Alive: true, Enemy: false, RiftDelay: > 0 } || !(shot.Age >= shot.RiftDelay))
             {
-                shot.RiftDelay = -1;
-                V2 direction = shot.Velocity.Normalized;
-                V2 offset = new V2(-direction.Y, direction.X) * 18;
-                double remainingLifetime = Math.Max(.12, shot.Lifetime - shot.Age);
-                riftShots ??= [];
-
-                riftShots.Add((shot.Position - direction * 46 - offset, shot.Velocity, remainingLifetime,
-                    shot.Radius, shot.Damage, Math.Max(1, shot.PowerLevel)));
-
-                riftShots.Add((shot.Position - direction * 46 + offset, shot.Velocity, remainingLifetime,
-                    shot.Radius, shot.Damage, Math.Max(1, shot.PowerLevel)));
-
-                game.SpawnShockwave(shot.Position - direction * 46 - offset, .18, 0xffa774ff, 28);
-                game.SpawnShockwave(shot.Position - direction * 46 + offset, .18, 0xffa774ff, 28);
+                continue;
             }
+
+            shot.RiftDelay = -1;
+            V2 direction = shot.Velocity.Normalized;
+            V2 offset = new V2(-direction.Y, direction.X) * 18;
+            double remainingLifetime = Math.Max(.12, shot.Lifetime - shot.Age);
+            riftShots ??= [];
+
+            riftShots.Add((shot.Position - direction * 46 - offset, shot.Velocity, remainingLifetime,
+                shot.Radius, shot.Damage, Math.Max(1, shot.PowerLevel)));
+
+            riftShots.Add((shot.Position - direction * 46 + offset, shot.Velocity, remainingLifetime,
+                shot.Radius, shot.Damage, Math.Max(1, shot.PowerLevel)));
+
+            game.SpawnShockwave(shot.Position - direction * 46 - offset, .18, 0xffa774ff, 28);
+            game.SpawnShockwave(shot.Position - direction * 46 + offset, .18, 0xffa774ff, 28);
         }
 
         if (splittingSludge is not null)
@@ -787,15 +789,17 @@ internal sealed class PlayerSimulationService
             }
         }
 
-        if (riftShots is not null)
+        if (riftShots is null)
         {
-            foreach ((V2 position, V2 velocity, double lifetime, double radius, int damage, int powerLevel) in riftShots)
-            {
-                Shot riftShot = game.SpawnShot(position, velocity, false, lifetime);
-                riftShot.Radius = radius;
-                riftShot.Damage = damage;
-                riftShot.PowerLevel = powerLevel;
-            }
+            return;
+        }
+
+        foreach ((V2 position, V2 velocity, double lifetime, double radius, int damage, int powerLevel) in riftShots)
+        {
+            Shot riftShot = game.SpawnShot(position, velocity, false, lifetime);
+            riftShot.Radius = radius;
+            riftShot.Damage = damage;
+            riftShot.PowerLevel = powerLevel;
         }
     }
 

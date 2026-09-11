@@ -134,46 +134,30 @@ internal sealed partial class CollisionService
 
     private static Body? FindPlayerDanger(GameEngine game)
     {
-        foreach (Asteroid asteroid in game.Asteroids)
+        foreach (Asteroid asteroid in game.Asteroids.Where(
+                     asteroid => asteroid.Alive && game.Touching(game.Player, asteroid)))
         {
-            if (asteroid.Alive && game.Touching(game.Player, asteroid))
-            {
-                return asteroid;
-            }
+            return asteroid;
         }
 
-        foreach (Fighter fighter in game.Fighters)
+        foreach (Fighter fighter in game.Fighters.Where(
+                     fighter => fighter.Alive && game.Touching(game.Player, fighter)))
         {
-            if (fighter.Alive && game.Touching(game.Player, fighter))
-            {
-                return fighter;
-            }
+            return fighter;
         }
 
-        foreach (AlienBoss boss in game.Bosses)
+        foreach (AlienBoss boss in game.Bosses.Where(
+                     boss => boss.Alive && game.Touching(game.Player, boss)))
         {
-            if (boss.Alive && game.Touching(game.Player, boss))
-            {
-                return boss;
-            }
+            return boss;
+        }
+        
+        foreach (HomingMine mine in game.Mines.Where(
+                     mine => mine.Alive && game.Touching(game.Player, mine)))
+        {
+            return mine;
         }
 
-        foreach (HomingMine mine in game.Mines)
-        {
-            if (mine.Alive && game.Touching(game.Player, mine))
-            {
-                return mine;
-            }
-        }
-
-        foreach (GravityVortex vortex in game.Vortices)
-        {
-            if (vortex.Alive && game.Touching(game.Player, vortex))
-            {
-                return vortex;
-            }
-        }
-
-        return null;
+        return game.Vortices.FirstOrDefault(vortex => vortex.Alive && game.Touching(game.Player, vortex));
     }
 }

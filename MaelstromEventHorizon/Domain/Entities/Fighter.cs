@@ -27,11 +27,11 @@ internal sealed class Fighter(V2 position, V2 velocity, FighterKind kind, bool e
         _ => 2.1
     };
 
-    public int HitPoints = (kind switch
+    public int HitPoints = kind switch
     {
         FighterKind.Bulwark => 7,
         FighterKind.Raider => 4,
         FighterKind.Lancer => 3,
         _ => 2
-    }) + (elite ? 2 : 0);
+    } + (elite ? 2 : 0);
 }

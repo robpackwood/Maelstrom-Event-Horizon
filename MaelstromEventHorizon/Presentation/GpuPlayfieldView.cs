@@ -244,14 +244,16 @@ internal sealed class GpuPlayfieldView : Image
             uint color = fighter.Kind == FighterKind.Interceptor ? 0xff5eeaff : 0xffff4f85;
             V2 position = RenderPosition(fighter) + shake;
 
-            if (IsWithinPlayfield(position, fighter.Radius * 1.1))
+            if (!IsWithinPlayfield(position, fighter.Radius * 1.1))
             {
-                AddShip(position, fighter.Angle, fighter.Radius * 1.1, color, .95);
+                continue;
+            }
 
-                if (fighter.Elite)
-                {
-                    AddEffectRing(position.X, position.Y, fighter.Radius * 1.28, 0xffffdc60, .45, 12, 1.3);
-                }
+            AddShip(position, fighter.Angle, fighter.Radius * 1.1, color, .95);
+
+            if (fighter.Elite)
+            {
+                AddEffectRing(position.X, position.Y, fighter.Radius * 1.28, 0xffffdc60, .45, 12, 1.3);
             }
         }
     }
@@ -633,7 +635,7 @@ internal sealed class GpuPlayfieldView : Image
 
     private uint WaveGrade() => GameView.WaveGrades[Math.Max(0, game.Wave - 1) % GameView.WaveGrades.Length] switch
     {
-        var color => 0xff000000u | (uint)color.R << 16 | (uint)color.G << 8 | color.B
+        var color => 0xff000000u | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B
     };
 
     private uint BackdropColor() => game.Mode is GameMode.Title or GameMode.Controls ? 0xff081a32 : WaveGrade();

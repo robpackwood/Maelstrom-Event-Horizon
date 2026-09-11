@@ -105,7 +105,10 @@ internal sealed class PlayerAsteroidRenderer
             dc.DrawArc(reflectionPen, view.Pt(renderPosition), radius, view.Game.TotalTime * -115 + 180, 120);
         }
 
-        if (view.Game.ShieldImpactTime > 0)
+        if (!(view.Game.ShieldImpactTime > 0))
+        {
+            return;
+        }
         {
             double intensity = Math.Clamp(view.Game.ShieldImpactTime / .42, 0, 1);
             double expansion = (1 - intensity) * 18;
@@ -272,7 +275,7 @@ internal sealed class PlayerAsteroidRenderer
         }
     }
 
-    private void DrawAsteroid(GameView view, DrawingContext dc, Asteroid rock)
+    private static void DrawAsteroid(GameView view, DrawingContext dc, Asteroid rock)
     {
         dc.PushTransform(new TranslateTransform(rock.Position.X, rock.Position.Y));
         dc.PushTransform(new RotateTransform(rock.Angle * 180 / Math.PI));
@@ -386,7 +389,7 @@ internal sealed class PlayerAsteroidRenderer
         dc.Pop();
     }
 
-    private void DrawCrater(DrawingContext dc, double x, double y, double r)
+    private static void DrawCrater(DrawingContext dc, double x, double y, double r)
     {
         dc.DrawEllipse(
             new SolidColorBrush(Color.FromArgb(150, 18, 15, 22)),
@@ -397,7 +400,7 @@ internal sealed class PlayerAsteroidRenderer
             r * .18);
     }
 
-    private void DrawRockTexture(GameView view, DrawingContext dc, Asteroid rock)
+    private static void DrawRockTexture(GameView view, DrawingContext dc, Asteroid rock)
     {
         int marks = rock.Colossal
             ? 76

@@ -180,28 +180,39 @@ internal sealed partial class CollisionService
 
                 pickup.Alive = false;
 
-                if (pickup.Kind == PickupKind.RescueShip)
+                switch (pickup.Kind)
                 {
-                    if (game.Lives < GameEngine.MaxLives)
+                    case PickupKind.RescueShip:
                     {
-                        game.Lives++;
-                        game.ShowBanner("RESCUE +1 SHIP", 2);
-                        game.Audio.Play(SoundCue.Life, .9);
-                        game.RescueThankYouTimer = 1.05;
-                    }
-                }
-                else if (pickup.Kind == PickupKind.Canister)
-                {
-                    game.AwardCanister();
+                        if (game.Lives < GameEngine.MaxLives)
+                        {
+                            game.Lives++;
+                            game.ShowBanner("RESCUE +1 SHIP", 2);
+                            game.Audio.Play(SoundCue.Life, .9);
+                            game.RescueThankYouTimer = 1.05;
+                        }
 
-                    if (game.IsDemoMode)
-                    {
-                        game.DemoPowerupCollected = true;
+                        break;
                     }
-                }
-                else
-                {
-                    game.AwardRarePowerup(pickup.Kind);
+                    case PickupKind.Canister:
+                    {
+                        game.AwardCanister();
+
+                        if (game.IsDemoMode)
+                        {
+                            game.DemoPowerupCollected = true;
+                        }
+
+                        break;
+                    }
+                    case PickupKind.Multiplier:
+                    case PickupKind.Bonus:
+                    case PickupKind.TimeFreeze:
+                    case PickupKind.SmartBomb:
+                    case PickupKind.RicochetArena:
+                    default:
+                        game.AwardRarePowerup(pickup.Kind);
+                        break;
                 }
             }
         }
@@ -214,51 +225,59 @@ internal sealed partial class CollisionService
             return;
         }
 
-        if (game is { PlayerRespawning: false, Player.Invulnerable: <= 0 })
+        if (game is not { PlayerRespawning: false, Player.Invulnerable: <= 0 })
+        {
+            return;
+        }
         {
             Body? danger = FindPlayerDanger(game);
 
-            if (danger is not null)
+            if (danger is null)
             {
-                bool regularShielding = game.Player is { Shielding: true, Shield: > 0 };
+                return;
+            }
 
-                if (game.ReflectionShieldActive && !regularShielding)
-                {
-                    BreakReflectionShield(game, danger.Position);
-                    game.Player.Invulnerable = Math.Max(game.Player.Invulnerable, .22);
-                    return;
-                }
+            bool regularShielding = game.Player is { Shielding: true, Shield: > 0 };
 
-                if (danger is GravityVortex blackHole)
-                {
+            if (game.ReflectionShieldActive && !regularShielding)
+            {
+                BreakReflectionShield(game, danger.Position);
+                game.Player.Invulnerable = Math.Max(game.Player.Invulnerable, .22);
+                return;
+            }
+
+            switch (danger)
+            {
+                case GravityVortex blackHole:
                     CollapseVortex(game, blackHole, false);
                     DamagePlayer(game, true);
-                }
-                else if (danger is Asteroid asteroid && regularShielding)
-                {
+                    break;
+                case Asteroid asteroid when regularShielding:
                     RamAsteroid(game, asteroid);
-                }
-                else if (danger is AlienBoss boss)
+                    break;
+                case AlienBoss boss:
                 {
                     V2 away = game.ArenaDelta(boss.Position, game.Player.Position).Normalized;
                     game.Player.Velocity += away * 150;
                     boss.Velocity -= away * 95;
                     DamagePlayer(game, false, boss.Position);
                     game.Player.Invulnerable = Math.Max(game.Player.Invulnerable, .45);
+                    break;
                 }
-                else
+                default:
                 {
-                    if (danger is Asteroid { ExitsArena: true } bonusAsteroid)
+                    switch (danger)
                     {
-                        bonusAsteroid.Alive = false;
-                    }
-
-                    if (danger is HomingMine mine)
-                    {
-                        DestroyMine(game, mine);
+                        case Asteroid { ExitsArena: true } bonusAsteroid:
+                            bonusAsteroid.Alive = false;
+                            break;
+                        case HomingMine mine:
+                            DestroyMine(game, mine);
+                            break;
                     }
 
                     DamagePlayer(game);
+                    break;
                 }
             }
         }
@@ -309,25 +328,27 @@ internal sealed partial class CollisionService
             game.Spark(asteroid.Position, 0xffd9f7ff, 7 + damage * 3);
             game.Audio.Play(SoundCue.SteelHit, .55);
 
-            if (asteroid.HitPoints <= 0)
+            if (asteroid.HitPoints > 0)
             {
-                if (game.Random.Next(10) == 0)
-                {
-                    asteroid.Steel = false;
-                    asteroid.HitPoints = 1;
-                    game.ShowBanner("STEEL CORE FRACTURED", 1.4);
-                }
-                else if (game.Random.Next(5) == 0 && !game.MineSpawnedThisWave)
-                {
-                    asteroid.Alive = false;
-                    game.MineSpawnedThisWave = true;
-                    game.Mines.Add(new HomingMine(asteroid.Position, asteroid.Velocity));
-                    game.Audio.Play(SoundCue.Mine);
-                }
-                else
-                {
-                    asteroid.HitPoints = 5;
-                }
+                return;
+            }
+
+            if (game.Random.Next(10) == 0)
+            {
+                asteroid.Steel = false;
+                asteroid.HitPoints = 1;
+                game.ShowBanner("STEEL CORE FRACTURED", 1.4);
+            }
+            else if (game.Random.Next(5) == 0 && !game.MineSpawnedThisWave)
+            {
+                asteroid.Alive = false;
+                game.MineSpawnedThisWave = true;
+                game.Mines.Add(new HomingMine(asteroid.Position, asteroid.Velocity));
+                game.Audio.Play(SoundCue.Mine);
+            }
+            else
+            {
+                asteroid.HitPoints = 5;
             }
 
             return;
@@ -353,11 +374,12 @@ internal sealed partial class CollisionService
 
         game.RollDrop(asteroid.Position);
 
-        game.Audio.Play(SoundCue.AsteroidExplosion, asteroid.Size == 3
-            ? 1
-            : asteroid.Size == 2
-                ? .9
-                : .82);
+        game.Audio.Play(SoundCue.AsteroidExplosion, asteroid.Size switch
+        {
+            3 => 1,
+            2 => .9,
+            _ => .82
+        });
     }
 
     internal int RollAsteroidFragmentCount(GameEngine game)
@@ -459,18 +481,16 @@ internal sealed partial class CollisionService
             return;
         }
 
-        if (!bypassShield && game.Player is { Shielding: true, Shield: > 0 })
+        switch (bypassShield)
         {
-            game.Player.Shield = Math.Max(0, game.Player.Shield - 18);
-            RegisterShieldImpact(game, impactPosition ?? game.Player.Position, .92);
-            ShowShieldSave(game);
-            return;
-        }
-
-        if (!bypassShield && game.Player.Giant)
-        {
-            game.ShrinkGiantShip(impactPosition ?? game.Player.Position);
-            return;
+            case false when game.Player is { Shielding: true, Shield: > 0 }:
+                game.Player.Shield = Math.Max(0, game.Player.Shield - 18);
+                RegisterShieldImpact(game, impactPosition ?? game.Player.Position, .92);
+                ShowShieldSave(game);
+                return;
+            case false when game.Player.Giant:
+                game.ShrinkGiantShip(impactPosition ?? game.Player.Position);
+                return;
         }
 
         bool noShipsRemaining = game.Lives <= 0;
@@ -510,7 +530,7 @@ internal sealed partial class CollisionService
         game.ShowBanner("SHIP DESTROYED", GameEngine.RespawnDelay);
     }
 
-    private void FailBonusStage(GameEngine game, Asteroid impact)
+    private static void FailBonusStage(GameEngine game, Asteroid impact)
     {
         if (game.Mode != GameMode.Playing || !game.IsBonusStage || game.BonusStageFailed)
         {
@@ -520,12 +540,9 @@ internal sealed partial class CollisionService
         game.BonusStageFailed = true;
         game.BonusAsteroidsRemaining = 0;
 
-        foreach (Asteroid asteroid in game.Asteroids)
+        foreach (Asteroid asteroid in game.Asteroids.Where(asteroid => asteroid.ExitsArena))
         {
-            if (asteroid.ExitsArena)
-            {
-                asteroid.Alive = false;
-            }
+            asteroid.Alive = false;
         }
 
         game.WaveBaseCash = 0;
@@ -584,7 +601,7 @@ internal sealed partial class CollisionService
         RegisterShieldImpact(game, asteroid.Position, 1);
     }
 
-    private void RegisterShieldImpact(GameEngine game, V2 position, double strength)
+    private static void RegisterShieldImpact(GameEngine game, V2 position, double strength)
     {
         game.ShieldImpactPoint = position;
         game.ShieldImpactTime = .42;
@@ -624,7 +641,7 @@ internal sealed partial class CollisionService
         };
     }
 
-    private void DestroyBoss(GameEngine game, AlienBoss boss)
+    private static void DestroyBoss(GameEngine game, AlienBoss boss)
     {
         boss.Alive = false;
         int reward = 5_000 + boss.Encounter * 1_500;
@@ -653,12 +670,12 @@ internal sealed partial class CollisionService
         game.Audio.Play(SoundCue.Explosion, .92);
     }
 
-    private void DestroyVortex(GameEngine game, GravityVortex vortex)
+    private static void DestroyVortex(GameEngine game, GravityVortex vortex)
     {
         CollapseVortex(game, vortex, true);
     }
 
-    private void CollapseVortex(GameEngine game, GravityVortex vortex, bool awardScore)
+    private static void CollapseVortex(GameEngine game, GravityVortex vortex, bool awardScore)
     {
         vortex.Alive = false;
 

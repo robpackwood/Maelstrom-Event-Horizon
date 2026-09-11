@@ -114,21 +114,25 @@ internal sealed class EffectsHudRenderer
             dc.DrawEllipse(view.Brush(c), null, view.Pt(p.Position), r, r);
             double haloScale = r > 3 && view.Game.VisualQuality > 0 ? view.TransparentEffects.ReserveDisk(r * 2.8) : 0;
 
-            if (haloScale > 0)
+            if (!(haloScale > 0))
             {
-                dc.DrawEllipse(
-                    view.Brush(Color.FromArgb((byte)(45 * life), c.R, c.G, c.B)), null, view.Pt(p.Position),
-                    r * 2.8 * haloScale, r * 2.8 * haloScale);
-
-                if (view.Game.VisualQuality > 1 && haloScale > .6)
-                {
-                    V2 trail = p.Velocity.Normalized * Math.Min(18, p.Velocity.Length * .045) * life;
-
-                    dc.DrawLine(
-                        view.Pen(Color.FromArgb((byte)(105 * life), c.R, c.G, c.B), Math.Max(.65, r * .38)),
-                        view.Pt(p.Position), view.Pt(p.Position - trail));
-                }
+                continue;
             }
+
+            dc.DrawEllipse(
+                view.Brush(Color.FromArgb((byte)(45 * life), c.R, c.G, c.B)), null, view.Pt(p.Position),
+                r * 2.8 * haloScale, r * 2.8 * haloScale);
+
+            if (view.Game.VisualQuality <= 1 || !(haloScale > .6))
+            {
+                continue;
+            }
+
+            V2 trail = p.Velocity.Normalized * Math.Min(18, p.Velocity.Length * .045) * life;
+
+            dc.DrawLine(
+                view.Pen(Color.FromArgb((byte)(105 * life), c.R, c.G, c.B), Math.Max(.65, r * .38)),
+                view.Pt(p.Position), view.Pt(p.Position - trail));
         }
     }
 
@@ -139,12 +143,11 @@ internal sealed class EffectsHudRenderer
             return;
         }
 
-        foreach (Particle particle in view.Game.Particles)
+        foreach (Particle particle in view.Game.Particles.Where(
+                     particle => particle.ShipExplosion &&
+                                 Visible(particle.Position.X, particle.Position.Y, particle.StartSize * 2)))
         {
-            if (particle.ShipExplosion && Visible(particle.Position.X, particle.Position.Y, particle.StartSize * 2))
-            {
-                DrawShipExplosionSprite(view, dc, particle, Math.Clamp(1 - particle.Age / particle.Lifetime, 0, 1));
-            }
+            DrawShipExplosionSprite(view, dc, particle, Math.Clamp(1 - particle.Age / particle.Lifetime, 0, 1));
         }
     }
 
@@ -210,16 +213,7 @@ internal sealed class EffectsHudRenderer
             : Color.FromRgb(142, 169, 181));
 
         view.DrawText(dc, view.Money(view.Game.LevelBonusCash), 332, 31, 20, levelBrush, FontWeights.Bold);
-        AlienBoss? activeBoss = null;
-
-        for (int i = 0; i < view.Game.Bosses.Count; i++)
-        {
-            if (view.Game.Bosses[i].Alive)
-            {
-                activeBoss = view.Game.Bosses[i];
-                break;
-            }
-        }
+        AlienBoss? activeBoss = view.Game.Bosses.FirstOrDefault(t => t.Alive);
 
         string stageLabel = activeBoss is not null
             ? view.Game.BossOnlyMode
@@ -327,78 +321,77 @@ internal sealed class EffectsHudRenderer
                 new SolidColorBrush(Color.FromArgb(alpha, 187, 239, 252)), FontWeights.Bold);
         }
 
-        List<(string Text, Color Color)> active = activePowerupLabels;
-        active.Clear();
+        activePowerupLabels.Clear();
 
         if (view.Game.ReflectionShieldActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.ReflectionShield, "REFLECTION SHIELD");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.ReflectionShield, "REFLECTION SHIELD");
         }
 
         if (view.Game.AirBrakesActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.AirBrakes, "AIR BRAKES");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.AirBrakes, "AIR BRAKES");
         }
 
         if (view.Game.LuckActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.Luck, "LUCK");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.Luck, "LUCK");
         }
 
         if (view.Game.TripleFireActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.TripleFire, "TRIPLE FIRE");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.TripleFire, "TRIPLE FIRE");
         }
 
         if (view.Game.RiftVolleyActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.RiftVolley, "RIFT VOLLEY");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.RiftVolley, "RIFT VOLLEY");
         }
 
         if (view.Game.LongRangeActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.LongRange, "LONG RANGE");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.LongRange, "LONG RANGE");
         }
 
         if (view.Game.LaserShotsActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.LaserShots, "LASER SHOTS");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.LaserShots, "LASER SHOTS");
         }
 
         if (view.Game.DoubleShotSizeActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.DoubleShotSize, "DOUBLE SHOT SIZE");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.DoubleShotSize, "DOUBLE SHOT SIZE");
         }
 
         if (view.Game.RicochetArenaActive)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.RicochetArena, "RICOCHET ARENA");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.RicochetArena, "RICOCHET ARENA");
         }
 
         if (view.Game.Player.Giant)
         {
-            AddTimedPowerup(view.Game, active, PowerupKind.GiantShip, "GIANT SHIP");
+            AddTimedPowerup(view.Game, activePowerupLabels, PowerupKind.GiantShip, "GIANT SHIP");
         }
 
         if (view.Game.FreezeTime > 0)
         {
-            active.Add(("TIME FREEZE", Color.FromRgb(126, 240, 255)));
+            activePowerupLabels.Add(("TIME FREEZE", Color.FromRgb(126, 240, 255)));
         }
 
-        if (active.Count > 0)
+        if (activePowerupLabels.Count > 0)
         {
-            double activeSize = active.Count >= 6
+            double activeSize = activePowerupLabels.Count >= 6
                 ? 9.5
-                : active.Count >= 5
+                : activePowerupLabels.Count >= 5
                     ? 10.5
                     : 12;
 
-            double textWidth = MeasureActivePowerups(view, active, activeSize);
+            double textWidth = MeasureActivePowerups(view, activePowerupLabels, activeSize);
 
             if (textWidth > 730)
             {
                 activeSize = Math.Max(7.5, activeSize * 730 / textWidth);
-                textWidth = MeasureActivePowerups(view, active, activeSize);
+                textWidth = MeasureActivePowerups(view, activePowerupLabels, activeSize);
             }
 
             double panelWidth = Math.Min(760, textWidth + 30);
@@ -411,10 +404,13 @@ internal sealed class EffectsHudRenderer
                         (byte)(90 + panelPulse * 80), panelGlow.R, panelGlow.G, panelGlow.B)), 1 + panelPulse * .5),
                 new Rect(GameEngine.Width / 2 - panelWidth / 2, 674, panelWidth, 29), 3, 3);
 
-            DrawActivePowerups(view, dc, active, activeSize, textWidth);
+            DrawActivePowerups(view, dc, activePowerupLabels, activeSize, textWidth);
         }
 
-        if (view.Game is { BannerTime: > 0, Mode: GameMode.Playing })
+        if (view.Game is not { BannerTime: > 0, Mode: GameMode.Playing })
+        {
+            return;
+        }
         {
             double alpha = Math.Min(1, view.Game.BannerTime * 2);
             SolidColorBrush b = new(Color.FromArgb((byte)(230 * alpha), 230, 246, 255));
@@ -426,15 +422,11 @@ internal sealed class EffectsHudRenderer
 
     private void DrawShots(GameView view, DrawingContext dc, bool? spriteShotsOnly)
     {
-        foreach (Shot shot in view.Game.Shots)
+        foreach (Shot shot in from shot in view.Game.Shots
+                 let spriteShot = view.Game.RicochetArenaActive || !shot.Enemy
+                 where spriteShotsOnly is null || spriteShot == spriteShotsOnly.Value
+                 select shot)
         {
-            bool spriteShot = view.Game.RicochetArenaActive || !shot.Enemy;
-
-            if (spriteShotsOnly is not null && spriteShot != spriteShotsOnly.Value)
-            {
-                continue;
-            }
-
             if (view.Game.RicochetArenaActive)
             {
                 DrawRicochetShot(view, dc, shot);
@@ -474,19 +466,21 @@ internal sealed class EffectsHudRenderer
                 double width = shot.Laser ? radius * 9.4 : radius * 3.8;
                 double height = shot.Laser ? radius * 16.2 : radius * 3.8;
 
-                if (!shot.Laser)
+                switch (shot.Laser)
                 {
-                    dc.DrawEllipse(visual.Glow, null, view.Pt(shot.Position), radius * 1.8, radius * 1.8);
-                    dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius * 1.25, radius * 1.25);
-                }
-
-                if (shot.Laser)
-                {
-                    double strobe = .78 + .22 * Math.Sin(view.Game.TotalTime * 30 + shot.Age * 17);
-                    dc.PushOpacity(.42 + strobe * .28);
-                    DrawProjectileSprite(dc, playerProjectileSprite, shot, width * 1.14, height * 1.14);
-                    dc.Pop();
-                    dc.PushOpacity(strobe);
+                    case false:
+                        dc.DrawEllipse(visual.Glow, null, view.Pt(shot.Position), radius * 1.8, radius * 1.8);
+                        dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius * 1.25, radius * 1.25);
+                        break;
+                    case true:
+                    {
+                        double strobe = .78 + .22 * Math.Sin(view.Game.TotalTime * 30 + shot.Age * 17);
+                        dc.PushOpacity(.42 + strobe * .28);
+                        DrawProjectileSprite(dc, playerProjectileSprite, shot, width * 1.14, height * 1.14);
+                        dc.Pop();
+                        dc.PushOpacity(strobe);
+                        break;
+                    }
                 }
 
                 DrawProjectileSprite(dc, playerProjectileSprite, shot, width, height);
@@ -518,7 +512,11 @@ internal sealed class EffectsHudRenderer
             dc.DrawEllipse(visual.Glow, null, view.Pt(shot.Position), radius * 2.15, radius * 2.15);
             dc.DrawEllipse(visual.Body, visual.Outline, view.Pt(shot.Position), radius, radius);
 
-            if (shot is { Enemy: false, PowerLevel: > 0 })
+            if (shot is not { Enemy: false, PowerLevel: > 0 })
+            {
+                continue;
+            }
+
             {
                 double orbit = radius * (1.28 + .05 * Math.Sin(view.Game.TotalTime * 18 + shot.Age * 9));
 
@@ -587,7 +585,7 @@ internal sealed class EffectsHudRenderer
         return shotVisuals[key] = (glow, sphere, outline);
     }
 
-    private void DrawSludgeShot(GameView view, DrawingContext dc, Shot shot)
+    private static void DrawSludgeShot(GameView view, DrawingContext dc, Shot shot)
     {
         double radius = Math.Max(4.2, shot.Radius);
         Color color = view.FromArgb(shot.Tint);
@@ -659,7 +657,7 @@ internal sealed class EffectsHudRenderer
         dc.Pop();
     }
 
-    private void DrawRicochetShot(GameView view, DrawingContext dc, Shot shot)
+    private static void DrawRicochetShot(GameView view, DrawingContext dc, Shot shot)
     {
         double radius = Math.Max(7.5, shot.Radius * 1.35);
 
@@ -807,11 +805,13 @@ internal sealed class EffectsHudRenderer
             dc.DrawText(label, new Point(x, 694 - label.Baseline));
             x += label.Width;
 
-            if (i < active.Count - 1)
+            if (i >= active.Count - 1)
             {
-                dc.DrawText(separator, new Point(x + separatorGap / 2, 694 - separator.Baseline));
-                x += separatorWidth;
+                continue;
             }
+
+            dc.DrawText(separator, new Point(x + separatorGap / 2, 694 - separator.Baseline));
+            x += separatorWidth;
         }
     }
 }

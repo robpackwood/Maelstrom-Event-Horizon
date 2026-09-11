@@ -253,7 +253,7 @@ internal sealed class EffectsPhysicsService
         V2 back = -comet.Velocity.Normalized;
         double along = fromHead.X * back.X + fromHead.Y * back.Y;
 
-        if (along < 0 || along > Comet.TrailLength)
+        if (along is < 0 or > Comet.TrailLength)
         {
             return false;
         }
@@ -314,11 +314,13 @@ internal sealed class EffectsPhysicsService
 
         body.Velocity = new V2(vx, vy);
 
-        if (bounced && body is Ship or Fighter && game.RicochetBounceSoundCooldown <= 0)
+        if (!bounced || body is not (Ship or Fighter) || !(game.RicochetBounceSoundCooldown <= 0))
         {
-            game.RicochetBounceSoundCooldown = .10;
-            game.Audio.Play(SoundCue.RicochetBounce, .62);
+            return new V2(Math.Clamp(x, minX, maxX), Math.Clamp(y, minY, maxY));
         }
+
+        game.RicochetBounceSoundCooldown = .10;
+        game.Audio.Play(SoundCue.RicochetBounce, .62);
 
         return new V2(Math.Clamp(x, minX, maxX), Math.Clamp(y, minY, maxY));
     }
@@ -441,27 +443,29 @@ internal sealed class EffectsPhysicsService
         };
     }
 
-    private V2 WrappedDelta(V2 from, V2 to)
+    private static V2 WrappedDelta(V2 from, V2 to)
     {
         double x = to.X - from.X;
         double y = to.Y - from.Y;
 
-        if (x > GameEngine.Width / 2)
+        switch (x)
         {
-            x -= GameEngine.Width;
-        }
-        else if (x < -GameEngine.Width / 2)
-        {
-            x += GameEngine.Width;
+            case > GameEngine.Width / 2:
+                x -= GameEngine.Width;
+                break;
+            case < -GameEngine.Width / 2:
+                x += GameEngine.Width;
+                break;
         }
 
-        if (y > GameEngine.Height / 2)
+        switch (y)
         {
-            y -= GameEngine.Height;
-        }
-        else if (y < -GameEngine.Height / 2)
-        {
-            y += GameEngine.Height;
+            case > GameEngine.Height / 2:
+                y -= GameEngine.Height;
+                break;
+            case < -GameEngine.Height / 2:
+                y += GameEngine.Height;
+                break;
         }
 
         return new V2(x, y);

@@ -19,9 +19,9 @@ internal sealed class GpuFrameTimer : IDisposable
 
         samples =
         [
-            new(device.CreateQuery(QueryType.Timestamp), device.CreateQuery(QueryType.Timestamp)),
-            new(device.CreateQuery(QueryType.Timestamp), device.CreateQuery(QueryType.Timestamp)),
-            new(device.CreateQuery(QueryType.Timestamp), device.CreateQuery(QueryType.Timestamp))
+            new Sample(device.CreateQuery(QueryType.Timestamp), device.CreateQuery(QueryType.Timestamp)),
+            new Sample(device.CreateQuery(QueryType.Timestamp), device.CreateQuery(QueryType.Timestamp)),
+            new Sample(device.CreateQuery(QueryType.Timestamp), device.CreateQuery(QueryType.Timestamp))
         ];
     }
 

@@ -463,10 +463,10 @@ internal sealed class SynthSoundEffectLibrary : ISoundEffectLibrary
             mono[i] = Math.Tanh(source(i / (double)rate) * 1.32);
         }
 
-        int earlyLeft = (int)(rate * .017);
-        int earlyRight = (int)(rate * .023);
-        int lateLeft = (int)(rate * .047);
-        int lateRight = (int)(rate * .059);
+        const int earlyLeft = (int)(rate * .017);
+        const int earlyRight = (int)(rate * .023);
+        const int lateLeft = (int)(rate * .047);
+        const int lateRight = (int)(rate * .059);
         using MemoryStream memory = new(44 + count * 4);
         using BinaryWriter writer = new(memory);
         writer.Write("RIFF"u8.ToArray());
