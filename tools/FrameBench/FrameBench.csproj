@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GameRoot>../../MaelstromEventHorizon</GameRoot>
+  </PropertyGroup>
+  <!-- Exercise the real internal renderer and simulation without publishing the
+       game, loading Windows audio, or touching the player's saved settings. -->
+  <ItemGroup>
+    <Compile Include="$(GameRoot)/Application/**/*.cs;$(GameRoot)/Domain/**/*.cs" />
+    <Compile Include="$(GameRoot)/Infrastructure/Randomness/*.cs" />
+    <Compile Include="$(GameRoot)/Infrastructure/Audio/SynthSoundEffectLibrary.cs" />
+    <Compile Include="$(GameRoot)/Presentation/Drawing/*.cs;$(GameRoot)/Presentation/Rendering/*.cs" />
+    <Compile Include="$(GameRoot)/Presentation/GameView*.cs;$(GameRoot)/Presentation/FrameTimingProfiler.cs;$(GameRoot)/Presentation/TransparentEffectBudget.cs" />
+  </ItemGroup>
+</Project>

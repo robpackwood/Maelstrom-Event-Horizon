@@ -54,12 +54,19 @@ internal sealed class EffectsPhysicsService
 
     internal void UpdateShipDebris(GameEngine game, double dt)
     {
+        if (game.ShipDebrisPieces.Count == 0)
+        {
+            return;
+        }
+
+        double drag = Math.Pow(.994, dt * 60);
+
         foreach (ShipDebris piece in game.ShipDebrisPieces)
         {
             piece.Age += dt;
             piece.Angle += piece.Spin * dt;
             piece.Position = MoveBody(game, piece, piece.Position + piece.Velocity * dt);
-            piece.Velocity *= Math.Pow(.994, dt * 60);
+            piece.Velocity *= drag;
 
             if (piece.Age >= piece.Lifetime)
             {
@@ -312,15 +319,18 @@ internal sealed class EffectsPhysicsService
             bounced = true;
         }
 
-        body.Velocity = new V2(vx, vy);
-
-        if (!bounced || body is not (Ship or Fighter) || !(game.RicochetBounceSoundCooldown <= 0))
+        if (!bounced)
         {
-            return new V2(Math.Clamp(x, minX, maxX), Math.Clamp(y, minY, maxY));
+            return nextPosition;
         }
 
-        game.RicochetBounceSoundCooldown = .10;
-        game.Audio.Play(SoundCue.RicochetBounce, .62);
+        body.Velocity = new V2(vx, vy);
+
+        if (body is Ship or Fighter && game.RicochetBounceSoundCooldown <= 0)
+        {
+            game.RicochetBounceSoundCooldown = .10;
+            game.Audio.Play(SoundCue.RicochetBounce, .62);
+        }
 
         return new V2(Math.Clamp(x, minX, maxX), Math.Clamp(y, minY, maxY));
     }
@@ -332,9 +342,19 @@ internal sealed class EffectsPhysicsService
 
     internal V2 Wrap(V2 p)
     {
-        return new V2(
-            (p.X % GameEngine.Width + GameEngine.Width) % GameEngine.Width,
-            (p.Y % GameEngine.Height + GameEngine.Height) % GameEngine.Height);
+        return new V2(WrapAxis(p.X, GameEngine.Width), WrapAxis(p.Y, GameEngine.Height));
+    }
+
+    private static double WrapAxis(double value, double extent)
+    {
+        // For in-bounds movement, keep the original rounding without two floating-point remainders.
+        if (value >= 0 && value < extent)
+        {
+            double shifted = value + extent;
+            return shifted < 2 * extent ? shifted - extent : 0;
+        }
+
+        return (value % extent + extent) % extent;
     }
 
     internal V2 PredictAim(GameEngine game, V2 origin, V2 target, V2 targetVelocity, double projectileSpeed)

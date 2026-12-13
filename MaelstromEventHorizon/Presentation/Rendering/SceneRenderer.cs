@@ -11,6 +11,8 @@ namespace MaelstromEventHorizon.Presentation.Rendering;
 
 internal sealed class SceneRenderer
 {
+    private static readonly RectangleGeometry PlayfieldClip = CreatePlayfieldClip();
+
     private static readonly V2[] BackgroundPanDirections =
     [
         new(1, 0),
@@ -26,12 +28,23 @@ internal sealed class SceneRenderer
     internal void DrawGameCanvas(GameView view, DrawingContext dc)
     {
         view.TransparentEffects.Reset(view.Game.VisualQuality);
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, GameEngine.Width, GameEngine.Height)));
-        DrawBackdrop(view, dc);
-        bool waveCameraActive = TryPushWaveTransitionCamera(view, dc);
+        dc.PushClip(PlayfieldClip);
+        int waveIndex = Math.Max(0, view.Game.Wave - 1);
+        int backgroundIndex = waveIndex switch { 0 => 1, 1 => 0, _ => waveIndex };
+        double travel = (view.Game.TotalTime * .05 + backgroundIndex * .37) % 2;
+        double drift = (1 - Math.Abs(travel - 1) * 2) * (42 + backgroundIndex % 3 * 5);
+        V2 pan = BackgroundPanDirections[backgroundIndex % BackgroundPanDirections.Length] * drift;
+        DrawBackdrop(view, dc, backgroundIndex, pan);
+        Rect camera = PushWaveTransitionCamera(view, dc);
         V2 shake = view.Game.ScreenShakeOffset;
-        dc.PushTransform(new TranslateTransform(shake.X, shake.Y));
-        DrawStars(view, dc);
+        bool shaking = shake.X != 0 || shake.Y != 0;
+
+        if (shaking)
+        {
+            dc.PushTransform(new TranslateTransform(shake.X, shake.Y));
+        }
+
+        DrawStars(view, dc, pan, camera);
         DrawBonusStageEnvironment(view, dc);
         view.DrawVortices(dc);
         view.DrawNovas(dc);
@@ -47,9 +60,13 @@ internal sealed class SceneRenderer
         view.DrawParticles(dc);
         view.DrawShockwaves(dc);
         view.DrawFloatingTexts(dc);
-        dc.Pop();
 
-        if (waveCameraActive)
+        if (shaking)
+        {
+            dc.Pop();
+        }
+
+        if (!camera.IsEmpty)
         {
             dc.Pop();
         }
@@ -71,11 +88,18 @@ internal sealed class SceneRenderer
         return (value % modulus + modulus) % modulus;
     }
 
-    private static bool TryPushWaveTransitionCamera(GameView view, DrawingContext dc)
+    private static RectangleGeometry CreatePlayfieldClip()
+    {
+        RectangleGeometry clip = new(new Rect(0, 0, GameEngine.Width, GameEngine.Height));
+        clip.Freeze();
+        return clip;
+    }
+
+    private static Rect PushWaveTransitionCamera(GameView view, DrawingContext dc)
     {
         if (view.Game.Mode is not (GameMode.WaveIntro or GameMode.WaveOutro))
         {
-            return false;
+            return Rect.Empty;
         }
 
         bool outro = view.Game.Mode == GameMode.WaveOutro;
@@ -99,14 +123,14 @@ internal sealed class SceneRenderer
         dc.PushTransform(new MatrixTransform(new Matrix(
             zoom, 0, 0, zoom, GameEngine.Width * .5 - focusX * zoom, GameEngine.Height * .5 - focusY * zoom)));
 
-        return true;
+        double width = GameEngine.Width / zoom;
+        double height = GameEngine.Height / zoom;
+        return new Rect(focusX - width / 2, focusY - height / 2, width, height);
     }
 
-    private static void DrawBackdrop(GameView view, DrawingContext dc)
+    private static void DrawBackdrop(GameView view, DrawingContext dc, int backgroundWaveIndex, V2 pan)
     {
         bool titleScene = view.Game.Mode is GameMode.Title or GameMode.Controls;
-        int waveIndex = Math.Max(0, view.Game.Wave - 1);
-        int backgroundWaveIndex = waveIndex switch { 0 => 1, 1 => 0, _ => waveIndex };
 
         BitmapSource? selectedBackground = titleScene
             ? view.Background
@@ -115,22 +139,30 @@ internal sealed class SceneRenderer
         if (selectedBackground is not null)
         {
             int cycle = backgroundWaveIndex / view.WaveBackgrounds.Length;
+            bool mirrored = cycle % 4 != 0;
             double overscan = 62 + backgroundWaveIndex % 4 * 4;
-            V2 panDirection = BackgroundPanDirections[backgroundWaveIndex % BackgroundPanDirections.Length];
-            double travel = (view.Game.TotalTime * .05 + backgroundWaveIndex * .37) % 2;
-            double drift = titleScene ? 0 : (1 - Math.Abs(travel - 1) * 2) * (42 + backgroundWaveIndex % 3 * 5);
-            double panX = panDirection.X * drift;
-            double panY = panDirection.Y * drift;
 
-            dc.PushTransform(new ScaleTransform(
-                cycle % 2 == 1 ? -1 : 1, cycle % 4 >= 2 ? -1 : 1, GameEngine.Width / 2, GameEngine.Height / 2));
+            if (titleScene)
+            {
+                pan = V2.Zero;
+            }
+
+            if (mirrored)
+            {
+                dc.PushTransform(new ScaleTransform(
+                    cycle % 2 == 1 ? -1 : 1, cycle % 4 >= 2 ? -1 : 1, GameEngine.Width / 2, GameEngine.Height / 2));
+            }
 
             dc.DrawImage(selectedBackground,
                 new Rect(
-                    -overscan + panX, -overscan + panY, GameEngine.Width + overscan * 2,
+                    -overscan + pan.X, -overscan + pan.Y, GameEngine.Width + overscan * 2,
                     GameEngine.Height + overscan * 2));
 
-            dc.Pop();
+            if (mirrored)
+            {
+                dc.Pop();
+            }
+
             Color grade = GameView.WaveGrades[backgroundWaveIndex % GameView.WaveGrades.Length];
 
             dc.DrawRectangle(
@@ -166,66 +198,74 @@ internal sealed class SceneRenderer
             view.Brush(Color.FromArgb(alpha, 0, 2, 8)), null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
     }
 
-    private void DrawStars(GameView view, DrawingContext dc)
+    private static void DrawStars(GameView view, DrawingContext dc, V2 pan, Rect camera)
     {
-        // The outro/intro camera can look outside the playfield as it follows the ship.
-        // Repeat the star field in every direction so that space continues beyond the
-        // original screen-sized field instead of revealing an empty area.
-        int starFieldTiles = view.Game.Mode is GameMode.WaveIntro or GameMode.WaveOutro ? 1 : 0;
+        // The moving camera sees adjoining tiles. Allow for the longest thrust
+        // streak (11 units), twinkle crosses and antialiasing at the edges.
+        int starFieldTiles = camera.IsEmpty ? 0 : 1;
+        bool streaks = view.Game.Player.Thrusting && !view.Game.IsBonusStage;
+
+        if (!camera.IsEmpty)
+        {
+            camera.Inflate(16, 16);
+        }
 
         foreach (Star star in view.Game.Stars)
         {
-            double depthSpeed = .45 + star.Depth * .72;
-            double x = star.Position.X;
-            double y = star.Position.Y;
+            V2 offset;
 
             if (view.Game.IsBonusStage)
             {
-                Vector starDrift = view.Game.BonusStageVariant switch
+                double depthSpeed = .45 + star.Depth * .72;
+                V2 starDrift = view.Game.BonusStageVariant switch
                 {
-                    BonusStageKind.Crossfire => new Vector(Math.Sin(star.Phase) * 110, Math.Cos(star.Phase) * 95),
-                    BonusStageKind.SlalomGates => new Vector(-138, 0),
-                    BonusStageKind.SpiralSwarm => new Vector(-52, 78),
-                    _ => new Vector(-92, 56)
+                    BonusStageKind.Crossfire => new V2(Math.Sin(star.Phase) * 110, Math.Cos(star.Phase) * 95),
+                    BonusStageKind.SlalomGates => new V2(-138, 0),
+                    BonusStageKind.SpiralSwarm => new V2(-52, 78),
+                    _ => new V2(-92, 56)
                 };
 
-                x = PositiveModulo(x + view.Game.BonusTravelTime * starDrift.X * depthSpeed, GameEngine.Width);
-                y = PositiveModulo(y + view.Game.BonusTravelTime * starDrift.Y * depthSpeed, GameEngine.Height);
+                offset = starDrift * view.Game.BonusTravelTime * depthSpeed;
             }
             else
             {
-                int waveIndex = Math.Max(0, view.Game.Wave - 1);
-                int backgroundWaveIndex = waveIndex switch { 0 => 1, 1 => 0, _ => waveIndex };
-                V2 panDirection = BackgroundPanDirections[backgroundWaveIndex % BackgroundPanDirections.Length];
-                double travel = (view.Game.TotalTime * .05 + backgroundWaveIndex * .37) % 2;
-                double drift = (1 - Math.Abs(travel - 1) * 2) * (42 + backgroundWaveIndex % 3 * 5);
-                double parallax = .28 + star.Depth * .36;
-                x = PositiveModulo(x + panDirection.X * drift * parallax, GameEngine.Width);
-                y = PositiveModulo(y + panDirection.Y * drift * parallax, GameEngine.Height);
+                offset = pan * (.28 + star.Depth * .36);
             }
 
+            V2 wrapped = view.Game.Wrap(star.Position + offset);
             double twinkle = .48 + .52 * Math.Sin(view.Game.TotalTime * (1.2 + star.Depth * 2.5) + star.Phase);
             double size = .65 + star.Depth * 1.55 + twinkle * .6;
             byte alpha = (byte)(85 + twinkle * 155);
 
-            SolidColorBrush brush = view.Brush(Color.FromArgb(
-                alpha, (byte)(180 + star.Depth * 70), (byte)(205 + star.Depth * 45), 255));
-
             for (int tileY = -starFieldTiles; tileY <= starFieldTiles; tileY++)
             {
+                double starY = wrapped.Y + tileY * GameEngine.Height;
+
+                if (starFieldTiles != 0 && (starY < camera.Top || starY > camera.Bottom))
+                {
+                    continue;
+                }
+
                 for (int tileX = -starFieldTiles; tileX <= starFieldTiles; tileX++)
                 {
-                    double starX = x + tileX * GameEngine.Width;
-                    double starY = y + tileY * GameEngine.Height;
+                    double starX = wrapped.X + tileX * GameEngine.Width;
+
+                    if (starFieldTiles != 0 && (starX < camera.Left || starX > camera.Right))
+                    {
+                        continue;
+                    }
+
+                    SolidColorBrush brush = view.Brush(Color.FromArgb(
+                        alpha, (byte)(180 + star.Depth * 70), (byte)(205 + star.Depth * 45), 255));
+
                     Point position = new(starX, starY);
                     dc.DrawEllipse(brush, null, position, size, size);
 
-                    if (view.Game.Player.Thrusting && star.Depth > .56 && !view.Game.IsBonusStage)
+                    if (streaks && star.Depth > .56)
                     {
                         double streak = (star.Depth - .45) * 20;
 
-                        dc.DrawLine(view.Pen(Color.FromArgb((byte)(alpha *
-                                                                   .38), 146, 212, 255), .55 + star.Depth * .6),
+                        dc.DrawLine(view.Pen(Color.FromArgb((byte)(alpha * .38), 146, 212, 255), .55 + star.Depth * .6),
                             new Point(starX - streak, starY), new Point(starX + size, starY));
                     }
 

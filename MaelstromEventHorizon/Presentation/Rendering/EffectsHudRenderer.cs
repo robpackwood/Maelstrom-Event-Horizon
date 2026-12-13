@@ -22,6 +22,15 @@ internal sealed class EffectsHudRenderer
     private static readonly Brush ArenaCorner = FrozenBrush(Color.FromRgb(255, 218, 91));
     private static readonly Pen ArenaCornerOutline = FrozenPen(new SolidColorBrush(Color.FromRgb(255, 250, 194)), .8);
     private static readonly Brush ArenaCornerCore = FrozenBrush(Color.FromRgb(30, 63, 68));
+    private static readonly Brush ShieldCharge =
+        FrozenGradient(Color.FromRgb(54, 215, 255), Color.FromRgb(90, 124, 255));
+
+    private static readonly Brush ShieldOffline = FrozenGradient(Color.FromRgb(82, 88, 94), Color.FromRgb(47, 53, 61));
+    private static readonly Brush BossBar = FrozenBrush(Color.FromArgb(190, 4, 9, 14));
+    private static readonly Pen BossBorder = FrozenPen(new SolidColorBrush(Color.FromArgb(185, 202, 239, 245)), 1);
+    private static readonly Brush DemoPanel = FrozenBrush(Color.FromArgb(120, 2, 13, 23));
+    private static readonly Pen DemoBorder = FrozenPen(new SolidColorBrush(Color.FromArgb(150, 87, 217, 247)), 1);
+    private static readonly Brush PowerupPanel = FrozenBrush(Color.FromArgb(150, 1, 10, 18));
 
     private static readonly Point[] ArenaCorners =
     [
@@ -29,7 +38,12 @@ internal sealed class EffectsHudRenderer
         new(GameEngine.Width - 15, GameEngine.Height - 15)
     ];
 
-    private readonly List<(string Text, Color Color)> activePowerupLabels = new(9);
+    private readonly List<(string Text, Color Color)> activePowerupLabels = new(11);
+    private (string Text, Color Color)[] displayedPowerups = [];
+    private DrawingGroup? powerupText;
+    private double powerupPanelWidth;
+    private readonly Dictionary<AlienBossKind, Brush> bossHealthBrushes = [];
+    private readonly Dictionary<uint, Brush> sludgeBrushes = [];
     private readonly Dictionary<(Color Color, int Power), Pen> shotOrbitPens = [];
     private readonly Dictionary<(Color Color, bool Enhanced), (Brush Glow, Brush Body, Pen Outline)> shotVisuals = [];
 
@@ -58,7 +72,7 @@ internal sealed class EffectsHudRenderer
 
     internal void DrawShots(GameView view, DrawingContext dc)
     {
-        DrawShots(view, dc, null);
+        DrawShots(view, dc, false);
     }
 
     internal void DrawSpriteShots(GameView view, DrawingContext dc)
@@ -143,10 +157,13 @@ internal sealed class EffectsHudRenderer
             return;
         }
 
-        foreach (Particle particle in view.Game.Particles.Where(
-                     particle => particle.ShipExplosion &&
-                                 Visible(particle.Position.X, particle.Position.Y, particle.StartSize * 2)))
+        foreach (Particle particle in view.Game.Particles)
         {
+            if (!particle.ShipExplosion || !Visible(particle.Position.X, particle.Position.Y, particle.StartSize * 2))
+            {
+                continue;
+            }
+
             DrawShipExplosionSprite(view, dc, particle, Math.Clamp(1 - particle.Age / particle.Lifetime, 0, 1));
         }
     }
@@ -213,7 +230,7 @@ internal sealed class EffectsHudRenderer
             : Color.FromRgb(142, 169, 181));
 
         view.DrawText(dc, view.Money(view.Game.LevelBonusCash), 332, 31, 20, levelBrush, FontWeights.Bold);
-        AlienBoss? activeBoss = view.Game.Bosses.FirstOrDefault(t => t.Alive);
+        AlienBoss? activeBoss = view.Game.Bosses.Find(static boss => boss.Alive);
 
         string stageLabel = activeBoss is not null
             ? view.Game.BossOnlyMode
@@ -267,12 +284,14 @@ internal sealed class EffectsHudRenderer
             double health = Math.Clamp(activeBoss.HitPoints / (double)activeBoss.MaxHitPoints, 0, 1);
             Rect barRect = new(GameEngine.Width / 2 - bossBarWidth / 2, 88, bossBarWidth, 12);
 
-            dc.DrawRoundedRectangle(
-                new SolidColorBrush(Color.FromArgb(190, 4, 9, 14)),
-                new Pen(new SolidColorBrush(Color.FromArgb(185, 202, 239, 245)), 1), barRect, 3, 3);
+            dc.DrawRoundedRectangle(BossBar, BossBorder, barRect, 3, 3);
 
-            LinearGradientBrush healthBrush = new(view.Lighten(view.BossColor(activeBoss.Kind), .35),
-                view.Darken(view.BossColor(activeBoss.Kind), .42), 0);
+            if (!bossHealthBrushes.TryGetValue(activeBoss.Kind, out Brush? healthBrush))
+            {
+                Color tint = view.BossColor(activeBoss.Kind);
+                healthBrush = FrozenGradient(view.Lighten(tint, .35), view.Darken(tint, .42));
+                bossHealthBrushes.Add(activeBoss.Kind, healthBrush);
+            }
 
             dc.DrawRoundedRectangle(
                 healthBrush, null, new Rect(barRect.X + 2, barRect.Y + 2, (bossBarWidth - 4) * health, 8), 2, 2);
@@ -294,9 +313,7 @@ internal sealed class EffectsHudRenderer
         double shieldBarSpan = view.Game.IsBonusStage ? 132 : 180;
         double shieldWidth = Math.Max(0, (shieldBarSpan - 4) * view.Game.Player.Shield / 100);
 
-        LinearGradientBrush shieldBrush = view.Game.IsBonusStage
-            ? new LinearGradientBrush(Color.FromRgb(82, 88, 94), Color.FromRgb(47, 53, 61), 0)
-            : new LinearGradientBrush(Color.FromRgb(54, 215, 255), Color.FromRgb(90, 124, 255), 0);
+        Brush shieldBrush = view.Game.IsBonusStage ? ShieldOffline : ShieldCharge;
 
         dc.DrawRoundedRectangle(shieldBrush, null, new Rect(shieldBarX + 2, 685, shieldWidth, 8), 2, 2);
 
@@ -312,13 +329,11 @@ internal sealed class EffectsHudRenderer
             double pulse = .78 + (Math.Sin(view.Game.TotalTime * 3.2) + 1) * .11;
             byte alpha = (byte)(255 * pulse);
 
-            dc.DrawRectangle(
-                new SolidColorBrush(Color.FromArgb(120, 2, 13, 23)),
-                new Pen(new SolidColorBrush(Color.FromArgb(150, 87, 217, 247)), 1), new Rect(438, 48, 404, 31));
+            dc.DrawRectangle(DemoPanel, DemoBorder, new Rect(438, 48, 404, 31));
 
             view.DrawCenteredText(
                 dc, "PRESS ANY KEY TO RETURN TO TITLE", GameEngine.Width / 2, 69, 13,
-                new SolidColorBrush(Color.FromArgb(alpha, 187, 239, 252)), FontWeights.Bold);
+                view.Brush(Color.FromArgb(alpha, 187, 239, 252)), FontWeights.Bold);
         }
 
         activePowerupLabels.Clear();
@@ -380,31 +395,23 @@ internal sealed class EffectsHudRenderer
 
         if (activePowerupLabels.Count > 0)
         {
-            double activeSize = activePowerupLabels.Count >= 6
-                ? 9.5
-                : activePowerupLabels.Count >= 5
-                    ? 10.5
-                    : 12;
-
-            double textWidth = MeasureActivePowerups(view, activePowerupLabels, activeSize);
-
-            if (textWidth > 730)
+            // The border pulses continuously, but only a change in upgrades affects the label layout.
+            if (powerupText is null || !activePowerupLabels.SequenceEqual(displayedPowerups))
             {
-                activeSize = Math.Max(7.5, activeSize * 730 / textWidth);
-                textWidth = MeasureActivePowerups(view, activePowerupLabels, activeSize);
+                powerupText = BuildPowerupText(view, activePowerupLabels, out powerupPanelWidth);
+                displayedPowerups = activePowerupLabels.ToArray();
             }
 
-            double panelWidth = Math.Min(760, textWidth + 30);
             double panelPulse = .72 + .28 * Math.Sin(view.Game.TotalTime * 4.2);
             Color panelGlow = view.Game.FreezeTime > 0 ? Color.FromRgb(126, 240, 255) : Color.FromRgb(86, 193, 215);
 
-            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(150, 1, 10, 18)),
+            dc.DrawRoundedRectangle(PowerupPanel,
                 new Pen(
                     new SolidColorBrush(Color.FromArgb(
                         (byte)(90 + panelPulse * 80), panelGlow.R, panelGlow.G, panelGlow.B)), 1 + panelPulse * .5),
-                new Rect(GameEngine.Width / 2 - panelWidth / 2, 674, panelWidth, 29), 3, 3);
+                new Rect(GameEngine.Width / 2 - powerupPanelWidth / 2, 674, powerupPanelWidth, 29), 3, 3);
 
-            DrawActivePowerups(view, dc, activePowerupLabels, activeSize, textWidth);
+            dc.DrawDrawing(powerupText);
         }
 
         if (view.Game is not { BannerTime: > 0, Mode: GameMode.Playing })
@@ -413,23 +420,25 @@ internal sealed class EffectsHudRenderer
         }
         {
             double alpha = Math.Min(1, view.Game.BannerTime * 2);
-            SolidColorBrush b = new(Color.FromArgb((byte)(230 * alpha), 230, 246, 255));
+            SolidColorBrush b = view.Brush(Color.FromArgb((byte)(230 * alpha), 230, 246, 255));
 
             view.DrawCenteredText(
                 dc, view.Game.Banner, GameEngine.Width / 2, expandedTopHud ? 133 : 105, 24, b, FontWeights.Bold);
         }
     }
 
-    private void DrawShots(GameView view, DrawingContext dc, bool? spriteShotsOnly)
+    private void DrawShots(GameView view, DrawingContext dc, bool spriteShotsOnly)
     {
-        foreach (Shot shot in from shot in view.Game.Shots
-                 let spriteShot = view.Game.RicochetArenaActive || !shot.Enemy
-                 where spriteShotsOnly is null || spriteShot == spriteShotsOnly.Value
-                 select shot)
+        foreach (Shot shot in view.Game.Shots)
         {
             if (view.Game.RicochetArenaActive)
             {
                 DrawRicochetShot(view, dc, shot);
+                continue;
+            }
+
+            if (spriteShotsOnly && shot.Enemy)
+            {
                 continue;
             }
 
@@ -585,7 +594,7 @@ internal sealed class EffectsHudRenderer
         return shotVisuals[key] = (glow, sphere, outline);
     }
 
-    private static void DrawSludgeShot(GameView view, DrawingContext dc, Shot shot)
+    private void DrawSludgeShot(GameView view, DrawingContext dc, Shot shot)
     {
         double radius = Math.Max(4.2, shot.Radius);
         Color color = view.FromArgb(shot.Tint);
@@ -614,18 +623,25 @@ internal sealed class EffectsHudRenderer
             dc.PushTransform(new ScaleTransform(1.32, .82));
         }
 
-        RadialGradientBrush body = new()
+        if (!sludgeBrushes.TryGetValue(shot.Tint, out Brush? body))
         {
-            GradientOrigin = new Point(.28, .22),
-            Center = new Point(.35, .3),
-            RadiusX = .72,
-            RadiusY = .72
-        };
+            RadialGradientBrush gradient = new()
+            {
+                GradientOrigin = new Point(.28, .22),
+                Center = new Point(.35, .3),
+                RadiusX = .72,
+                RadiusY = .72
+            };
 
-        body.GradientStops.Add(new GradientStop(Color.FromRgb(225, 255, 157), 0));
-        body.GradientStops.Add(new GradientStop(view.Lighten(color, .28), .3));
-        body.GradientStops.Add(new GradientStop(color, .67));
-        body.GradientStops.Add(new GradientStop(view.Darken(color, .68), 1));
+            gradient.GradientStops.Add(new GradientStop(Color.FromRgb(225, 255, 157), 0));
+            gradient.GradientStops.Add(new GradientStop(view.Lighten(color, .28), .3));
+            gradient.GradientStops.Add(new GradientStop(color, .67));
+            gradient.GradientStops.Add(new GradientStop(view.Darken(color, .68), 1));
+            gradient.Freeze();
+            body = gradient;
+            sludgeBrushes.Add(shot.Tint, body);
+        }
+
         int lobes = shot.SplitAge > 0 ? 7 : 4;
 
         for (int i = 0; i < lobes; i++)
@@ -723,6 +739,13 @@ internal sealed class EffectsHudRenderer
         dc.Pop();
     }
 
+    private static Brush FrozenGradient(Color start, Color end)
+    {
+        LinearGradientBrush brush = new(start, end, 0);
+        brush.Freeze();
+        return brush;
+    }
+
     private static SolidColorBrush FrozenBrush(Color color)
     {
         SolidColorBrush brush = new(color);
@@ -786,32 +809,53 @@ internal sealed class EffectsHudRenderer
         const double separatorGap = 12;
         double separator = view.Format("|", size, Brushes.White, FontWeights.SemiBold).Width + separatorGap;
 
-        return active.Sum(item => view.Format(item.Text, size, Brushes.White, FontWeights.SemiBold).Width) +
-               separator * (active.Count - 1);
+        double width = 0;
+
+        foreach ((string text, Color color) in active)
+        {
+            width += view.Format(text, size, view.Brush(color), FontWeights.SemiBold).Width;
+        }
+
+        return width + separator * (active.Count - 1);
     }
 
-    private static void DrawActivePowerups(
-        GameView view, DrawingContext dc, List<(string Text, Color Color)> active, double size, double textWidth)
+    private static DrawingGroup BuildPowerupText(
+        GameView view, List<(string Text, Color Color)> active, out double panelWidth)
     {
+        double size = active.Count switch { >= 6 => 9.5, 5 => 10.5, _ => 12 };
+        double textWidth = MeasureActivePowerups(view, active, size);
+
+        if (textWidth > 730)
+        {
+            size = Math.Max(7.5, size * 730 / textWidth);
+            textWidth = MeasureActivePowerups(view, active, size);
+        }
+
+        panelWidth = Math.Min(760, textWidth + 30);
         const double separatorGap = 12;
         FormattedText separator = view.Format("|", size, Brushes.White, FontWeights.SemiBold);
         double separatorWidth = separator.Width + separatorGap;
         double x = GameEngine.Width / 2 - textWidth / 2;
+        DrawingGroup drawing = new();
 
-        for (int i = 0; i < active.Count; i++)
+        using (DrawingContext dc = drawing.Open())
         {
-            (string text, Color color) = active[i];
-            FormattedText label = view.Format(text, size, new SolidColorBrush(color), FontWeights.SemiBold);
-            dc.DrawText(label, new Point(x, 694 - label.Baseline));
-            x += label.Width;
-
-            if (i >= active.Count - 1)
+            for (int i = 0; i < active.Count; i++)
             {
-                continue;
-            }
+                (string text, Color color) = active[i];
+                FormattedText label = view.Format(text, size, view.Brush(color), FontWeights.SemiBold);
+                dc.DrawText(label, new Point(x, 694 - label.Baseline));
+                x += label.Width;
 
-            dc.DrawText(separator, new Point(x + separatorGap / 2, 694 - separator.Baseline));
-            x += separatorWidth;
+                if (i < active.Count - 1)
+                {
+                    dc.DrawText(separator, new Point(x + separatorGap / 2, 694 - separator.Baseline));
+                    x += separatorWidth;
+                }
+            }
         }
+
+        drawing.Freeze();
+        return drawing;
     }
 }

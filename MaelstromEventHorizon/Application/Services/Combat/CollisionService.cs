@@ -10,8 +10,12 @@ internal sealed partial class CollisionService
 
     internal void HandleCollisions(GameEngine game)
     {
-        spatialHash.Build(game);
         int shotCount = game.Shots.Count;
+
+        if (shotCount > 0)
+        {
+            spatialHash.Build(game);
+        }
 
         for (int shotIndex = 0; shotIndex < shotCount; shotIndex++)
         {

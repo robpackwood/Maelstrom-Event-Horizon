@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Buffers.Binary;
+using System.IO;
 using MaelstromEventHorizon.Application.Services.Contracts;
 using MaelstromEventHorizon.Domain.Enums;
 
@@ -6,12 +7,27 @@ namespace MaelstromEventHorizon.Infrastructure.Audio;
 
 internal sealed class SynthSoundEffectLibrary : ISoundEffectLibrary
 {
+    private const int SampleRate = 48_000;
+    private const int HeaderSize = 44;
+    private const int FrameSize = 2 * sizeof(short);
+    private static readonly double[] RescueNotes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
     private static readonly double[] PickupNotes = [523.25, 659.25, 783.99, 1046.5];
     private static readonly double[] GiantGrowNotes = [261.63, 329.63, 440.0, 587.33, 739.99, 987.77, 1318.51];
     private static readonly double[] GiantShrinkNotes = [987.77, 739.99, 587.33, 440.0, 329.63, 246.94];
 
     public SynthSoundEffectLibrary()
     {
+        // Reserve each final WAV buffer up front. Workers write only to their own buffer.
+        List<Action> renders = [];
+
+        byte[] Build(double seconds, Func<double, double> source, double room, double stereoWidth)
+        {
+            int count = (int)(seconds * SampleRate);
+            byte[] wave = GC.AllocateUninitializedArray<byte>(HeaderSize + count * FrameSize);
+            renders.Add(() => Render(wave, count, source, room, stereoWidth));
+            return wave;
+        }
+
         Dictionary<SoundCue, byte[]> clips = new()
         {
             [SoundCue.Fire] =
@@ -180,10 +196,9 @@ internal sealed class SynthSoundEffectLibrary : ISoundEffectLibrary
             [SoundCue.RescueCelebration] =
                 Build(1.35, t =>
                 {
-                    double[] notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
-                    int step = Math.Min(notes.Length - 1, (int)(t / .16));
+                    int step = Math.Min(RescueNotes.Length - 1, (int)(t / .16));
                     double local = t - step * .16;
-                    double note = notes[step];
+                    double note = RescueNotes[step];
 
                     double chime = Envelope(local, .24, .004, 1.05) *
                                    (.28 * Osc(note, local) + .16 * Osc(note * 2.002, local) +
@@ -303,7 +318,7 @@ internal sealed class SynthSoundEffectLibrary : ISoundEffectLibrary
 
                     return impact + combustion + rumble + glow;
                 }, .52, .92),
-            [SoundCue.ShipCrash] = BuildShipCrashFallback(),
+            [SoundCue.ShipCrash] = Build(2.18, ShipCrashFallback, .48, .94),
             [SoundCue.ShipBlast] =
                 Build(2.35, t =>
                 {
@@ -370,6 +385,9 @@ internal sealed class SynthSoundEffectLibrary : ISoundEffectLibrary
                 }, .34, .86)
         };
 
+        ParallelOptions options = new() { MaxDegreeOfParallelism = Math.Min(8, Environment.ProcessorCount) };
+        Parallel.ForEach(renders, options, static render => render());
+
         clips[SoundCue.VortexHit] = clips[SoundCue.Vortex];
         clips[SoundCue.BonusVoice] = clips[SoundCue.Pickup];
         clips[SoundCue.AnnouncerWarning] = clips[SoundCue.BossAlarm];
@@ -420,86 +438,91 @@ internal sealed class SynthSoundEffectLibrary : ISoundEffectLibrary
 
     public IReadOnlyDictionary<SoundCue, byte[]> Clips { get; }
 
-    private static byte[] BuildShipCrashFallback()
+    private static double ShipCrashFallback(double t)
     {
-        return Build(2.18, t =>
-        {
-            double impact = Envelope(t, .24, .001, 2.9) *
-                            (.38 * Noise(t, 11000, 601) + .2 * Osc(138, t) + .13 * Osc(1320, t));
+        double impact = Envelope(t, .24, .001, 2.9) *
+                        (.38 * Noise(t, 11000, 601) + .2 * Osc(138, t) + .13 * Osc(1320, t));
 
-            double hull = Envelope(t, 1.95, .004, 1.25) *
-                          (.34 * Noise(t, Math.Max(180, 3100 - t * 1375), 607) +
-                           .25 * Osc(Math.Max(34, 96 - t * 29), t));
+        double hull = Envelope(t, 1.95, .004, 1.25) *
+                      (.34 * Noise(t, Math.Max(180, 3100 - t * 1375), 607) +
+                       .25 * Osc(Math.Max(34, 96 - t * 29), t));
 
-            double metal = Envelope(t, 1.35, .002, 1.65) *
-                           (.11 * Osc(Math.Max(120, 880 - t * 310), t) + .08 * Osc(Math.Max(170, 1390 - t * 465), t));
+        double metal = Envelope(t, 1.35, .002, 1.65) *
+                       (.11 * Osc(Math.Max(120, 880 - t * 310), t) + .08 * Osc(Math.Max(170, 1390 - t * 465), t));
 
-            double secondaryTime = Math.Max(0, t - .48);
+        double secondaryTime = Math.Max(0, t - .48);
 
-            double secondary = Envelope(secondaryTime, 1.45, .003, 1.45) *
-                               (.24 * Noise(secondaryTime, Math.Max(150, 1800 - secondaryTime * 980), 613) +
-                                .2 * Osc(Math.Max(31, 72 - secondaryTime * 24), secondaryTime));
+        double secondary = Envelope(secondaryTime, 1.45, .003, 1.45) *
+                           (.24 * Noise(secondaryTime, Math.Max(150, 1800 - secondaryTime * 980), 613) +
+                            .2 * Osc(Math.Max(31, 72 - secondaryTime * 24), secondaryTime));
 
-            return impact + hull + metal + secondary;
-        }, .48, .94);
+        return impact + hull + metal + secondary;
     }
 
     private static double RockChip(double t, double delay, int seed)
     {
         double local = t - delay;
         double envelope = Envelope(local, .18, .001, 3.0);
+
+        if (envelope == 0)
+        {
+            return 0;
+        }
+
         double knock = Osc(Math.Max(210, 980 - local * 3100), local);
         return envelope * (.13 * Noise(local, 4600, seed) + .1 * Noise(local, 1250, seed + 17) + .055 * knock);
     }
 
-    private static byte[] Build(double seconds, Func<double, double> source, double room, double stereoWidth)
+    private static void WriteHeader(byte[] wave)
     {
-        const int rate = 48000;
-        int count = (int)(seconds * rate);
-        double[] mono = new double[count];
-
-        for (int i = 0; i < count; i++)
-        {
-            mono[i] = Math.Tanh(source(i / (double)rate) * 1.32);
-        }
-
-        const int earlyLeft = (int)(rate * .017);
-        const int earlyRight = (int)(rate * .023);
-        const int lateLeft = (int)(rate * .047);
-        const int lateRight = (int)(rate * .059);
-        using MemoryStream memory = new(44 + count * 4);
-        using BinaryWriter writer = new(memory);
-        writer.Write("RIFF"u8.ToArray());
-        writer.Write(36 + count * 4);
-        writer.Write("WAVEfmt "u8.ToArray());
+        using BinaryWriter writer = new(new MemoryStream(wave, 0, HeaderSize));
+        writer.Write("RIFF"u8);
+        writer.Write(wave.Length - 8);
+        writer.Write("WAVEfmt "u8);
         writer.Write(16);
         writer.Write((short)1);
         writer.Write((short)2);
-        writer.Write(rate);
-        writer.Write(rate * 4);
-        writer.Write((short)4);
+        writer.Write(SampleRate);
+        writer.Write(SampleRate * FrameSize);
+        writer.Write((short)FrameSize);
         writer.Write((short)16);
-        writer.Write("data"u8.ToArray());
-        writer.Write(count * 4);
+        writer.Write("data"u8);
+        writer.Write(wave.Length - HeaderSize);
+    }
+
+    private static void Render(byte[] wave, int count, Func<double, double> source, double room, double stereoWidth)
+    {
+        const int earlyLeft = (int)(SampleRate * .017);
+        const int earlyRight = (int)(SampleRate * .023);
+        const int lateLeft = (int)(SampleRate * .047);
+        const int lateRight = (int)(SampleRate * .059);
+
+        // Only the last 59 ms are needed for echoes. Earlier taps initially read silence.
+        Span<double> history = stackalloc double[lateRight + 1];
+        history.Clear();
+        WriteHeader(wave);
 
         for (int i = 0; i < count; i++)
         {
-            double direct = mono[i] * (1 - room * .14);
-            double left = direct + Tap(mono, i - earlyLeft) * room * .30 + Tap(mono, i - lateLeft) * room * .17;
-            double right = direct + Tap(mono, i - earlyRight) * room * .30 + Tap(mono, i - lateRight) * room * .17;
-            double movement = Math.Sin(i * Math.PI * 2 * .73 / rate) * stereoWidth * .075;
+            int slot = i % history.Length;
+            history[slot] = Math.Tanh(source(i / (double)SampleRate) * 1.32);
+            double direct = history[slot] * (1 - room * .14);
+            double left = direct + Tap(history, slot - earlyLeft) * room * .30 +
+                          Tap(history, slot - lateLeft) * room * .17;
+            double right = direct + Tap(history, slot - earlyRight) * room * .30 +
+                           Tap(history, slot - lateRight) * room * .17;
+            double movement = Math.Sin(i * Math.PI * 2 * .73 / SampleRate) * stereoWidth * .075;
             left = Math.Tanh(left * (1 - movement));
             right = Math.Tanh(right * (1 + movement));
-            writer.Write((short)(Math.Clamp(left, -.96, .96) * short.MaxValue));
-            writer.Write((short)(Math.Clamp(right, -.96, .96) * short.MaxValue));
+            Span<byte> frame = wave.AsSpan(HeaderSize + i * FrameSize, FrameSize);
+            BinaryPrimitives.WriteInt16LittleEndian(frame, (short)(Math.Clamp(left, -.96, .96) * short.MaxValue));
+            BinaryPrimitives.WriteInt16LittleEndian(frame[2..], (short)(Math.Clamp(right, -.96, .96) * short.MaxValue));
         }
-
-        return memory.ToArray();
     }
 
-    private static double Tap(double[] samples, int index)
+    private static double Tap(ReadOnlySpan<double> history, int index)
     {
-        return index >= 0 ? samples[index] : 0;
+        return history[index < 0 ? index + history.Length : index];
     }
 
     private static double Envelope(double t, double duration, double attack, double decayPower)

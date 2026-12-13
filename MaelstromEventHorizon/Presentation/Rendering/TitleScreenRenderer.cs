@@ -12,6 +12,9 @@ namespace MaelstromEventHorizon.Presentation.Rendering;
 internal sealed class TitleScreenRenderer
 {
     private static readonly DrawingGroup TitleChrome = BuildTitleChrome();
+    private static readonly RectangleGeometry ObjectiveClip = FrozenClip(new Rect(0, 641, GameEngine.Width, 76));
+    private GuideTicker? hazards;
+    private GuideTicker? items;
 
     internal void DrawTitleTickers(GameView view, DrawingContext dc)
     {
@@ -27,9 +30,11 @@ internal sealed class TitleScreenRenderer
         view.DrawCenteredText(
             dc, "PICKUPS + POWERUPS", 730, 611, 9, view.Brush(Color.FromRgb(99, 153, 177)), FontWeights.SemiBold);
 
-        DrawGuideTicker(view, dc, GameView.TitleHazardGuide, new Rect(151, 572, 488, 52), 57, 170);
-        DrawGuideTicker(view, dc, GameView.TitleItemGuide, new Rect(821, 572, 458, 52), 62, 0);
-        dc.PushClip(new RectangleGeometry(new Rect(0, 641, GameEngine.Width, 76)));
+        hazards ??= BuildGuideTicker(view, GameView.TitleHazardGuide, new Rect(151, 572, 488, 52));
+        items ??= BuildGuideTicker(view, GameView.TitleItemGuide, new Rect(821, 572, 458, 52));
+        DrawGuideTicker(view, dc, hazards, 57, 170);
+        DrawGuideTicker(view, dc, items, 62, 0);
+        dc.PushClip(ObjectiveClip);
 
         FormattedText objectiveHeader = view.Format(
             "MISSION OBJECTIVES", 12.5, view.Brush(Color.FromRgb(255, 215, 112)), FontWeights.Bold);
@@ -43,18 +48,27 @@ internal sealed class TitleScreenRenderer
 
         while (objectiveX < GameEngine.Width)
         {
-            dc.DrawText(objectiveHeader, new Point(objectiveX, 682 - objectiveHeader.Baseline));
+            if (objectiveX + objectiveHeader.Width + 8 > 0)
+            {
+                dc.DrawText(objectiveHeader, new Point(objectiveX, 682 - objectiveHeader.Baseline));
+            }
+
             objectiveX += objectiveHeader.Width + 32;
-            dc.DrawText(objectives, new Point(objectiveX, 682 - objectives.Baseline));
+
+            if (objectiveX < GameEngine.Width + 8 && objectiveX + objectives.Width + 8 > 0)
+            {
+                dc.DrawText(objectives, new Point(objectiveX, 682 - objectives.Baseline));
+            }
+
             objectiveX += objectives.Width + objectiveGap;
         }
 
         dc.Pop();
 
-        FormattedText version = view.Format(
-            "1.13.0", 10, view.Brush(Color.FromRgb(111, 145, 160)), FontWeights.SemiBold);
-
-        dc.DrawText(version, new Point(GameEngine.Width - version.Width - 12, 708 - version.Baseline));
+        const string version = "1.13.0";
+        Brush versionBrush = view.Brush(Color.FromRgb(111, 145, 160));
+        double width = view.Format(version, 10, versionBrush, FontWeights.SemiBold).Width;
+        view.DrawText(dc, version, GameEngine.Width - width - 12, 708, 10, versionBrush, FontWeights.SemiBold);
     }
 
     internal void DrawControlsMenu(GameView view, DrawingContext dc)
@@ -131,42 +145,92 @@ internal sealed class TitleScreenRenderer
         return group;
     }
 
-    private static void DrawGuideTicker(
-        GameView view, DrawingContext dc,
-        (GameView.TickerIcon Icon, string Name, string Description, uint Tint)[] entries, Rect clip, double speed,
-        double phase)
+    private sealed record GuideEntry(
+        GameView.TickerIcon Icon, Color Tint, FormattedText Name, FormattedText Description);
+
+    private sealed record GuideTicker(RectangleGeometry Clip, GuideEntry[] Entries, double Width);
+
+    private static RectangleGeometry FrozenClip(Rect rect)
     {
-        dc.PushClip(new RectangleGeometry(clip));
-        double cycleWidth = MeasureGuideCycle(view, entries);
-        double x = clip.X + 20 - view.PositiveModulo(view.Game.TotalTime * speed + phase, cycleWidth);
+        RectangleGeometry clip = new(rect);
+        clip.Freeze();
+        return clip;
+    }
+
+    private static GuideTicker BuildGuideTicker(
+        GameView view, (GameView.TickerIcon Icon, string Name, string Description, uint Tint)[] entries, Rect clip)
+    {
+        GuideEntry[] layout = new GuideEntry[entries.Length];
+        Brush body = view.Brush(Color.FromRgb(171, 194, 207));
+        double width = 0;
+
+        for (int i = 0; i < entries.Length; i++)
+        {
+            (GameView.TickerIcon icon, string title, string details, uint color) = entries[i];
+            Color tint = view.FromArgb(color);
+            FormattedText name = view.Format(title, 14, view.Brush(tint), FontWeights.Bold);
+            FormattedText description = view.Format(details, 13, body, FontWeights.Normal);
+            layout[i] = new GuideEntry(icon, tint, name, description);
+            width += 42;
+            width += name.Width + 10;
+            width += description.Width + 50;
+        }
+
+        return new GuideTicker(FrozenClip(clip), layout, width);
+    }
+
+    private static void DrawGuideTicker(
+        GameView view, DrawingContext dc, GuideTicker ticker, double speed, double phase)
+    {
+        dc.PushClip(ticker.Clip);
+        Rect clip = ticker.Clip.Rect;
+        double x = clip.X + 20 - view.PositiveModulo(view.Game.TotalTime * speed + phase, ticker.Width);
         double centerY = clip.Y + clip.Height / 2;
+
+        // Leave room for scaled icons and glyph overhangs on either side of the clip.
+        double left = clip.Left - 8;
+        double right = clip.Right + 8;
 
         while (x < clip.Right)
         {
-            foreach ((GameView.TickerIcon Icon, string Name, string Description, uint Tint) entry in entries)
+            foreach (GuideEntry entry in ticker.Entries)
             {
-                Color tint = view.FromArgb(entry.Tint);
-                Point iconCenter = new(x + 17, centerY);
-                dc.PushTransform(new ScaleTransform(1.2, 1.2, iconCenter.X, iconCenter.Y));
-                DrawTickerIcon(view, dc, entry.Icon, iconCenter, tint);
-                dc.Pop();
-                x += 42;
-                FormattedText name = view.Format(entry.Name, 14, view.Brush(tint), FontWeights.Bold);
-                dc.DrawText(name, new Point(x, centerY + 5 - name.Baseline));
-                x += name.Width + 10;
+                if (x >= right)
+                {
+                    break;
+                }
 
-                FormattedText description = view.Format(
-                    entry.Description, 13, view.Brush(Color.FromRgb(171, 194, 207)), FontWeights.Normal);
+                double nameX = x + 42;
+                double descriptionX = nameX + (entry.Name.Width + 10);
+                double nextX = descriptionX + (entry.Description.Width + 50);
 
-                dc.DrawText(description, new Point(x, centerY + 5 - description.Baseline));
-                x += description.Width + 50;
+                if (nameX > left)
+                {
+                    Point center = new(x + 17, centerY);
+                    dc.PushTransform(new ScaleTransform(1.2, 1.2, center.X, center.Y));
+                    DrawTickerIcon(view, dc, entry.Icon, center, entry.Tint);
+                    dc.Pop();
+                }
+
+                if (nameX < right && descriptionX > left)
+                {
+                    dc.DrawText(entry.Name, new Point(nameX, centerY + 5 - entry.Name.Baseline));
+                }
+
+                if (descriptionX < right && nextX > left)
+                {
+                    dc.DrawText(entry.Description, new Point(descriptionX, centerY + 5 - entry.Description.Baseline));
+                }
+
+                x = nextX;
             }
         }
 
         dc.Pop();
     }
 
-    private static void DrawTickerIcon(GameView view, DrawingContext dc, GameView.TickerIcon icon, Point center, Color tint)
+    private static void DrawTickerIcon(
+        GameView view, DrawingContext dc, GameView.TickerIcon icon, Point center, Color tint)
     {
         BitmapImage? sprite = icon switch
         {
@@ -412,20 +476,5 @@ internal sealed class TitleScreenRenderer
         }
 
         dc.Pop();
-    }
-
-    private static double MeasureGuideCycle(
-        GameView view, (GameView.TickerIcon Icon, string Name, string Description, uint Tint)[] entries)
-    {
-        double width = 0;
-
-        foreach ((GameView.TickerIcon Icon, string Name, string Description, uint Tint) entry in entries)
-        {
-            width += 42;
-            width += view.Format(entry.Name, 14, Brushes.White, FontWeights.Bold).Width + 10;
-            width += view.Format(entry.Description, 13, Brushes.White, FontWeights.Normal).Width + 50;
-        }
-
-        return width;
     }
 }

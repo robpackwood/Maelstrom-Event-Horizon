@@ -17,7 +17,7 @@ internal sealed class DrawingPrimitiveService
     private readonly Dictionary<uint, SolidColorBrush> brushes = [];
     private readonly Queue<uint> brushCacheOrder = [];
 
-    private readonly Dictionary<(string Text, double Size, uint Color, int FontWeight), FormattedText> formattedText =
+    private readonly Dictionary<(string Text, double Size, uint Color, int FontWeight), TextLabel> formattedText =
         [];
 
     private readonly Queue<(string Text, double Size, uint Color, int FontWeight)> textCacheOrder = [];
@@ -179,28 +179,32 @@ internal sealed class DrawingPrimitiveService
     internal void DrawText(
         DrawingContext dc, string text, double x, double baseline, double size, Brush brush, FontWeight weight)
     {
-        FormattedText ft = Format(text, size, brush, weight);
-        dc.DrawText(ft, new Point(x, baseline - ft.Baseline));
+        GetLabel(text, size, brush, weight).Draw(dc, x, baseline);
     }
 
     internal void DrawCenteredText(
         DrawingContext dc, string text, double centerX, double baseline, double size, Brush brush, FontWeight weight)
     {
-        FormattedText ft = Format(text, size, brush, weight);
-        dc.DrawText(ft, new Point(centerX - ft.Width / 2, baseline - ft.Baseline));
+        TextLabel label = GetLabel(text, size, brush, weight);
+        label.Draw(dc, centerX - label.Text.Width / 2, baseline);
     }
 
     internal FormattedText Format(string text, double size, Brush brush, FontWeight weight)
     {
+        return GetLabel(text, size, brush, weight).Text;
+    }
+
+    private TextLabel GetLabel(string text, double size, Brush brush, FontWeight weight)
+    {
         if (brush is not SolidColorBrush solid)
         {
-            return CreateFormattedText(text, size, brush, weight);
+            return new TextLabel(CreateFormattedText(text, size, brush, weight), cacheDrawing: false);
         }
 
         Color color = QuantizeColor(solid.Color);
         (string text, double size, uint, int) key = (text, size, ColorKey(color), weight.ToOpenTypeWeight());
 
-        if (formattedText.TryGetValue(key, out FormattedText? cached))
+        if (formattedText.TryGetValue(key, out TextLabel? cached))
         {
             return cached;
         }
@@ -210,10 +214,45 @@ internal sealed class DrawingPrimitiveService
             formattedText.Remove(textCacheOrder.Dequeue());
         }
 
-        cached = CreateFormattedText(text, size, Brush(color), weight);
+        cached = new TextLabel(CreateFormattedText(text, size, Brush(color), weight));
         formattedText.Add(key, cached);
         textCacheOrder.Enqueue(key);
         return cached;
+    }
+
+    // DrawingContext.DrawText lays out glyphs on every call, even with a cached FormattedText.
+    // Keep glyphs for stationary labels in the same bounded cache. Moving text needs the original
+    // absolute coordinates because translating cached glyphs changes subpixel rounding.
+    private sealed class TextLabel(FormattedText text, bool cacheDrawing = true)
+    {
+        private DrawingGroup? drawing;
+        private Point? origin;
+
+        public FormattedText Text { get; } = text;
+
+        public void Draw(DrawingContext dc, double x, double baseline)
+        {
+            Point position = new(x, baseline - Text.Baseline);
+            if (!cacheDrawing || origin != position)
+            {
+                origin ??= position;
+                dc.DrawText(Text, position);
+                return;
+            }
+
+            if (drawing is null)
+            {
+                drawing = new DrawingGroup();
+                using (DrawingContext content = drawing.Open())
+                {
+                    content.DrawText(Text, position);
+                }
+
+                drawing.Freeze();
+            }
+
+            dc.DrawDrawing(drawing);
+        }
     }
 
     internal SolidColorBrush Brush(Color color)

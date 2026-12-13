@@ -15,6 +15,18 @@ dotnet build .\MaelstromEventHorizon.slnx
 dotnet run --project .\MaelstromEventHorizon\MaelstromEventHorizon.csproj
 ```
 
+## Performance checks
+
+Run the offline benchmark from the repository root on Windows.
+
+```powershell
+dotnet run --project .\tools\FrameBench -c Release
+```
+
+FrameBench reports sound generation and view construction times, then measures 360 frames per scene after a 90-frame warmup. The frame measurements cover animation and WPF drawing commands on the UI thread. They exclude rasterization, display refresh and audio playback. View construction uses the loose assets in the repository and excludes executable extraction.
+
+To check visual and audio output across changes, save each run's output and compare the `Pixels` and `Audio` lines on the same machine with the same fonts, runtime and assets. These hashes cover the synthesized clips, representative scenes, viewport resizing, every boss frame and samples from the seeded demo. Run several times under similar load before comparing timing results.
+
 ## Packaged executable
 
 The self-contained Windows x64 build is available at

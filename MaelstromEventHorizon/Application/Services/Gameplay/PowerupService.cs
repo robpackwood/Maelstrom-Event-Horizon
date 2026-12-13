@@ -11,11 +11,13 @@ internal sealed class PowerupService
 
     internal void UpdateDeathEffects(GameEngine game, double dt)
     {
+        double drag = game.Particles.Count == 0 ? 1 : Math.Pow(.96, dt * 60);
+
         foreach (Particle particle in game.Particles)
         {
             particle.Age += dt;
             particle.Position += particle.Velocity * dt;
-            particle.Velocity *= Math.Pow(.96, dt * 60);
+            particle.Velocity *= drag;
 
             if (particle.Age >= particle.Lifetime)
             {

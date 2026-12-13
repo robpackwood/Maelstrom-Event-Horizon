@@ -2,14 +2,13 @@
 using System.IO;
 using System.Media;
 using System.Security.Cryptography;
-using System.Windows.Media;
 using System.Windows.Threading;
 using MaelstromEventHorizon.Application.Services.Contracts;
 using MaelstromEventHorizon.Domain.Enums;
 
 namespace MaelstromEventHorizon.Infrastructure.Audio;
 
-internal sealed class SynthAudio : IAudioService
+internal sealed class SynthAudio : IAudioService, IDisposable
 {
     private const int LayeredEffectVoiceCount = 24;
     private const int TitleMusicWave = 13;
@@ -28,11 +27,11 @@ internal sealed class SynthAudio : IAudioService
     private readonly string gameOverMusicPath;
     private readonly Dictionary<SoundCue, string> layeredEffectPaths = [];
     private readonly List<LayeredEffectVoice> layeredEffectVoices = [];
-    private readonly MediaPlayer music = new();
+    private readonly WindowsAudioPlayer music = new();
     private readonly string normalMusicPath;
     private readonly string waveSuccessCelebrationPath;
-    private readonly MediaPlayer thrustLoop = new();
-    private readonly MediaPlayer thrustLoopSecondary = new();
+    private readonly WindowsAudioPlayer thrustLoop = new();
+    private readonly WindowsAudioPlayer thrustLoopSecondary = new();
     private readonly DispatcherTimer thrustLoopTimer = new() { Interval = TimeSpan.FromSeconds(.66) };
     private readonly DispatcherTimer canisterPulseTimer = new() { Interval = TimeSpan.FromSeconds(.76) };
     private readonly string titleMusicPath;
@@ -41,13 +40,8 @@ internal sealed class SynthAudio : IAudioService
     private bool canisterPulseActive;
     private double effectsVolume = 1;
     private long layeredEffectOrder;
-    private bool musicEndedHandlerAttached;
-    private bool musicInitialized;
     private bool musicRequested;
     private double musicVolume = 1;
-    private string? openedMusicPath;
-    private TimeSpan pausedMusicPosition;
-    private TimeSpan requestedMusicLoopStart;
     private bool requestedMusicLoops;
     private string? requestedMusicPath;
     private double requestedMusicVolume = .32;
@@ -100,6 +94,7 @@ internal sealed class SynthAudio : IAudioService
         ];
 
         titleMusicPath = waveMusicPaths1[TitleMusicWave - 1];
+        music.Failed += HandleMusicFailure;
         PrepareLayeredEffects(assets);
         thrustLoopTimer.Tick += (_, _) => StartNextThrustSegment();
         canisterPulseTimer.Tick += (_, _) => PlayCanisterPulse();
@@ -107,28 +102,21 @@ internal sealed class SynthAudio : IAudioService
 
     public void StartTitleMusic()
     {
-        StartTrack(File.Exists(titleMusicPath) ? titleMusicPath : normalMusicPath, true, .30);
+        StartTrack(titleMusicPath, .30);
     }
 
     public void StartWaveMusic(int wave)
     {
         StopActiveEffects();
-
-        try
+        int trackIndex = (Math.Max(1, wave) - 1) % backgroundWaveMusicPaths.Length;
+        string path = backgroundWaveMusicPaths[trackIndex];
+        if (File.Exists(path))
         {
-            int trackIndex = (Math.Max(1, wave) - 1) % backgroundWaveMusicPaths.Length;
-            string path = backgroundWaveMusicPaths[trackIndex];
-
-            if (!File.Exists(path))
-            {
-                throw new FileNotFoundException("Wave _music asset was not extracted.", path);
-            }
-
-            StartTrack(path, true, .30);
+            StartTrack(path, .30);
         }
-        catch
+        else
         {
-            StartMusic();
+            StartTrack(normalMusicPath, .32);
         }
     }
 
@@ -137,41 +125,39 @@ internal sealed class SynthAudio : IAudioService
         StopActiveEffects();
         string preferred = earnedCashBonus ? celebrationSummaryMusicPath : calmSummaryMusicPath;
         string fallback = earnedCashBonus ? bonusMusicPath : normalMusicPath;
-        StartTrack(File.Exists(preferred) ? preferred : fallback, true, earnedCashBonus ? .34 : .22);
+        StartTrack(File.Exists(preferred) ? preferred : fallback, earnedCashBonus ? .34 : .22);
     }
 
     public void StartDisabledBossStageMusic()
     {
         StopActiveEffects();
 
-        StartTrack(
-            File.Exists(disabledBossStageMusicPath) ? disabledBossStageMusicPath : normalMusicPath, true, .42);
+        StartTrack(disabledBossStageMusicPath, .42);
     }
 
     public void StartDisabledBonusStageMusic()
     {
         StopActiveEffects();
 
-        StartTrack(
-            File.Exists(disabledBonusStageMusicPath) ? disabledBonusStageMusicPath : normalMusicPath, true, .40);
+        StartTrack(disabledBonusStageMusicPath, .40);
     }
 
     public void PlayWaveSuccessFanfare()
     {
         if (File.Exists(waveSuccessCelebrationPath))
         {
-            StartTrack(waveSuccessCelebrationPath, true, .40, loop: false);
+            StartTrack(waveSuccessCelebrationPath, .40, loop: false);
         }
     }
 
     public void StartGameOverMusic()
     {
-        StartTrack(File.Exists(gameOverMusicPath) ? gameOverMusicPath : calmSummaryMusicPath, true, .26);
+        StartTrack(File.Exists(gameOverMusicPath) ? gameOverMusicPath : calmSummaryMusicPath, .26);
     }
 
     public void StartBossMusic()
     {
-        StartTrack(File.Exists(bossMusicPath) ? bossMusicPath : bonusMusicPath, true, .38);
+        StartTrack(File.Exists(bossMusicPath) ? bossMusicPath : bonusMusicPath, .38);
     }
 
     public void SetVolumes(double musicLevel, double effectsLevel)
@@ -187,7 +173,7 @@ internal sealed class SynthAudio : IAudioService
             }
             catch (Exception exception)
             {
-                TraceAudioFailure("set _music volume", exception);
+                TraceAudioFailure("set music volume", exception);
             }
 
             RebalanceLayeredEffects();
@@ -206,7 +192,6 @@ internal sealed class SynthAudio : IAudioService
     {
         musicRequested = false;
         audioPaused = false;
-        pausedMusicPosition = TimeSpan.Zero;
 
         try
         {
@@ -214,7 +199,7 @@ internal sealed class SynthAudio : IAudioService
         }
         catch (Exception exception)
         {
-            TraceAudioFailure("stop _music", exception);
+            TraceAudioFailure("stop music", exception);
         }
 
         if (stopEffects)
@@ -229,12 +214,11 @@ internal sealed class SynthAudio : IAudioService
 
         try
         {
-            pausedMusicPosition = music.Position;
-            music.Stop();
+            music.Pause();
         }
         catch (Exception exception)
         {
-            TraceAudioFailure("pause _music", exception);
+            TraceAudioFailure("pause music", exception);
         }
 
         StopActiveEffects();
@@ -251,20 +235,11 @@ internal sealed class SynthAudio : IAudioService
 
         try
         {
-            if (musicInitialized &&
-                string.Equals(openedMusicPath, requestedMusicPath, StringComparison.OrdinalIgnoreCase))
-            {
-                music.Position = pausedMusicPosition;
-                music.Play();
-            }
-            else if (requestedMusicPath is not null && File.Exists(requestedMusicPath))
-            {
-                OpenAndPlayMusic(requestedMusicPath, false);
-            }
+            music.Play();
         }
         catch (Exception exception)
         {
-            TraceAudioFailure("resume _music", exception);
+            TraceAudioFailure("resume music", exception);
         }
     }
 
@@ -282,19 +257,16 @@ internal sealed class SynthAudio : IAudioService
             return;
         }
 
-        if (!clips.TryGetValue(cue, out byte[]? source))
+        if (!PlayLayeredEffect(cue, volume))
         {
-            return;
+            PlayFallbackEffect(cue, volume);
         }
+    }
 
-        if (IsLayeredEffect(cue) && PlayLayeredEffect(cue, volume * categoryVolume))
-        {
-            return;
-        }
-
-        int volumeStep = (int)Math.Round(Math.Clamp(volume * categoryVolume, 0, 1) * 100);
-
-        if (volumeStep <= 0)
+    private void PlayFallbackEffect(SoundCue cue, double volume)
+    {
+        int volumeStep = (int)Math.Round(Math.Clamp(volume * effectsVolume, 0, 1) * 100);
+        if (volumeStep <= 0 || !clips.TryGetValue(cue, out byte[]? source))
         {
             return;
         }
@@ -323,9 +295,9 @@ internal sealed class SynthAudio : IAudioService
                 cached.Player.Stop();
                 cached.Player.Play();
             }
-            catch
+            catch (Exception exception)
             {
-                // Audio must never interrupt the render loop.
+                TraceAudioFailure("play fallback sound effect", exception);
             }
         }
     }
@@ -348,8 +320,8 @@ internal sealed class SynthAudio : IAudioService
             {
                 if (!thrustLoopInitialized)
                 {
-                    thrustLoop.Open(new Uri(path, UriKind.Absolute));
-                    thrustLoopSecondary.Open(new Uri(path, UriKind.Absolute));
+                    thrustLoop.Open(path);
+                    thrustLoopSecondary.Open(path);
                     thrustLoopInitialized = true;
                 }
 
@@ -361,7 +333,6 @@ internal sealed class SynthAudio : IAudioService
                     return;
                 }
 
-                thrustLoop.Position = TimeSpan.Zero;
                 thrustLoop.Play();
                 thrustLoopActive = true;
                 thrustLoopUsesSecondary = false;
@@ -393,101 +364,65 @@ internal sealed class SynthAudio : IAudioService
         canisterPulseTimer.Start();
     }
 
-    private void StartMusic()
+    public void Dispose()
     {
-        StartTrack(normalMusicPath, true);
-    }
+        thrustLoopTimer.Stop();
+        canisterPulseTimer.Stop();
+        music.Dispose();
+        thrustLoop.Dispose();
+        thrustLoopSecondary.Dispose();
 
-    private void StartTrack(
-        string path, bool restart, double volume = .32, TimeSpan? loopStart = null, bool loop = true)
-    {
-        bool wasRequested = musicRequested;
-        bool trackChanged = !string.Equals(openedMusicPath, path, StringComparison.OrdinalIgnoreCase);
-
-        if (trackChanged)
+        foreach (LayeredEffectVoice voice in layeredEffectVoices)
         {
-            try
-            {
-                music.Stop();
-            }
-            catch (Exception exception)
-            {
-                TraceAudioFailure("stop previous _music", exception);
-            }
+            voice.CutoffTimer?.Stop();
+            voice.Player.Dispose();
         }
 
-        requestedMusicPath = path;
+        foreach ((SoundPlayer player, MemoryStream stream) in effectPlayers.Values)
+        {
+            player.Dispose();
+            stream.Dispose();
+        }
+    }
+
+    private void StartTrack(string path, double volume, bool loop = true)
+    {
+        requestedMusicPath = File.Exists(path) ? path : normalMusicPath;
         requestedMusicVolume = volume;
-        requestedMusicLoopStart = loopStart ?? TimeSpan.Zero;
         requestedMusicLoops = loop;
         musicRequested = true;
         audioPaused = false;
-        pausedMusicPosition = TimeSpan.Zero;
-
-        if (File.Exists(path))
-        {
-            OpenAndPlayMusic(path, restart || trackChanged || !wasRequested);
-        }
+        OpenMusic(requestedMusicPath);
     }
 
-    private void OpenAndPlayMusic(string path, bool restart)
+    private void OpenMusic(string path)
     {
         try
         {
-            if (!musicInitialized || !string.Equals(openedMusicPath, path, StringComparison.OrdinalIgnoreCase))
+            music.Loop = requestedMusicLoops;
+            music.Volume = requestedMusicVolume * musicVolume;
+            music.Open(path);
+
+            if (!audioPaused)
             {
-                if (musicInitialized)
-                {
-                    music.Stop();
-                    music.Close();
-                }
-
-                music.Open(new Uri(path, UriKind.Absolute));
-                music.Volume = requestedMusicVolume * musicVolume;
-                openedMusicPath = path;
-                musicInitialized = true;
+                music.Play();
             }
-
-            if (!musicEndedHandlerAttached)
-            {
-                music.MediaEnded += (_, _) =>
-                {
-                    if (!musicRequested || audioPaused || !requestedMusicLoops)
-                    {
-                        return;
-                    }
-
-                    music.Position = requestedMusicLoopStart;
-                    music.Play();
-                };
-
-                music.MediaFailed += (_, _) =>
-                {
-                    if (string.Equals(requestedMusicPath, titleMusicPath, StringComparison.OrdinalIgnoreCase) &&
-                        File.Exists(normalMusicPath))
-                    {
-                        StartTrack(normalMusicPath, true, .30);
-                    }
-                };
-
-                musicEndedHandlerAttached = true;
-            }
-
-            if (audioPaused)
-            {
-                return;
-            }
-
-            if (restart)
-            {
-                music.Position = requestedMusicLoopStart;
-            }
-
-            music.Play();
         }
-        catch
+        catch (Exception exception)
         {
-            // The game remains fully playable when a machine has no media device.
+            HandleMusicFailure(exception);
+        }
+    }
+
+    private void HandleMusicFailure(Exception exception)
+    {
+        TraceAudioFailure($"play music ({Path.GetFileName(requestedMusicPath)})", exception);
+        if (musicRequested && requestedMusicLoops &&
+            !string.Equals(requestedMusicPath, normalMusicPath, StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(normalMusicPath))
+        {
+            requestedMusicPath = normalMusicPath;
+            OpenMusic(normalMusicPath);
         }
     }
 
@@ -509,6 +444,7 @@ internal sealed class SynthAudio : IAudioService
 
             foreach (LayeredEffectVoice voice in layeredEffectVoices)
             {
+                voice.CutoffTimer?.Stop();
                 try
                 {
                     voice.Player.Stop();
@@ -543,12 +479,19 @@ internal sealed class SynthAudio : IAudioService
                 return;
             }
 
-            MediaPlayer next = thrustLoopUsesSecondary ? thrustLoop : thrustLoopSecondary;
+            WindowsAudioPlayer next = thrustLoopUsesSecondary ? thrustLoop : thrustLoopSecondary;
             thrustLoopUsesSecondary = !thrustLoopUsesSecondary;
-            next.Stop();
-            next.Position = TimeSpan.Zero;
-            next.Volume = thrustIntensity * effectsVolume;
-            next.Play();
+            try
+            {
+                next.Stop();
+                next.Volume = thrustIntensity * effectsVolume;
+                next.Play();
+            }
+            catch (Exception exception)
+            {
+                TraceAudioFailure("play thrust loop", exception);
+                StopThrustLoop();
+            }
         }
     }
 
@@ -704,8 +647,14 @@ internal sealed class SynthAudio : IAudioService
             for (int i = 0; i < LayeredEffectVoiceCount; i++)
             {
                 LayeredEffectVoice voice = new();
-                voice.Player.MediaEnded += (_, _) => ReleaseLayeredVoice(voice);
-                voice.Player.MediaFailed += (_, _) => ReleaseLayeredVoice(voice);
+                voice.Player.Ended += () => ReleaseLayeredVoice(voice);
+                voice.Player.Failed += exception =>
+                {
+                    TraceAudioFailure($"play sound effect ({voice.Cue})", exception);
+                    ReleaseLayeredVoice(voice);
+                    voice.Player.Close();
+                    PlayFallbackEffect(voice.Cue, voice.RequestedVolume);
+                };
                 layeredEffectVoices.Add(voice);
             }
         }
@@ -752,20 +701,25 @@ internal sealed class SynthAudio : IAudioService
                     }
                 }
 
-                voice.Player.Stop();
+                voice.CutoffTimer?.Stop();
+                voice.Player.Open(path);
                 voice.Busy = true;
-                voice.RequestedVolume = Math.Clamp(volume, 0, 1);
+                voice.Cue = cue;
+                voice.RequestedVolume = volume;
                 voice.StartedOrder = ++layeredEffectOrder;
-                voice.Player.Open(new Uri(path, UriKind.Absolute));
-                voice.Player.Position = TimeSpan.Zero;
                 RebalanceLayeredEffects();
                 voice.Player.Play();
                 ScheduleEffectCutoff(voice, cue);
                 return true;
             }
-            catch
+            catch (Exception exception)
             {
-                voice?.Busy = false;
+                TraceAudioFailure($"play sound effect ({cue})", exception);
+                if (voice is not null)
+                {
+                    ReleaseLayeredVoice(voice);
+                }
+
                 return false;
             }
         }
@@ -791,7 +745,6 @@ internal sealed class SynthAudio : IAudioService
             return;
         }
 
-        voice.CutoffTimer?.Stop();
         long order = voice.StartedOrder;
         DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(seconds) };
         voice.CutoffTimer = timer;
@@ -833,14 +786,9 @@ internal sealed class SynthAudio : IAudioService
 
             if (voice.Busy)
             {
-                voice.Player.Volume = voice.RequestedVolume * headroom;
+                voice.Player.Volume = Math.Clamp(voice.RequestedVolume * effectsVolume, 0, 1) * headroom;
             }
         }
-    }
-
-    private bool IsLayeredEffect(SoundCue cue)
-    {
-        return layeredEffectPaths.ContainsKey(cue);
     }
 
     private static void TraceAudioFailure(string operation, Exception exception)
@@ -865,8 +813,9 @@ internal sealed class SynthAudio : IAudioService
 
     private sealed class LayeredEffectVoice
     {
-        public readonly MediaPlayer Player = new();
+        public readonly WindowsAudioPlayer Player = new();
         public bool Busy;
+        public SoundCue Cue;
         public DispatcherTimer? CutoffTimer;
         public double RequestedVolume;
         public long StartedOrder;

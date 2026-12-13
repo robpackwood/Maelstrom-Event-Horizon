@@ -279,7 +279,6 @@ internal sealed class PlayerAsteroidRenderer
     {
         dc.PushTransform(new TranslateTransform(rock.Position.X, rock.Position.Y));
         dc.PushTransform(new RotateTransform(rock.Angle * 180 / Math.PI));
-        Geometry shape = view.AsteroidGeometry(rock);
 
         if (rock.Mega)
         {
@@ -298,6 +297,7 @@ internal sealed class PlayerAsteroidRenderer
             }
             else
             {
+                Geometry shape = view.AsteroidGeometry(rock);
                 RadialGradientBrush metal = new()
                 {
                     GradientOrigin = new Point(.28, .22),
@@ -333,6 +333,7 @@ internal sealed class PlayerAsteroidRenderer
             }
             else
             {
+                Geometry shape = view.AsteroidGeometry(rock);
                 RadialGradientBrush stone = new()
                 {
                     GradientOrigin = new Point(.28, .22),

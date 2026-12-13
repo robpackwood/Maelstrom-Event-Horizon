@@ -23,6 +23,10 @@ internal sealed class GameView : FrameworkElement
     private double frameSampleStarted;
     private DrawingGroup? cachedHudFrame;
     private bool cachedHudFrameIsBonusStage;
+    private Size viewportSize;
+    private RectangleGeometry? viewportClip;
+    private TranslateTransform? viewportOffset;
+    private ScaleTransform? viewportScale;
     internal const int BossSpriteFrameCount = 12;
     internal const double BossSpriteFrameRate = 12;
 
@@ -80,7 +84,6 @@ internal sealed class GameView : FrameworkElement
     internal readonly IAssetProvider Assets;
     internal readonly BitmapImage?[] AsteroidSprites;
     internal readonly BitmapSource? Background;
-    internal readonly ImageBrush?[] BonusBackgroundBrushes = new ImageBrush?[8];
     internal readonly BitmapSource[][] BossSpriteFrames;
     internal readonly BitmapImage? CanisterSprite;
     internal readonly Stopwatch Clock = Stopwatch.StartNew();
@@ -129,15 +132,46 @@ internal sealed class GameView : FrameworkElement
         HardwareRenderingTier = RenderCapability.Tier >> 16;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.Fant);
 
-        AsteroidSprites =
-            [LoadSprite("asteroid-basalt.png"), LoadSprite("asteroid-fractured.png"), LoadSprite("asteroid-iron.png")];
+        // Decode independent PNGs concurrently. Only frozen images cross threads.
+        // Procedural drawing and fallback sprite baking stay on the UI thread.
+        BitmapImage? background = null;
+        BitmapImage? wisp = null;
+        BitmapImage? bulwark = null;
+        BitmapImage? lancer = null;
+        BitmapImage? metal = null;
+        AsteroidSprites = new BitmapImage?[3];
+        ShipExplosionFrames = new BitmapImage?[16];
+        ParallelOptions options = new() { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 4) };
 
-        MetalAsteroidSprite = LoadSprite("asteroid-metal.png");
+        Parallel.Invoke(options,
+            () => background = LoadBitmapAsset("deep-space.png"),
+            () => LoadBackgroundAtlas("space-atlas-a.png", 0),
+            () => LoadBackgroundAtlas("space-atlas-b.png", 4),
+            () => wisp = LoadSprite("enemy-wisp.png"),
+            () => bulwark = LoadSprite("enemy-bulwark.png"),
+            () => lancer = LoadSprite("enemy-lancer.png"),
+            () =>
+            {
+                AsteroidSprites[0] = LoadSprite("asteroid-basalt.png");
+                AsteroidSprites[1] = LoadSprite("asteroid-fractured.png");
+                AsteroidSprites[2] = LoadSprite("asteroid-iron.png");
+                metal = LoadSprite("asteroid-metal.png");
+            },
+            () =>
+            {
+                for (int i = 0; i < ShipExplosionFrames.Length; i++)
+                {
+                    ShipExplosionFrames[i] = LoadSprite($"ship-explosion-{i}.png");
+                }
+            });
+
+        Background = background;
+        MetalAsteroidSprite = metal;
         RaiderSprite = LoadSprite("enemy-raider.png");
         InterceptorSprite = LoadSprite("enemy-interceptor.png");
-        WispSprite = LoadSprite("enemy-wisp.png");
-        BulwarkSprite = LoadSprite("enemy-bulwark.png");
-        LancerSprite = LoadSprite("enemy-lancer.png");
+        WispSprite = wisp;
+        BulwarkSprite = bulwark;
+        LancerSprite = lancer;
         CanisterSprite = LoadSprite("item-canister.png");
         DollarSprite = LoadSprite("bonus-dollar.png");
         MultiplierSprite = LoadSprite("bonus-multiplier.png");
@@ -146,19 +180,6 @@ internal sealed class GameView : FrameworkElement
         RicochetArenaSprite = LoadSprite("pickup-ricochet-arena.png");
         PlayerShotSprite = LoadSprite("player-shot-sprite.png");
         LaserShotSprite = LoadSprite("laser-shot-sprite.png");
-
-        ShipExplosionFrames =
-        [
-            LoadSprite("ship-explosion-0.png"), LoadSprite("ship-explosion-1.png"),
-            LoadSprite("ship-explosion-2.png"), LoadSprite("ship-explosion-3.png"),
-            LoadSprite("ship-explosion-4.png"), LoadSprite("ship-explosion-5.png"),
-            LoadSprite("ship-explosion-6.png"), LoadSprite("ship-explosion-7.png"),
-            LoadSprite("ship-explosion-8.png"), LoadSprite("ship-explosion-9.png"),
-            LoadSprite("ship-explosion-10.png"), LoadSprite("ship-explosion-11.png"),
-            LoadSprite("ship-explosion-12.png"), LoadSprite("ship-explosion-13.png"),
-            LoadSprite("ship-explosion-14.png"), LoadSprite("ship-explosion-15.png")
-        ];
-
         RicochetShotSprite = LoadSprite("ricochet-shot-sprite.png");
 
         PlayerShipSprite =
@@ -178,10 +199,7 @@ internal sealed class GameView : FrameworkElement
         NovaCoreSprite = LoadOrPrerenderSprite("hazard-supernova-core-v2.png", 192, 104, DrawNovaCore);
         CometTailSprite = LoadSprite("comet-tail-v2.png");
         CometHeadSprites = BuildCometHeadSprites();
-        BossSpriteFrames = BuildBossSpriteFrames();
-        Background = LoadBitmapAsset("deep-space.png");
-        LoadBackgroundAtlas("space-atlas-a.png", 0);
-        LoadBackgroundAtlas("space-atlas-b.png", 4);
+        BossSpriteFrames = BuildBossSpriteFrames(options);
 
         Loaded += (_, _) =>
         {
@@ -242,23 +260,6 @@ internal sealed class GameView : FrameworkElement
         RenderOptions.SetBitmapScalingMode(bitmap, BitmapScalingMode.Fant);
         bitmap.Freeze();
         return bitmap;
-    }
-
-    internal static ImageBrush CreateBonusBackgroundBrush(BitmapSource source)
-    {
-        ImageBrush brush = new(source)
-        {
-            Stretch = Stretch.UniformToFill,
-            TileMode = TileMode.FlipXY,
-            ViewportUnits = BrushMappingMode.Absolute,
-            Viewport = new Rect(0, 0, GameEngine.Width, GameEngine.Height),
-            ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
-            Viewbox = new Rect(0, 0, 1, 1),
-            Transform = new TranslateTransform()
-        };
-
-        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.Linear);
-        return brush;
     }
 
     internal static Brush CreateVignetteBrush()
@@ -552,6 +553,12 @@ internal sealed class GameView : FrameworkElement
         try
         {
             string path = Assets.PathFor("Sprites", filename);
+
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
             BitmapImage image = new();
             image.BeginInit();
             image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
@@ -618,28 +625,54 @@ internal sealed class GameView : FrameworkElement
         return sprites;
     }
 
-    private BitmapSource[][] BuildBossSpriteFrames()
+    private BitmapSource[][] BuildBossSpriteFrames(ParallelOptions options)
     {
         AlienBossKind[] kinds = Enum.GetValues<AlienBossKind>();
         BitmapSource[][] sprites = new BitmapSource[kinds.Length][];
+        bool baking = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MAELSTROM_SPRITE_OUTPUT"));
+
+        Parallel.ForEach(kinds, options, kind =>
+        {
+            BitmapSource[] frames = sprites[(int)kind] = new BitmapSource[BossSpriteFrameCount];
+
+            if (baking)
+            {
+                return;
+            }
+
+            for (int frame = 0; frame < frames.Length; frame++)
+            {
+                if (LoadSprite(BossFrameName(kind, frame)) is { } sprite)
+                {
+                    frames[frame] = sprite;
+                }
+            }
+        });
 
         foreach (AlienBossKind kind in kinds)
         {
-            BitmapSource[] frames = new BitmapSource[BossSpriteFrameCount];
+            BitmapSource[] frames = sprites[(int)kind];
             AlienBoss sample = new(V2.Zero, kind, 1);
 
             for (int frame = 0; frame < frames.Length; frame++)
             {
-                sample.Age = frame / BossSpriteFrameRate;
-                string filename = $"boss-{kind.ToString().ToLowerInvariant()}-{frame:00}.png";
-                frames[frame] = LoadOrPrerenderSprite(filename, 320, 200, dc => DrawBossBody(dc, sample));
-            }
+                if (frames[frame] is not null)
+                {
+                    continue;
+                }
 
-            sprites[(int)kind] = frames;
+                sample.Age = frame / BossSpriteFrameRate;
+                frames[frame] = baking
+                    ? LoadOrPrerenderSprite(BossFrameName(kind, frame), 320, 200, dc => DrawBossBody(dc, sample))
+                    : PrerenderSprite(320, 200, dc => DrawBossBody(dc, sample));
+            }
         }
 
         return sprites;
     }
+
+    private static string BossFrameName(AlienBossKind kind, int frame) =>
+        $"boss-{kind.ToString().ToLowerInvariant()}-{frame:00}.png";
 
     private BitmapImage? LoadBitmapAsset(string filename)
     {
@@ -684,7 +717,6 @@ internal sealed class GameView : FrameworkElement
                 crop.Freeze();
                 int index = startIndex + row * 2 + column;
                 WaveBackgrounds[index] = crop;
-                BonusBackgroundBrushes[index] = CreateBonusBackgroundBrush(crop);
             }
         }
     }
@@ -772,12 +804,23 @@ internal sealed class GameView : FrameworkElement
             return;
         }
 
-        double scale = Math.Min(ActualWidth / GameEngine.Width, ActualHeight / GameEngine.Height);
-        double x = (ActualWidth - GameEngine.Width * scale) / 2;
-        double y = (ActualHeight - GameEngine.Height * scale) / 2;
-        dc.PushClip(new RectangleGeometry(new Rect(x, y, GameEngine.Width * scale, GameEngine.Height * scale)));
-        dc.PushTransform(new TranslateTransform(x, y));
-        dc.PushTransform(new ScaleTransform(scale, scale));
+        if (viewportSize != RenderSize)
+        {
+            viewportSize = RenderSize;
+            double scale = Math.Min(viewportSize.Width / GameEngine.Width, viewportSize.Height / GameEngine.Height);
+            double x = (viewportSize.Width - GameEngine.Width * scale) / 2;
+            double y = (viewportSize.Height - GameEngine.Height * scale) / 2;
+            viewportClip = new RectangleGeometry(new Rect(x, y, GameEngine.Width * scale, GameEngine.Height * scale));
+            viewportOffset = new TranslateTransform(x, y);
+            viewportScale = new ScaleTransform(scale, scale);
+            viewportClip.Freeze();
+            viewportOffset.Freeze();
+            viewportScale.Freeze();
+        }
+
+        dc.PushClip(viewportClip);
+        dc.PushTransform(viewportOffset);
+        dc.PushTransform(viewportScale);
         long renderStartedAt = Stopwatch.GetTimestamp();
 
         if (UseGpuPlayfield)

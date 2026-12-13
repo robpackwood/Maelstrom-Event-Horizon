@@ -8,7 +8,28 @@ internal sealed class CollisionSpatialHash
     private const int Columns = (int)GameEngine.Width / CellSize;
     private const int Rows = (int)GameEngine.Height / CellSize;
     private readonly List<Body>[] cells = [.. Enumerable.Range(0, Columns * Rows).Select(_ => new List<Body>(8))];
-    private readonly List<Body> nearby = new(32);
+    private readonly List<Body>[][] neighborhoods = new List<Body>[Columns * Rows][];
+
+    internal CollisionSpatialHash()
+    {
+        // Cache cell references, not bodies. The wrapped traversal order breaks ties between targets.
+        for (int i = 0; i < cells.Length; i++)
+        {
+            List<Body>[] neighbors = neighborhoods[i] = new List<Body>[9];
+            int index = 0;
+
+            for (int oy = -1; oy <= 1; oy++)
+            {
+                int y = (i / Columns + oy + Rows) % Rows;
+
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    int x = (i % Columns + ox + Columns) % Columns;
+                    neighbors[index++] = cells[y * Columns + x];
+                }
+            }
+        }
+    }
 
     internal void Build(GameEngine game)
     {
@@ -27,23 +48,16 @@ internal sealed class CollisionSpatialHash
         Add(game.Pickups);
     }
 
-    internal List<Body> Nearby(Body body)
+    internal ReadOnlySpan<List<Body>> NearbyCells(Body body)
     {
-        nearby.Clear();
+        return neighborhoods[CellIndex(body)];
+    }
+
+    private static int CellIndex(Body body)
+    {
         int x = Math.Clamp((int)(body.Position.X / CellSize), 0, Columns - 1);
         int y = Math.Clamp((int)(body.Position.Y / CellSize), 0, Rows - 1);
-
-        for (int oy = -1; oy <= 1; oy++)
-        {
-            for (int ox = -1; ox <= 1; ox++)
-            {
-                int cx = (x + ox + Columns) % Columns;
-                int cy = (y + oy + Rows) % Rows;
-                nearby.AddRange(cells[cy * Columns + cx]);
-            }
-        }
-
-        return nearby;
+        return y * Columns + x;
     }
 
     private void Add<T>(List<T> bodies) where T : Body
@@ -57,9 +71,7 @@ internal sealed class CollisionSpatialHash
                 continue;
             }
 
-            int x = Math.Clamp((int)(body.Position.X / CellSize), 0, Columns - 1);
-            int y = Math.Clamp((int)(body.Position.Y / CellSize), 0, Rows - 1);
-            cells[y * Columns + x].Add(body);
+            cells[CellIndex(body)].Add(body);
         }
     }
 }

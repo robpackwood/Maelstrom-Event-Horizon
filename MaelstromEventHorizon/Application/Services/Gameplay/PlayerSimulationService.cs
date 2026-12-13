@@ -8,6 +8,9 @@ namespace MaelstromEventHorizon.Application.Services.Gameplay;
 
 internal sealed class PlayerSimulationService
 {
+    private readonly List<Shot> splittingSludge = [];
+    private readonly List<(V2 Position, V2 Velocity, double Lifetime, double Radius, int Damage, int PowerLevel)>
+        riftShots = [];
 
     internal void TickTimers(GameEngine game, double dt)
     {
@@ -592,8 +595,15 @@ internal sealed class PlayerSimulationService
             }
         }
 
-        return game.Asteroids.Any(
-            t => t.Alive && game.ArenaDelta(game.Player.Position, t.Position).LengthSquared < 8_464);
+        foreach (Asteroid asteroid in game.Asteroids)
+        {
+            if (asteroid.Alive && game.ArenaDelta(game.Player.Position, asteroid.Position).LengthSquared < 8_464)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void SetThrustSound(GameEngine game)
@@ -722,13 +732,18 @@ internal sealed class PlayerSimulationService
         return interval * (fighter.Elite ? .78 : 1);
     }
 
-    private static void UpdateShots(GameEngine game, double dt, bool playerShotsOnly)
+    private void UpdateShots(GameEngine game, double dt, bool playerShotsOnly)
     {
-        List<Shot>? splittingSludge = null;
-        List<(V2 Position, V2 Velocity, double Lifetime, double Radius, int Damage, int PowerLevel)>? riftShots = null;
+        splittingSludge.Clear();
+        riftShots.Clear();
 
-        foreach (Shot shot in game.Shots.Where(shot => !playerShotsOnly || !shot.Enemy))
+        foreach (Shot shot in game.Shots)
         {
+            if (playerShotsOnly && shot.Enemy)
+            {
+                continue;
+            }
+
             shot.Age += dt;
             shot.Angle += dt * (shot.Enemy ? -5.4 : 6.8);
             V2 nextPosition = shot.Position + shot.Velocity * dt;
@@ -757,7 +772,7 @@ internal sealed class PlayerSimulationService
             }
             else if (shot is { Sludge: true, SplitAge: > 0 } && shot.Age >= shot.SplitAge)
             {
-                (splittingSludge ??= []).Add(shot);
+                splittingSludge.Add(shot);
             }
 
             if (shot is not { Alive: true, Enemy: false, RiftDelay: > 0 } || !(shot.Age >= shot.RiftDelay))
@@ -769,7 +784,6 @@ internal sealed class PlayerSimulationService
             V2 direction = shot.Velocity.Normalized;
             V2 offset = new V2(-direction.Y, direction.X) * 18;
             double remainingLifetime = Math.Max(.12, shot.Lifetime - shot.Age);
-            riftShots ??= [];
 
             riftShots.Add((shot.Position - direction * 46 - offset, shot.Velocity, remainingLifetime,
                 shot.Radius, shot.Damage, Math.Max(1, shot.PowerLevel)));
@@ -781,17 +795,9 @@ internal sealed class PlayerSimulationService
             game.SpawnShockwave(shot.Position - direction * 46 + offset, .18, 0xffa774ff, 28);
         }
 
-        if (splittingSludge is not null)
+        foreach (Shot glob in splittingSludge)
         {
-            foreach (Shot glob in splittingSludge)
-            {
-                game.SplitSludgeGlob(glob);
-            }
-        }
-
-        if (riftShots is null)
-        {
-            return;
+            game.SplitSludgeGlob(glob);
         }
 
         foreach ((V2 position, V2 velocity, double lifetime, double radius, int damage, int powerLevel) in riftShots)
@@ -805,11 +811,15 @@ internal sealed class PlayerSimulationService
 
     private static void UpdateVisualEffects(GameEngine game, double dt)
     {
+        double drag = game.Particles.Count == 0 ? 1 : Math.Pow(.96, dt * 60);
+        bool ricochet = game.RicochetArenaActive;
+
         foreach (Particle particle in game.Particles)
         {
             particle.Age += dt;
-            particle.Position = game.MoveBody(particle, particle.Position + particle.Velocity * dt, false);
-            particle.Velocity *= Math.Pow(.96, dt * 60);
+            V2 next = particle.Position + particle.Velocity * dt;
+            particle.Position = ricochet ? game.MoveBody(particle, next, false) : next;
+            particle.Velocity *= drag;
 
             if (particle.Age >= particle.Lifetime)
             {

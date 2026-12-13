@@ -925,6 +925,10 @@ internal sealed class GameEngine
 
     private static void RecycleDead<T>(List<T> active, Stack<T> pool) where T : Body
     {
+        // Keep reverse pool order, but compact survivors just once when a burst expires together.
+        int firstDead = -1;
+        int removed = 0;
+
         for (int i = active.Count - 1; i >= 0; i--)
         {
             if (active[i].Alive)
@@ -933,7 +937,17 @@ internal sealed class GameEngine
             }
 
             pool.Push(active[i]);
-            active.RemoveAt(i);
+            firstDead = i;
+            removed++;
+        }
+
+        if (removed == 1)
+        {
+            active.RemoveAt(firstDead);
+        }
+        else if (removed > 1)
+        {
+            active.RemoveAll(static body => !body.Alive);
         }
     }
 
