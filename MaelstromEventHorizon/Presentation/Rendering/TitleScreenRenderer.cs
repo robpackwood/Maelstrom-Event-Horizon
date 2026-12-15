@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MaelstromEventHorizon.Application;
@@ -11,64 +11,92 @@ namespace MaelstromEventHorizon.Presentation.Rendering;
 
 internal sealed class TitleScreenRenderer
 {
-    private static readonly DrawingGroup TitleChrome = BuildTitleChrome();
-    private static readonly RectangleGeometry ObjectiveClip = FrozenClip(new Rect(0, 641, GameEngine.Width, 76));
-    private GuideTicker? hazards;
-    private GuideTicker? items;
+    private static readonly string[] Objectives = GameView.TitleObjectives.Split("  /  ");
+    private readonly DrawingGroup?[] hazards = new DrawingGroup?[GameView.TitleHazardGuide.Length];
+    private readonly DrawingGroup?[] items = new DrawingGroup?[GameView.TitleItemGuide.Length];
+    private DrawingGroup? footer;
 
     internal void DrawTitleTickers(GameView view, DrawingContext dc)
     {
-        dc.DrawDrawing(TitleChrome);
-        view.DrawCenteredText(dc, "HAZARDS", 75, 593, 15, view.Brush(Color.FromRgb(255, 137, 112)), FontWeights.Bold);
+        footer ??= BuildFooter(view);
+        dc.DrawDrawing(footer);
+        double time = view.Game.TotalTime + .6;
+        DrawGuide(view, dc, hazards, GameView.TitleHazardGuide, time / 5, 43, "HAZARD");
+        DrawGuide(view, dc, items, GameView.TitleItemGuide, time / 3.75, 670, "ITEM GUIDE");
 
-        view.DrawCenteredText(
-            dc, "THREATS + DANGERS", 75, 611, 9, view.Brush(Color.FromRgb(174, 111, 102)), FontWeights.SemiBold);
+        double phase = time / 5;
+        string tip = Objectives[(int)phase % Objectives.Length];
+        dc.PushOpacity(EntryOpacity(phase));
+        view.DrawText(dc, tip, 145, 697, 12, view.Brush(Color.FromRgb(194, 216, 232)), FontWeights.SemiBold);
+        dc.Pop();
+    }
 
-        view.DrawCenteredText(
-            dc, "ITEM GUIDE", 730, 593, 15, view.Brush(Color.FromRgb(119, 227, 255)), FontWeights.Bold);
+    private static double EntryOpacity(double phase)
+    {
+        double fraction = phase - Math.Floor(phase);
+        return Math.Clamp(Math.Min(fraction + .04, 1.04 - fraction) * 18, 0, 1);
+    }
 
-        view.DrawCenteredText(
-            dc, "PICKUPS + POWERUPS", 730, 611, 9, view.Brush(Color.FromRgb(99, 153, 177)), FontWeights.SemiBold);
-
-        hazards ??= BuildGuideTicker(view, GameView.TitleHazardGuide, new Rect(151, 572, 488, 52));
-        items ??= BuildGuideTicker(view, GameView.TitleItemGuide, new Rect(821, 572, 458, 52));
-        DrawGuideTicker(view, dc, hazards, 57, 170);
-        DrawGuideTicker(view, dc, items, 62, 0);
-        dc.PushClip(ObjectiveClip);
-
-        FormattedText objectiveHeader = view.Format(
-            "MISSION OBJECTIVES", 12.5, view.Brush(Color.FromRgb(255, 215, 112)), FontWeights.Bold);
-
-        FormattedText objectives = view.Format(
-            GameView.TitleObjectives, 12.5, view.Brush(Color.FromRgb(207, 226, 233)), FontWeights.SemiBold);
-
-        const double objectiveGap = 120;
-        double objectiveCycleWidth = objectiveHeader.Width + 32 + objectives.Width + objectiveGap;
-        double objectiveX = 24 - view.PositiveModulo(view.Game.TotalTime * 44, objectiveCycleWidth);
-
-        while (objectiveX < GameEngine.Width)
+    private static DrawingGroup BuildFooter(GameView view)
+    {
+        DrawingGroup group = new();
+        using (DrawingContext dc = group.Open())
         {
-            if (objectiveX + objectiveHeader.Width + 8 > 0)
+            Pen rule = view.Pen(Color.FromArgb(98, 83, 158, 202), 1);
+            Brush dim = view.Brush(Color.FromRgb(135, 171, 198));
+            Brush blue = view.Brush(Color.FromRgb(116, 220, 253));
+            dc.DrawRectangle(view.Brush(Color.FromArgb(237, 3, 12, 25)), null, new Rect(0, 578, 1280, 87));
+            dc.DrawRectangle(view.Brush(Color.FromRgb(2, 8, 18)), null, new Rect(0, 665, 1280, 55));
+            dc.DrawLine(rule, new Point(0, 578), new Point(1280, 578));
+            dc.DrawLine(rule, new Point(0, 665), new Point(1280, 665));
+            dc.DrawLine(rule, new Point(640, 598), new Point(640, 645));
+            view.DrawText(dc, "MISSION", 43, 697, 12, view.Brush(Color.FromRgb(255, 205, 120)), FontWeights.Bold);
+            dc.DrawLine(rule, new Point(123, 687), new Point(123, 699));
+
+            view.DrawText(dc, "↑ ↓", 830, 697, 16, blue, FontWeights.Bold);
+            view.DrawText(dc, "SELECT", 868, 697, 11, dim, FontWeights.Bold);
+            view.DrawText(dc, "← →", 942, 697, 15, blue, FontWeights.Bold);
+            view.DrawText(dc, "ADJUST", 988, 697, 11, dim, FontWeights.Bold);
+            view.DrawText(dc, "ENTER", 1063, 697, 11, blue, FontWeights.Bold);
+            view.DrawText(dc, "CONFIRM", 1106, 697, 11, dim, FontWeights.Bold);
+            view.DrawText(dc, "v1.13.0", 1200, 697, 11, dim, FontWeights.SemiBold);
+        }
+        group.Freeze();
+        return group;
+    }
+
+    // Keep the whole description on screen. Only the short fade between entries changes per frame.
+    private static void DrawGuide(GameView view, DrawingContext dc, DrawingGroup?[] cache,
+        (GameView.TickerIcon Icon, string Name, string Description, uint Tint)[] entries,
+        double phase, double x, string heading)
+    {
+        int index = (int)phase % entries.Length;
+        if (cache[index] is not { } entry)
+        {
+            entry = new DrawingGroup();
+            (GameView.TickerIcon icon, string title, string details, uint color) = entries[index];
+            Color tint = view.FromArgb(color);
+            Brush accent = view.Brush(tint);
+            using (DrawingContext content = entry.Open())
             {
-                dc.DrawText(objectiveHeader, new Point(objectiveX, 682 - objectiveHeader.Baseline));
+                Point center = new(x + 25, 621);
+                content.PushTransform(new ScaleTransform(1.65, 1.65, center.X, center.Y));
+                DrawTickerIcon(view, content, icon, center, tint);
+                content.Pop();
+                Brush dim = view.Brush(Color.FromRgb(147, 172, 197));
+                view.DrawText(content, heading, x + 70, 616, 12, dim, FontWeights.Bold);
+                double end = x + 70 + view.Format(heading, 12, dim, FontWeights.Bold).Width;
+                view.DrawText(content, "/", end + 10, 616, 13, dim, FontWeights.SemiBold);
+                view.DrawText(content, title, end + 25, 616, 15, accent, FontWeights.Bold);
+                view.DrawText(content, details, x + 70, 638, 14, Brushes.AliceBlue, FontWeights.Normal);
             }
-
-            objectiveX += objectiveHeader.Width + 32;
-
-            if (objectiveX < GameEngine.Width + 8 && objectiveX + objectives.Width + 8 > 0)
-            {
-                dc.DrawText(objectives, new Point(objectiveX, 682 - objectives.Baseline));
-            }
-
-            objectiveX += objectives.Width + objectiveGap;
+            entry.Freeze();
+            cache[index] = entry;
         }
 
+        dc.PushOpacity(EntryOpacity(phase));
+        dc.DrawDrawing(entry);
         dc.Pop();
-
-        const string version = "1.13.0";
-        Brush versionBrush = view.Brush(Color.FromRgb(111, 145, 160));
-        double width = view.Format(version, 10, versionBrush, FontWeights.SemiBold).Width;
-        view.DrawText(dc, version, GameEngine.Width - width - 12, 708, 10, versionBrush, FontWeights.SemiBold);
     }
 
     internal void DrawControlsMenu(GameView view, DrawingContext dc)
@@ -94,7 +122,11 @@ internal sealed class TitleScreenRenderer
 
             if (selected)
             {
-                view.DrawText(dc, ">", 354, baseline, 17, labelBrush, FontWeights.Bold);
+                dc.DrawRectangle(view.Brush(Color.FromArgb(119, 18, 95, 139)),
+                    view.Pen(Color.FromArgb(141, 95, 211, 248), 1), new Rect(344, baseline - 25, 592, 38));
+                dc.DrawRectangle(labelBrush, null, new Rect(344, baseline - 25, 3, 38));
+                dc.DrawGeometry(labelBrush, null, view.Polygon((361, baseline - 12), (370, baseline - 6),
+                    (361, baseline), (363, baseline - 6)));
             }
 
             view.DrawText(
@@ -108,7 +140,7 @@ internal sealed class TitleScreenRenderer
                 : ControlBindings.KeyName(view.Game.Bindings[action]);
 
             Brush keyBrush =
-                new SolidColorBrush(selected ? Color.FromRgb(240, 249, 252) : Color.FromRgb(120, 158, 178));
+                view.Brush(selected ? Color.FromRgb(255, 214, 119) : Color.FromRgb(156, 193, 216));
 
             view.DrawText(dc, keyName, 730, baseline, 17, keyBrush, FontWeights.Bold);
         }
@@ -118,127 +150,26 @@ internal sealed class TitleScreenRenderer
             new SolidColorBrush(Color.FromRgb(103, 175, 199)), FontWeights.SemiBold);
     }
 
-    private static DrawingGroup BuildTitleChrome()
-    {
-        DrawingGroup group = new();
-        SolidColorBrush itemBand = new(Color.FromArgb(228, 2, 11, 20));
-        SolidColorBrush objectiveBand = new(Color.FromArgb(238, 1, 7, 14));
-        SolidColorBrush dividerBrush = new(Color.FromArgb(150, 72, 177, 207));
-        itemBand.Freeze();
-        objectiveBand.Freeze();
-        dividerBrush.Freeze();
-        Pen divider = new(dividerBrush, 1);
-        divider.Freeze();
-
-        using (DrawingContext dc = group.Open())
-        {
-            dc.DrawRectangle(itemBand, null, new Rect(0, 556, GameEngine.Width, 84));
-            dc.DrawRectangle(objectiveBand, null, new Rect(0, 640, GameEngine.Width, 78));
-            dc.DrawLine(divider, new Point(0, 556), new Point(GameEngine.Width, 556));
-            dc.DrawLine(divider, new Point(0, 640), new Point(GameEngine.Width, 640));
-            dc.DrawLine(divider, new Point(150, 572), new Point(150, 624));
-            dc.DrawLine(divider, new Point(640, 556), new Point(640, 640));
-            dc.DrawLine(divider, new Point(820, 572), new Point(820, 624));
-        }
-
-        group.Freeze();
-        return group;
-    }
-
-    private sealed record GuideEntry(
-        GameView.TickerIcon Icon, Color Tint, FormattedText Name, FormattedText Description);
-
-    private sealed record GuideTicker(RectangleGeometry Clip, GuideEntry[] Entries, double Width);
-
-    private static RectangleGeometry FrozenClip(Rect rect)
-    {
-        RectangleGeometry clip = new(rect);
-        clip.Freeze();
-        return clip;
-    }
-
-    private static GuideTicker BuildGuideTicker(
-        GameView view, (GameView.TickerIcon Icon, string Name, string Description, uint Tint)[] entries, Rect clip)
-    {
-        GuideEntry[] layout = new GuideEntry[entries.Length];
-        Brush body = view.Brush(Color.FromRgb(171, 194, 207));
-        double width = 0;
-
-        for (int i = 0; i < entries.Length; i++)
-        {
-            (GameView.TickerIcon icon, string title, string details, uint color) = entries[i];
-            Color tint = view.FromArgb(color);
-            FormattedText name = view.Format(title, 14, view.Brush(tint), FontWeights.Bold);
-            FormattedText description = view.Format(details, 13, body, FontWeights.Normal);
-            layout[i] = new GuideEntry(icon, tint, name, description);
-            width += 42;
-            width += name.Width + 10;
-            width += description.Width + 50;
-        }
-
-        return new GuideTicker(FrozenClip(clip), layout, width);
-    }
-
-    private static void DrawGuideTicker(
-        GameView view, DrawingContext dc, GuideTicker ticker, double speed, double phase)
-    {
-        dc.PushClip(ticker.Clip);
-        Rect clip = ticker.Clip.Rect;
-        double x = clip.X + 20 - view.PositiveModulo(view.Game.TotalTime * speed + phase, ticker.Width);
-        double centerY = clip.Y + clip.Height / 2;
-
-        // Leave room for scaled icons and glyph overhangs on either side of the clip.
-        double left = clip.Left - 8;
-        double right = clip.Right + 8;
-
-        while (x < clip.Right)
-        {
-            foreach (GuideEntry entry in ticker.Entries)
-            {
-                if (x >= right)
-                {
-                    break;
-                }
-
-                double nameX = x + 42;
-                double descriptionX = nameX + (entry.Name.Width + 10);
-                double nextX = descriptionX + (entry.Description.Width + 50);
-
-                if (nameX > left)
-                {
-                    Point center = new(x + 17, centerY);
-                    dc.PushTransform(new ScaleTransform(1.2, 1.2, center.X, center.Y));
-                    DrawTickerIcon(view, dc, entry.Icon, center, entry.Tint);
-                    dc.Pop();
-                }
-
-                if (nameX < right && descriptionX > left)
-                {
-                    dc.DrawText(entry.Name, new Point(nameX, centerY + 5 - entry.Name.Baseline));
-                }
-
-                if (descriptionX < right && nextX > left)
-                {
-                    dc.DrawText(entry.Description, new Point(descriptionX, centerY + 5 - entry.Description.Baseline));
-                }
-
-                x = nextX;
-            }
-        }
-
-        dc.Pop();
-    }
-
     private static void DrawTickerIcon(
         GameView view, DrawingContext dc, GameView.TickerIcon icon, Point center, Color tint)
     {
-        BitmapImage? sprite = icon switch
+        BitmapSource? sprite = icon switch
         {
             GameView.TickerIcon.Canister => view.CanisterSprite,
             GameView.TickerIcon.Cash => view.DollarSprite,
             GameView.TickerIcon.Multiplier => view.MultiplierSprite,
-            GameView.TickerIcon.Asteroid => view.AsteroidSprites[0],
-            GameView.TickerIcon.SteelAsteroid or GameView.TickerIcon.MetalStorm => view.MetalAsteroidSprite,
+            GameView.TickerIcon.Asteroid => view.Renderers.PlayerAsteroidRenderer.GuideAsteroid(false),
+            GameView.TickerIcon.SteelAsteroid or GameView.TickerIcon.MetalStorm =>
+                view.Renderers.PlayerAsteroidRenderer.GuideAsteroid(true),
+            GameView.TickerIcon.Mine => view.MineBodySprite,
+            GameView.TickerIcon.BlackHole => view.VortexCoreSprite,
+            GameView.TickerIcon.Supernova => view.NovaCoreSprite,
+            GameView.TickerIcon.AlienBoss => view.BossSpriteFrames[0][0],
+            GameView.TickerIcon.RescueShip => view.RescueShipSprite,
+            GameView.TickerIcon.GiantShip => view.GiantPlayerShipSprite,
+            GameView.TickerIcon.Freeze => view.TimeFreezeSprite,
+            GameView.TickerIcon.SmartBomb => view.SmartBombSprite,
+            GameView.TickerIcon.RicochetArena => view.RicochetArenaSprite,
             GameView.TickerIcon.Raider => view.RaiderSprite,
             GameView.TickerIcon.Interceptor => view.InterceptorSprite,
             GameView.TickerIcon.Wisp => view.WispSprite,
@@ -369,23 +300,6 @@ internal sealed class TitleScreenRenderer
                 dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(70, 183, 255)), 2), new Point(8, -6), 4, 205, 75);
                 break;
 
-            case GameView.TickerIcon.GiantShip:
-                dc.PushTransform(new ScaleTransform(.52, .52));
-
-                dc.DrawGeometry(
-                    new SolidColorBrush(Color.FromArgb(75, tint.R, tint.G, tint.B)), new Pen(pale, 3.4),
-                    view.ShipGeometry(5));
-
-                dc.DrawGeometry(
-                    new LinearGradientBrush(Colors.White, tint, 35),
-                    new Pen(new SolidColorBrush(view.Darken(tint, .42)), 1.8), view.ShipGeometry(0));
-
-                dc.Pop();
-                dc.DrawLine(pen, new Point(-13, 12), new Point(-13, -12));
-                dc.DrawLine(pen, new Point(-17, -8), new Point(-13, -13));
-                dc.DrawLine(pen, new Point(-9, -8), new Point(-13, -13));
-                break;
-
             case GameView.TickerIcon.Comet:
                 dc.DrawLine(
                     new Pen(new SolidColorBrush(Color.FromArgb(65, tint.R, tint.G, tint.B)), 5), new Point(-14, 5),
@@ -393,69 +307,6 @@ internal sealed class TitleScreenRenderer
 
                 dc.DrawLine(pen, new Point(-14, 9), new Point(6, 0));
                 dc.DrawEllipse(new RadialGradientBrush(Colors.White, tint), pen, new Point(7, -1), 7, 7);
-                break;
-
-            case GameView.TickerIcon.RescueShip:
-                dc.PushTransform(new ScaleTransform(.55, .55));
-                dc.DrawGeometry(brush, pen, view.ShipGeometry(0));
-                dc.Pop();
-                break;
-
-            case GameView.TickerIcon.Mine:
-                for (int i = 0; i < 8; i++)
-                {
-                    V2 direction = V2.FromAngle(i * Math.PI / 4);
-
-                    dc.DrawLine(
-                        pen, new Point(direction.X * 7, direction.Y * 7),
-                        new Point(direction.X * 14, direction.Y * 14));
-                }
-
-                dc.DrawEllipse(
-                    new RadialGradientBrush(view.Lighten(tint, .5), view.Darken(tint, .5)), pen, new Point(0, 0), 8,
-                    8);
-                break;
-
-            case GameView.TickerIcon.BlackHole:
-                dc.DrawEllipse(Brushes.Black, new Pen(brush, 2.6), new Point(0, 0), 7, 7);
-                dc.DrawArc(pen, new Point(0, 0), 12, view.Game.TotalTime * 150, 225);
-                dc.DrawArc(new Pen(brush, 1.2), new Point(0, 0), 9, -view.Game.TotalTime * 190, 150);
-                break;
-
-            case GameView.TickerIcon.Supernova:
-                for (int i = 0; i < 8; i++)
-                {
-                    V2 direction = V2.FromAngle(i * Math.PI / 4);
-
-                    dc.DrawLine(
-                        pen, new Point(direction.X * 4, direction.Y * 4),
-                        new Point(direction.X * 14, direction.Y * 14));
-                }
-
-                dc.DrawEllipse(new RadialGradientBrush(Colors.White, tint), null, new Point(0, 0), 7, 7);
-                break;
-
-            case GameView.TickerIcon.AlienBoss:
-                for (int i = 0; i < 6; i++)
-                {
-                    V2 direction = V2.FromAngle(i * Math.PI / 3);
-
-                    dc.DrawLine(
-                        new Pen(new SolidColorBrush(view.Darken(tint, .25)), 3.2)
-                        {
-                            StartLineCap = PenLineCap.Round,
-                            EndLineCap = PenLineCap.Round
-                        }, new Point(direction.X * 7, direction.Y * 7),
-                        new Point(direction.X * 15, direction.Y * 15));
-                }
-
-                dc.DrawEllipse(
-                    new RadialGradientBrush(view.Lighten(tint, .45), view.Darken(tint, .55)), pen, new Point(), 11,
-                    10);
-
-                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(243, 235, 177)), null, new Point(1, -1), 7, 5);
-                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(15, 8, 18)), null, new Point(2, -1), 2.5, 4.5);
-                dc.DrawArc(new Pen(new SolidColorBrush(Color.FromRgb(42, 20, 24)), 1.4), new Point(0, 4), 6, 15, 150);
                 break;
 
             case GameView.TickerIcon.Canister:

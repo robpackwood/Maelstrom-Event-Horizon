@@ -20,6 +20,8 @@ using MaelstromEventHorizon.Presentation.Rendering;
 
 internal static class Program
 {
+    private static readonly string? CaptureDirectory = Environment.GetEnvironmentVariable("MAELSTROM_FRAME_OUTPUT");
+
     [STAThread]
     private static void Main()
     {
@@ -50,6 +52,9 @@ internal static class Program
         {
             // Advance the animation clock while keeping each workload's entity counts fixed.
             GameMode mode = game.Mode;
+            // A standalone DrawingVisual does not inherit the game's sampling mode.
+            RenderOptions.SetBitmapScalingMode(visual, game.IsBonusStage && mode == GameMode.Playing
+                ? BitmapScalingMode.Linear : BitmapScalingMode.Fant);
             Measure(label, 360, () =>
             {
                 game.Mode = GameMode.Paused;
@@ -194,6 +199,15 @@ internal static class Program
         // Keep software rasterization and hashing outside the command recording timings.
         RenderTargetBitmap bitmap = new(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(visual);
+        if (!string.IsNullOrWhiteSpace(CaptureDirectory))
+        {
+            Directory.CreateDirectory(CaptureDirectory);
+            PngBitmapEncoder encoder = new();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using FileStream file = File.Create(Path.Combine(CaptureDirectory, label + ".png"));
+            encoder.Save(file);
+        }
+
         byte[] pixels = new byte[width * height * 4];
         bitmap.CopyPixels(pixels, width * 4, 0);
         Console.WriteLine($"Pixels {label} {Convert.ToHexString(SHA256.HashData(pixels))}");

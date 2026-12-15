@@ -3,21 +3,44 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MaelstromEventHorizon.Domain.Entities;
 using MaelstromEventHorizon.Domain.Enums;
-using MaelstromEventHorizon.Domain.Math;
-using MaelstromEventHorizon.Presentation.Drawing;
+using Material = MaelstromEventHorizon.Presentation.Rendering.FlightTexture.Material;
 
 namespace MaelstromEventHorizon.Presentation.Rendering;
 
 internal sealed class PlayerAsteroidRenderer
 {
-    private static readonly LinearGradientBrush ThrustBrush = CreateThrustBrush();
-    private static readonly Pen ThrustOutline = CreateFrozenPen(Color.FromArgb(120, 80, 220, 255), 2);
+    private static readonly SpriteLighting.Light Ember = new(Color.FromRgb(255, 79, 18));
+    private static readonly SpriteLighting.Light Plasma = new(Color.FromRgb(255, 32, 113));
+    private readonly ShipLighting lighting = new();
+    private readonly FlightTexture?[] stones = new FlightTexture?[3];
+    private readonly AsteroidFissures[] fissures = new AsteroidFissures[3];
+    private FlightTexture? steelTexture;
+    private FlightTexture hull = null!;
+    private FlightTexture armor = null!;
+    internal double CameraZoom { get; set; } = 1;
 
-    private static readonly StreamGeometry[] ThrustPlumes =
-    [
-        CreateThrustPlume(-28), CreateThrustPlume(-30.3), CreateThrustPlume(-32.6), CreateThrustPlume(-34.9),
-        CreateThrustPlume(-37.1), CreateThrustPlume(-39.4), CreateThrustPlume(-41.7), CreateThrustPlume(-44)
-    ];
+    internal void PrepareTextures(GameView view)
+    {
+        void Rock(int index, Material material)
+        {
+            BitmapSource? sprite = view.AsteroidSprites[index];
+            stones[index] = sprite is null ? null : new FlightTexture(sprite, material);
+            fissures[index] = new AsteroidFissures(material, sprite);
+        }
+
+        // GameView has already frozen the source bitmaps for concurrent use.
+        Parallel.Invoke(new ParallelOptions { MaxDegreeOfParallelism = 4 },
+            () => hull = new FlightTexture(view.PlayerShipSprite, Material.Hull),
+            () => armor = new FlightTexture(view.GiantPlayerShipSprite, Material.Hull),
+            () => Rock(0, Material.Basalt),
+            () => Rock(1, Material.Stone),
+            () => Rock(2, Material.Iron),
+            () => steelTexture = view.MetalAsteroidSprite is { } metal
+                ? new FlightTexture(metal, Material.Steel)
+                : null);
+    }
+
+    internal BitmapSource? GuideAsteroid(bool steel) => (steel ? steelTexture : stones[0])?.Sample(96);
 
     internal void DrawShip(GameView view, DrawingContext dc)
     {
@@ -46,94 +69,20 @@ internal sealed class PlayerAsteroidRenderer
             return;
         }
 
-        double visualScale = ship.VisualScale;
-        V2 renderPosition = ship.Position;
-        double renderAngle = ship.Angle;
-        dc.PushTransform(new TranslateTransform(renderPosition.X, renderPosition.Y));
-        dc.PushTransform(new RotateTransform(renderAngle * 180 / Math.PI));
-
-        if (ship.Thrusting)
-        {
-            dc.PushTransform(new ScaleTransform(visualScale, visualScale));
-
-            int plumeFrame = (int)Math.Round(
-                (Math.Sin(view.Game.TotalTime * 38) + 1) * (ThrustPlumes.Length - 1) / 2);
-
-            dc.DrawGeometry(ThrustBrush, ThrustOutline, ThrustPlumes[plumeFrame]);
-            dc.Pop();
-        }
-
-        BitmapSource hullSprite = ship.Giant ? view.GiantPlayerShipSprite : view.PlayerShipSprite;
-        double hullCanvas = (ship.Giant ? 80 : 72) * visualScale;
-        dc.DrawImage(hullSprite, new Rect(-hullCanvas / 2, -hullCanvas / 2, hullCanvas, hullCanvas));
-        double navPulse = .72 + Math.Sin(view.Game.TotalTime * 8.5) * .18;
-
-        dc.DrawEllipse(
-            view.Brush(Color.FromArgb((byte)(210 * navPulse), 255, 74, 62)),
-            view.Pen(Color.FromRgb(255, 184, 132), .55 * visualScale), new Point(10 * visualScale, 0),
-            2.1 * visualScale, 2.1 * visualScale);
-
+        double width = (ship.Giant ? 80 : 72) * ship.VisualScale * CameraZoom * FlightTexture.PixelScale(view);
+        BitmapSource sprite = (ship.Giant ? armor : hull).Sample(width);
+        dc.PushTransform(Pose(ship, ship.VisualScale));
+        bool fallback = (ship.Giant ? view.GiantPlayerShipSprite : view.PlayerShipSprite) is RenderTargetBitmap;
+        lighting.DrawHull(dc, view.Game, sprite, fallback);
         dc.Pop();
-        dc.Pop();
+        lighting.DrawShields(view, dc);
+    }
 
-        if (ship.Shielding || ship.SpawnShieldTime > 0)
-        {
-            double pulse = 2 + Math.Sin(view.Game.TotalTime * 12) * 2;
-            bool spawnShield = ship.SpawnShieldTime > 0;
-            Color shieldColor = spawnShield ? Color.FromRgb(105, 255, 191) : Color.FromRgb(61, 225, 255);
-
-            view.DrawGlowEllipse(dc, renderPosition, 29 * visualScale + pulse, shieldColor, 4, spawnShield
-                ? .72
-                : .55);
-
-            Pen shieldPen = view.Pen(Color.FromArgb(220, shieldColor.R, shieldColor.G, shieldColor.B), 1.9);
-
-            dc.DrawEllipse(
-                null, shieldPen, view.Pt(renderPosition), 29 * visualScale + pulse, 29 * visualScale + pulse);
-
-            dc.DrawArc(shieldPen, view.Pt(renderPosition), 34 * visualScale + pulse, view.Game.TotalTime * 95, 122);
-        }
-
-        if (view.Game.ReflectionShieldActive)
-        {
-            double pulse = 3 + Math.Sin(view.Game.TotalTime * 9) * 2.5;
-            Color reflectionColor = Color.FromRgb(255, 194, 82);
-            view.DrawGlowEllipse(dc, renderPosition, 34 * visualScale + pulse, reflectionColor, 5, .72);
-            Pen reflectionPen = view.Pen(Color.FromArgb(238, 255, 230, 146), 2.4);
-            double radius = 35 * visualScale + pulse;
-            dc.DrawArc(reflectionPen, view.Pt(renderPosition), radius, view.Game.TotalTime * -115, 135);
-            dc.DrawArc(reflectionPen, view.Pt(renderPosition), radius, view.Game.TotalTime * -115 + 180, 120);
-        }
-
-        if (!(view.Game.ShieldImpactTime > 0))
-        {
-            return;
-        }
-        {
-            double intensity = Math.Clamp(view.Game.ShieldImpactTime / .42, 0, 1);
-            double expansion = (1 - intensity) * 18;
-            Color impactColor = Color.FromRgb(202, 255, 255);
-            view.DrawGlowEllipse(dc, ship.Position, 35 * ship.VisualScale + expansion, impactColor, 5, .92 * intensity);
-
-            Pen ringPen = new(new SolidColorBrush(Color.FromArgb((byte)(245 * intensity), 181, 255, 255)),
-                1.5 + intensity * 2.2)
-            {
-                StartLineCap = PenLineCap.Round,
-                EndLineCap = PenLineCap.Round
-            };
-
-            double radius = 37 * ship.VisualScale + expansion;
-            dc.DrawArc(ringPen, view.Pt(ship.Position), radius, view.Game.TotalTime * 180, 146);
-            dc.DrawArc(ringPen, view.Pt(ship.Position), radius, view.Game.TotalTime * 180 + 188, 98);
-            double contactRadius = 7 + expansion * .55;
-
-            view.DrawGlowEllipse(
-                dc, view.Game.ShieldImpactPoint, contactRadius, Color.FromRgb(236, 255, 255), 4, intensity);
-
-            dc.DrawEllipse(
-                view.Brush(Color.FromArgb((byte)(210 * intensity), 228, 255, 255)), null,
-                view.Pt(view.Game.ShieldImpactPoint), 2.5 + intensity * 2.5, 2.5 + intensity * 2.5);
-        }
+    private static MatrixTransform Pose(Body body, double scale)
+    {
+        (double sin, double cos) = Math.SinCos(body.Angle);
+        return new MatrixTransform(
+            cos * scale, sin * scale, -sin * scale, cos * scale, body.Position.X, body.Position.Y);
     }
 
     internal void DrawDetailedShipHull(GameView view, DrawingContext dc, double time, Color accent, bool armored)
@@ -250,144 +199,114 @@ internal sealed class PlayerAsteroidRenderer
         {
             double life = Math.Clamp(1 - piece.Age / piece.Lifetime, 0, 1);
             byte alpha = (byte)(255 * Math.Min(1, life * 1.8));
-            dc.PushTransform(new TranslateTransform(piece.Position.X, piece.Position.Y));
-            dc.PushTransform(new RotateTransform(piece.Angle * 180 / Math.PI));
-            dc.PushTransform(new ScaleTransform(Ship.BaseVisualScale, Ship.BaseVisualScale));
+            dc.PushTransform(Pose(piece, Ship.BaseVisualScale));
             Geometry shape = view.ShipDebrisGeometry(piece.Kind);
             dc.PushClip(shape);
             dc.PushOpacity(alpha / 255.0);
-            dc.DrawImage(view.PlayerShipSprite, new Rect(-48, -18, 96, 36));
+            dc.DrawImage(hull.Sample(128), new Rect(-36, -36, 72, 72));
             dc.Pop();
             dc.Pop();
             Color edge = Color.FromArgb((byte)(alpha * .78), 181, 239, 247);
-            dc.DrawGeometry(null, new Pen(new SolidColorBrush(edge), .9), shape);
-            dc.Pop();
-            dc.Pop();
+            dc.DrawGeometry(null, view.Pen(edge, .9), shape);
             dc.Pop();
         }
     }
 
     internal void DrawAsteroids(GameView view, DrawingContext dc)
     {
+        double pixelScale = CameraZoom * FlightTexture.PixelScale(view);
+
         foreach (Asteroid rock in view.Game.Asteroids)
         {
-            DrawAsteroid(view, dc, rock);
+            DrawAsteroid(view, dc, rock, pixelScale);
         }
     }
 
-    private static void DrawAsteroid(GameView view, DrawingContext dc, Asteroid rock)
+    private void DrawAsteroid(GameView view, DrawingContext dc, Asteroid rock, double pixelScale)
     {
-        dc.PushTransform(new TranslateTransform(rock.Position.X, rock.Position.Y));
-        dc.PushTransform(new RotateTransform(rock.Angle * 180 / Math.PI));
+        dc.PushTransform(Pose(rock, 1));
+        int index = (rock.Seed & int.MaxValue) % stones.Length;
+
+        if (rock.Mega && view.Game.VisualQuality > 0)
+        {
+            (rock.Colossal ? Plasma : Ember).DrawHalo(view, dc, default, rock.Radius * 1.47);
+        }
+
+        FlightTexture? texture = rock.Steel ? steelTexture : stones[index];
+
+        if (texture is not null)
+        {
+            double span = rock.Radius * (rock.Steel ? 2.3 : 2.2);
+            dc.DrawImage(texture.Sample(span * pixelScale), new Rect(-span / 2, -span / 2, span, span));
+        }
+        else
+        {
+            Geometry shape = view.AsteroidGeometry(rock);
+            DrawFallbackAsteroid(view, dc, rock, shape);
+            dc.PushClip(shape);
+        }
 
         if (rock.Mega)
         {
-            view.DrawGlowEllipse(dc, new V2(0, 0), rock.Radius * 1.08,
-                rock.Colossal ? Color.FromRgb(255, 62, 133) : Color.FromRgb(255, 124, 68), rock.Colossal
-                    ? 10
-                    : 8, .48);
+            fissures[index].Draw(dc, rock, view.Game.TotalTime);
         }
 
+        if (texture is null)
+        {
+            dc.Pop();
+        }
+
+        dc.Pop();
+    }
+
+    private static void DrawFallbackAsteroid(GameView view, DrawingContext dc, Asteroid rock, Geometry shape)
+    {
         if (rock.Steel)
         {
-            if (view.MetalAsteroidSprite is not null)
+            RadialGradientBrush metal = new()
             {
-                double span = rock.Radius * 2.3;
-                dc.DrawImage(view.MetalAsteroidSprite, new Rect(-span / 2, -span / 2, span, span));
-            }
-            else
+                GradientOrigin = new Point(.28, .22),
+                Center = new Point(.35, .3),
+                RadiusX = .72,
+                RadiusY = .72
+            };
+
+            metal.GradientStops.Add(new GradientStop(Color.FromRgb(244, 253, 255), 0));
+            metal.GradientStops.Add(new GradientStop(Color.FromRgb(92, 132, 156), .34));
+            metal.GradientStops.Add(new GradientStop(Color.FromRgb(16, 29, 43), .72));
+            metal.GradientStops.Add(new GradientStop(Color.FromRgb(135, 226, 255), 1));
+            dc.DrawGeometry(metal, new Pen(new SolidColorBrush(Color.FromRgb(192, 247, 255)), 2), shape);
+
+            for (int i = 0; i < 4; i++)
             {
-                Geometry shape = view.AsteroidGeometry(rock);
-                RadialGradientBrush metal = new()
-                {
-                    GradientOrigin = new Point(.28, .22),
-                    Center = new Point(.35, .3),
-                    RadiusX = .72,
-                    RadiusY = .72
-                };
+                double a = i * Math.PI / 2 + .35;
+                Point p = new(Math.Cos(a) * rock.Radius * .52, Math.Sin(a) * rock.Radius * .52);
 
-                metal.GradientStops.Add(new GradientStop(Color.FromRgb(244, 253, 255), 0));
-                metal.GradientStops.Add(new GradientStop(Color.FromRgb(92, 132, 156), .34));
-                metal.GradientStops.Add(new GradientStop(Color.FromRgb(16, 29, 43), .72));
-                metal.GradientStops.Add(new GradientStop(Color.FromRgb(135, 226, 255), 1));
-                dc.DrawGeometry(metal, new Pen(new SolidColorBrush(Color.FromRgb(192, 247, 255)), 2), shape);
-
-                for (int i = 0; i < 4; i++)
-                {
-                    double a = i * Math.PI / 2 + .35;
-                    Point p = new(Math.Cos(a) * rock.Radius * .52, Math.Sin(a) * rock.Radius * .52);
-
-                    dc.DrawEllipse(new SolidColorBrush(
-                            Color.FromRgb(180, 234, 247)), new Pen(Brushes.Black, 1), p, 2.8, 2.8);
-                }
+                dc.DrawEllipse(new SolidColorBrush(
+                        Color.FromRgb(180, 234, 247)), new Pen(Brushes.Black, 1), p, 2.8, 2.8);
             }
         }
         else
         {
-            BitmapImage? sprite = view.AsteroidSprites[(rock.Seed & int.MaxValue) % view.AsteroidSprites.Length];
-
-            if (sprite is not null)
+            RadialGradientBrush stone = new()
             {
-                double span = rock.Radius * 2.2;
-                dc.DrawImage(sprite, new Rect(-span / 2, -span / 2, span, span));
-            }
-            else
-            {
-                Geometry shape = view.AsteroidGeometry(rock);
-                RadialGradientBrush stone = new()
-                {
-                    GradientOrigin = new Point(.28, .22),
-                    Center = new Point(.32, .28),
-                    RadiusX = .8,
-                    RadiusY = .8
-                };
+                GradientOrigin = new Point(.28, .22),
+                Center = new Point(.32, .28),
+                RadiusX = .8,
+                RadiusY = .8
+            };
 
-                stone.GradientStops.Add(new GradientStop(Color.FromRgb(178, 145, 121), 0));
-                stone.GradientStops.Add(new GradientStop(Color.FromRgb(73, 56, 57), .48));
-                stone.GradientStops.Add(new GradientStop(Color.FromRgb(22, 21, 31), 1));
-                dc.DrawGeometry(stone, new Pen(new SolidColorBrush(Color.FromRgb(230, 178, 127)), 1.25), shape);
-                dc.PushClip(shape);
-                DrawRockTexture(view, dc, rock);
-                dc.Pop();
-                DrawCrater(dc, rock.Radius * -.2, rock.Radius * -.18, rock.Radius * .18);
-                DrawCrater(dc, rock.Radius * .26, rock.Radius * .18, rock.Radius * .11);
-                DrawCrater(dc, rock.Radius * -.12, rock.Radius * .37, rock.Radius * .08);
-            }
+            stone.GradientStops.Add(new GradientStop(Color.FromRgb(178, 145, 121), 0));
+            stone.GradientStops.Add(new GradientStop(Color.FromRgb(73, 56, 57), .48));
+            stone.GradientStops.Add(new GradientStop(Color.FromRgb(22, 21, 31), 1));
+            dc.DrawGeometry(stone, new Pen(new SolidColorBrush(Color.FromRgb(230, 178, 127)), 1.25), shape);
+            dc.PushClip(shape);
+            DrawRockTexture(view, dc, rock);
+            dc.Pop();
+            DrawCrater(dc, rock.Radius * -.2, rock.Radius * -.18, rock.Radius * .18);
+            DrawCrater(dc, rock.Radius * .26, rock.Radius * .18, rock.Radius * .11);
+            DrawCrater(dc, rock.Radius * -.12, rock.Radius * .37, rock.Radius * .08);
         }
-
-        if (rock.Mega)
-        {
-            Pen crack = new(new SolidColorBrush(rock.Colossal
-                    ? Color.FromArgb(220, 255, 182, 224)
-                    : Color.FromArgb(205, 255, 165, 79)),
-                rock.Colossal ? 3 : 2.2);
-
-            dc.DrawLine(
-                crack, new Point(-rock.Radius * .56, -rock.Radius * .16),
-                new Point(-rock.Radius * .08, rock.Radius * .04));
-
-            dc.DrawLine(
-                crack, new Point(-rock.Radius * .08, rock.Radius * .04),
-                new Point(rock.Radius * .34, rock.Radius * .43));
-
-            dc.DrawLine(
-                crack, new Point(rock.Radius * .07, -rock.Radius * .58),
-                new Point(rock.Radius * .24, -rock.Radius * .08));
-
-            if (rock.Colossal)
-            {
-                dc.DrawLine(
-                    crack, new Point(-rock.Radius * .42, rock.Radius * .4),
-                    new Point(rock.Radius * .46, rock.Radius * .18));
-
-                dc.DrawLine(
-                    crack, new Point(-rock.Radius * .24, -rock.Radius * .48),
-                    new Point(rock.Radius * .5, -rock.Radius * .32));
-            }
-        }
-
-        dc.Pop();
-        dc.Pop();
     }
 
     private static void DrawCrater(DrawingContext dc, double x, double y, double r)
@@ -433,38 +352,5 @@ internal sealed class PlayerAsteroidRenderer
             Point p1 = new(Math.Cos(a + .34) * rock.Radius * .72, Math.Sin(a + .34) * rock.Radius * .72);
             dc.DrawLine(vein, p0, p1);
         }
-    }
-
-    private static LinearGradientBrush CreateThrustBrush()
-    {
-        LinearGradientBrush brush = new(Color.FromArgb(245, 245, 255, 255), Color.FromArgb(30, 45, 115, 255),
-            new Point(1, .5), new Point(0, .5));
-
-        brush.Freeze();
-        return brush;
-    }
-
-    private static Pen CreateFrozenPen(Color color, double thickness)
-    {
-        SolidColorBrush brush = new(color);
-        brush.Freeze();
-        Pen pen = new(brush, thickness);
-        pen.Freeze();
-        return pen;
-    }
-
-    private static StreamGeometry CreateThrustPlume(double tipX)
-    {
-        StreamGeometry plume = new();
-
-        using (StreamGeometryContext context = plume.Open())
-        {
-            context.BeginFigure(new Point(-14, -7), true, true);
-            context.LineTo(new Point(tipX, 0), true, false);
-            context.LineTo(new Point(-14, 7), true, false);
-        }
-
-        plume.Freeze();
-        return plume;
     }
 }

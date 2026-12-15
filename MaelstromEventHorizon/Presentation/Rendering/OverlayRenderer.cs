@@ -1,14 +1,57 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 using MaelstromEventHorizon.Application;
+using MaelstromEventHorizon.Application.Input;
 using MaelstromEventHorizon.Domain.Enums;
-using MaelstromEventHorizon.Domain.Scores;
 using MaelstromEventHorizon.Presentation.Drawing;
 
 namespace MaelstromEventHorizon.Presentation.Rendering;
 
 internal sealed partial class OverlayRenderer
 {
+    private static readonly DrawingGroup ControlsPanel = BuildPanel(660, 33, 654);
+    private static readonly DrawingGroup PromptPanel = BuildPanel(516, 243, 224);
+    private static readonly DrawingGroup RecapPanel = BuildPanel(580, 83, 565);
+    private static readonly DrawingGroup ScorePanel = BuildPanel(588, 29, 650);
+    private static readonly DrawingGroup PilotPanel = BuildPanel(550, 40, 482);
+
+    private static DrawingGroup BuildPanel(double width, double top, double height)
+    {
+        double left = (GameEngine.Width - width) * .5;
+        double right = left + width;
+        double bottom = top + height;
+        LinearGradientBrush glass = new()
+        {
+            EndPoint = new Point(.15, 1),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(244, 13, 34, 55), 0),
+                new GradientStop(Color.FromArgb(227, 4, 15, 32), .35),
+                new GradientStop(Color.FromArgb(238, 3, 10, 22), 1)
+            }
+        };
+        Brush accent = new SolidColorBrush(Color.FromRgb(105, 225, 255));
+        Pen border = new(new SolidColorBrush(Color.FromArgb(176, 73, 151, 195)), 1);
+        StreamGeometry outline = new();
+        using (StreamGeometryContext path = outline.Open())
+        {
+            path.BeginFigure(new Point(left, top), true, true);
+            path.PolyLineTo([new(right - 18, top), new(right, top + 18), new(right, bottom),
+                new(left + 18, bottom), new(left, bottom - 18)], true, false);
+        }
+
+        DrawingGroup panel = new();
+        using (DrawingContext dc = panel.Open())
+        {
+            dc.DrawGeometry(glass, border, outline);
+            dc.DrawRectangle(accent, null, new Rect(left, top - 1, 58, 2));
+            dc.DrawRectangle(accent, null, new Rect(right - 58, bottom - 1, 58, 2));
+            dc.DrawLine(border, new Point(left + 30, bottom - 80), new Point(right - 30, bottom - 80));
+        }
+        panel.Freeze();
+        return panel;
+    }
+
     internal void DrawOverlay(GameView view, DrawingContext dc)
     {
         if (view.Game.Mode is GameMode.Playing or GameMode.WaveOutro or GameMode.WaveIntro or GameMode.GameOverDelay)
@@ -22,12 +65,12 @@ internal sealed partial class OverlayRenderer
 
         dc.PushOpacity(overlayOpacity);
 
-        dc.DrawRectangle(
-            new SolidColorBrush(
-                Color.FromArgb(view.Game.Mode is GameMode.Title or GameMode.Controls
-                    ? (byte)92
-                    : (byte)145, 0, 2, 9)),
-            null, new Rect(0, 0, GameEngine.Width, GameEngine.Height));
+        if (view.Game.Mode != GameMode.Title)
+        {
+            byte shade = view.Game.Mode == GameMode.Controls ? (byte)102 : (byte)136;
+            dc.DrawRectangle(view.Brush(Color.FromArgb(shade, 0, 4, 13)), null,
+                new Rect(0, 0, GameEngine.Width, GameEngine.Height));
+        }
 
         switch (view.Game.Mode)
         {
@@ -38,12 +81,11 @@ internal sealed partial class OverlayRenderer
                 break;
             }
             case GameMode.Controls:
+                dc.DrawDrawing(ControlsPanel);
                 view.DrawControlsMenu(dc);
                 break;
             case GameMode.QuitConfirm:
-                dc.DrawRoundedRectangle(
-                    new SolidColorBrush(Color.FromArgb(235, 4, 12, 22)),
-                    new Pen(new SolidColorBrush(Color.FromRgb(104, 207, 235)), 1.4), new Rect(382, 243, 516, 224), 5, 5);
+                dc.DrawDrawing(PromptPanel);
 
                 view.DrawCenteredText(
                     dc, "RETURN TO TITLE?", GameEngine.Width / 2, 305, 32,
@@ -61,9 +103,7 @@ internal sealed partial class OverlayRenderer
                     dc, "ESC  EXIT", 756, 421, 14, new SolidColorBrush(Color.FromRgb(128, 213, 241)), FontWeights.Bold);
                 break;
             case GameMode.ClearHighScoresConfirm:
-                dc.DrawRoundedRectangle(
-                    new SolidColorBrush(Color.FromArgb(235, 4, 12, 22)),
-                    new Pen(new SolidColorBrush(Color.FromRgb(104, 207, 235)), 1.4), new Rect(382, 243, 516, 224), 5, 5);
+                dc.DrawDrawing(PromptPanel);
 
                 view.DrawCenteredText(
                     dc, "CLEAR HIGH SCORES?", GameEngine.Width / 2, 305, 32,
@@ -80,14 +120,20 @@ internal sealed partial class OverlayRenderer
                     dc, "ESC  CANCEL", 756, 421, 14, new SolidColorBrush(Color.FromRgb(128, 213, 241)), FontWeights.Bold);
                 break;
             case GameMode.Paused:
-                view.DrawCenteredText(dc, "PAUSED", GameEngine.Width / 2, 350, 46, Brushes.White, FontWeights.Bold);
+                dc.DrawDrawing(PromptPanel);
+                view.DrawCenteredText(dc, "PAUSED", GameEngine.Width / 2, 331, 42, Brushes.White, FontWeights.Bold);
+                string resume = ControlBindings.KeyName(view.Game.Bindings[GameAction.Pause]);
+                view.DrawCenteredText(dc, $"PRESS {resume} TO RESUME", GameEngine.Width / 2, 432, 15,
+                    view.Brush(Color.FromRgb(119, 222, 255)), FontWeights.Bold);
                 break;
             case GameMode.WaveSummary or GameMode.WaveSummaryExit:
+                dc.DrawDrawing(RecapPanel);
                 DrawWaveSummary(view, dc);
                 break;
             case GameMode.NameEntry:
             {
                 DrawGameOverScene(view, dc, true);
+                dc.DrawDrawing(PilotPanel);
 
                 view.DrawCenteredText(
                     dc, "GAME OVER", GameEngine.Width / 2, 105, 50, new SolidColorBrush(Color.FromRgb(255, 105, 97)),
@@ -116,12 +162,13 @@ internal sealed partial class OverlayRenderer
                     dc, view.Game.PendingName + cursor, GameEngine.Width / 2, 404, 25, Brushes.White, FontWeights.Bold);
 
                 view.DrawCenteredText(
-                    dc, "ENTER TO SAVE", GameEngine.Width / 2, 469, 13, new SolidColorBrush(Color.FromRgb(122, 215, 239)),
+                    dc, "ENTER TO SAVE", GameEngine.Width / 2, 491, 13, new SolidColorBrush(Color.FromRgb(122, 215, 239)),
                     FontWeights.SemiBold);
                 break;
             }
             default:
                 DrawGameOverScene(view, dc, false);
+                dc.DrawDrawing(ScorePanel);
 
                 view.DrawCenteredText(
                     dc, "GAME OVER", GameEngine.Width / 2, 92, 48, new SolidColorBrush(Color.FromRgb(255, 105, 97)),
@@ -157,52 +204,6 @@ internal sealed partial class OverlayRenderer
         dc.DrawRectangle(
             new SolidColorBrush(Color.FromArgb(alpha, 0, 1, 5)), null,
             new Rect(0, 0, GameEngine.Width, GameEngine.Height));
-    }
-
-    private static void DrawOptionValue(
-        GameView view, DrawingContext dc, string value, double x, double baseline, bool selected)
-    {
-        Brush valueBrush = new SolidColorBrush(selected ? Color.FromRgb(255, 222, 110) : Color.FromRgb(137, 178, 195));
-        view.DrawText(dc, $"<  {value}  >", x, baseline, 15, valueBrush, FontWeights.Bold);
-    }
-
-    private static void DrawVolumeSlider(
-        GameView view, DrawingContext dc, double x, double y, double width, double value, bool selected)
-    {
-        value = Math.Clamp(value, 0, 1);
-        Color accent = selected ? Color.FromRgb(117, 230, 255) : Color.FromRgb(100, 160, 183);
-        Rect track = new(x, y + 4, width, 7);
-
-        dc.DrawRoundedRectangle(
-            new SolidColorBrush(Color.FromArgb(205, 3, 14, 25)),
-            new Pen(new SolidColorBrush(Color.FromArgb(145, 111, 161, 181)), 1), track, 3, 3);
-
-        if (value > 0)
-        {
-            dc.DrawRoundedRectangle(
-                new SolidColorBrush(Color.FromArgb(230, accent.R, accent.G, accent.B)), null,
-                new Rect(x, y + 4, width * value, 7), 3, 3);
-        }
-
-        for (int i = 0; i <= 4; i++)
-        {
-            double tickX = x + width * i / 4;
-
-            dc.DrawLine(
-                new Pen(new SolidColorBrush(Color.FromArgb(125, 183, 220, 231)), .7), new Point(tickX, y + 2),
-                new Point(tickX, y + 13));
-        }
-
-        double knobX = x + width * value;
-
-        dc.DrawEllipse(
-            new SolidColorBrush(selected ? Color.FromRgb(255, 225, 121) : Color.FromRgb(203, 226, 231)),
-            new Pen(new SolidColorBrush(Color.FromRgb(16, 47, 60)), 1.2), new Point(knobX, y + 7.5), 6, 6);
-
-        view.DrawText(
-            dc, $"{Math.Round(value * 100):0}%", x + width + 15, y + 13, 12,
-            new SolidColorBrush(selected ? Color.FromRgb(255, 225, 121) : Color.FromRgb(164, 194, 205)),
-            FontWeights.SemiBold);
     }
 
     private static void DrawGameOverScene(GameView view, DrawingContext dc, bool highScore)
@@ -303,44 +304,24 @@ internal sealed partial class OverlayRenderer
                 new SolidColorBrush(Color.FromRgb(255, 166, 146)), FontWeights.Bold);
         }
 
-        SolidColorBrush label = new(Color.FromRgb(139, 177, 197));
-        SolidColorBrush value = new(Color.FromRgb(235, 247, 251));
+        Brush label = view.Brush(Color.FromRgb(164, 195, 217));
+        void Row(string name, string amount, double y, Brush ink, bool total = false)
+        {
+            view.DrawText(dc, name, 420, y, total ? 17 : 15, total ? Brushes.White : label, FontWeights.SemiBold);
+            double size = total ? 23 : 18;
+            double width = view.Format(amount, size, ink, FontWeights.Bold).Width;
+            view.DrawText(dc, amount, 860 - width, y, size, ink, FontWeights.Bold);
+        }
 
-        view.DrawText(
-            dc, view.Game.IsBonusStage ? "DODGE EARNINGS" : "WAVE EARNINGS", 420, 222, 15, label,
-            FontWeights.SemiBold);
-
-        view.DrawText(dc, view.Money(view.Game.SummaryBaseCash), 733, 222, 18, value, FontWeights.Bold);
-        view.DrawText(dc, "LEVEL BONUS", 420, 261, 15, label, FontWeights.SemiBold);
-
-        view.DrawText(
-            dc, view.Money(view.Game.SummaryLevelBonusCash), 733, 261, 18,
-            new SolidColorBrush(Color.FromRgb(255, 221, 113)), FontWeights.Bold);
-
-        view.DrawText(dc, "COMET CASH", 420, 300, 15, label, FontWeights.SemiBold);
-        view.DrawText(dc, view.Money(view.Game.SummaryCometCash), 733, 300, 18, value, FontWeights.Bold);
-        view.DrawText(dc, "MULTIPLIER", 420, 339, 15, label, FontWeights.SemiBold);
-
-        view.DrawText(
-            dc, $"x {view.Game.SummaryMultiplier}", 733, 339, 18, new SolidColorBrush(Color.FromRgb(217, 159, 255)),
-            FontWeights.Bold);
-
-        view.DrawText(dc, "MULTIPLIED BONUS", 420, 378, 15, label, FontWeights.SemiBold);
-
-        view.DrawText(
-            dc,
-            view.Money((view.Game.SummaryLevelBonusCash + view.Game.SummaryCometCash) * view.Game.SummaryMultiplier),
-            733, 378, 18, new SolidColorBrush(Color.FromRgb(123, 229, 255)), FontWeights.Bold);
-
-        dc.DrawLine(
-            new Pen(new SolidColorBrush(Color.FromArgb(135, 77, 192, 220)), 1), new Point(410, 405),
-            new Point(870, 405));
-
-        view.DrawText(dc, "WAVE DEPOSIT", 420, 448, 17, Brushes.White, FontWeights.Bold);
-
-        view.DrawText(
-            dc, view.Money(view.Game.SummaryDeposited), 733, 448, 23,
-            new SolidColorBrush(Color.FromRgb(114, 255, 157)), FontWeights.Black);
+        GameEngine game = view.Game;
+        Row(game.IsBonusStage ? "DODGE EARNINGS" : "WAVE EARNINGS", view.Money(game.SummaryBaseCash), 235, Brushes.White);
+        Row("LEVEL BONUS", view.Money(game.SummaryLevelBonusCash), 272, view.Brush(Color.FromRgb(255, 221, 113)));
+        Row("COMET CASH", view.Money(game.SummaryCometCash), 309, Brushes.White);
+        Row("MULTIPLIER", $"× {game.SummaryMultiplier}", 346, view.Brush(Color.FromRgb(217, 159, 255)));
+        int bonus = (game.SummaryLevelBonusCash + game.SummaryCometCash) * game.SummaryMultiplier;
+        Row("MULTIPLIED BONUS", view.Money(bonus), 383, view.Brush(Color.FromRgb(123, 229, 255)));
+        dc.DrawRectangle(view.Brush(Color.FromArgb(45, 33, 141, 127)), null, new Rect(396, 407, 488, 58));
+        Row("WAVE DEPOSIT", view.Money(game.SummaryDeposited), 444, view.Brush(Color.FromRgb(114, 255, 157)), true);
 
         view.DrawCenteredText(
             dc, $"BANK TOTAL  {view.Money(view.Game.Score)}", GameEngine.Width / 2, 516, 19,
@@ -355,51 +336,5 @@ internal sealed partial class OverlayRenderer
         view.DrawCenteredText(
             dc, prompt, GameEngine.Width / 2, 608, 14, new SolidColorBrush(Color.FromRgb(139, 206, 226)),
             FontWeights.SemiBold);
-    }
-
-    private static void DrawTitleHighScores(GameView view, DrawingContext dc)
-    {
-        view.DrawText(
-            dc, "TOP 10 PILOTS", 704, 61, 21, new SolidColorBrush(Color.FromRgb(145, 220, 241)), FontWeights.Bold);
-
-        SolidColorBrush dim = new(Color.FromRgb(106, 140, 159));
-        view.DrawText(dc, "#", 704, 96, 11, dim, FontWeights.SemiBold);
-        view.DrawText(dc, "NAME", 758, 96, 11, dim, FontWeights.SemiBold);
-        view.DrawText(dc, "SCORE", 1015, 96, 11, dim, FontWeights.SemiBold);
-
-        dc.DrawLine(
-            new Pen(new SolidColorBrush(Color.FromArgb(95, 85, 160, 190)), 1), new Point(700, 108),
-            new Point(1194, 108));
-
-        for (int i = 0; i < 10; i++)
-        {
-            double baseline = 139 + i * 32;
-            bool highlighted = i == view.Game.HighlightedHighScoreIndex;
-
-            if (highlighted)
-            {
-                dc.DrawRoundedRectangle(
-                    new SolidColorBrush(Color.FromArgb(72, 255, 211, 83)),
-                    new Pen(new SolidColorBrush(Color.FromArgb(145, 255, 225, 119)), 1),
-                    new Rect(695, baseline - 21, 505, 27), 3, 3);
-            }
-
-            Color color = highlighted ? Color.FromRgb(255, 225, 112) : Color.FromRgb(174, 203, 216);
-            Brush brush = new SolidColorBrush(color);
-            FontWeight weight = highlighted ? FontWeights.Bold : FontWeights.SemiBold;
-            view.DrawText(dc, $"{i + 1:00}", 704, baseline, 14, brush, weight);
-
-            if (i < view.Game.HighScores.Count)
-            {
-                HighScoreEntry entry = view.Game.HighScores[i];
-                view.DrawText(dc, entry.Name, 758, baseline, 14, brush, weight);
-                view.DrawText(dc, view.Money(entry.Score), 1015, baseline, 14, brush, weight);
-            }
-            else
-            {
-                view.DrawText(
-                    dc, "---", 758, baseline, 14, new SolidColorBrush(Color.FromRgb(65, 85, 99)), FontWeights.Normal);
-            }
-        }
     }
 }

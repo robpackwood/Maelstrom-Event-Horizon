@@ -27,6 +27,8 @@ FrameBench reports sound generation and view construction times, then measures 3
 
 To check visual and audio output across changes, save each run's output and compare the `Pixels` and `Audio` lines on the same machine with the same fonts, runtime and assets. These hashes cover the synthesized clips, representative scenes, viewport resizing, every boss frame and samples from the seeded demo. Run several times under similar load before comparing timing results.
 
+To save PNGs of the test scenes, set `$env:MAELSTROM_FRAME_OUTPUT = "artifacts/frames"` before running FrameBench. Use a different folder for each comparison. Image encoding runs outside the timed loops. Clear the variable with `$env:MAELSTROM_FRAME_OUTPUT = $null` to stop saving images.
+
 ## Packaged executable
 
 The self-contained Windows x64 build is available at
@@ -63,7 +65,7 @@ Giant Ship doubles the player's visual size and collision footprint across wave 
 
 Every fifth wave is a weapons-off dodge trial. Diagonal Metal Storm, Quad-Cross Crossfire, Shifting Slalom, Spiral Swarm, 3D Warp Tunnel, and 3D Orbital Dive rotate between appearances while their speed and density continue to rise. Firing and shields are unavailable, stored shield energy is preserved, each avoided hazard earns $500, and one collision fails the trial for $0 without costing a ship.
 
-Each dodge trial is followed by a dedicated alien boss encounter. The Sludge Maw, Eye Tyrant, Bone Broodmother, and Void Leech cycle through different pursuit, orbit, charge, fan, radial, and spiral-shot patterns. Later encounters increase boss health, speed, and firing tempo. A warning siren and intense music announce each boss round, and defeating the creature banks an escalating boss bounty through the normal wave recap.
+Each dodge trial is followed by a dedicated alien boss encounter. The Sludge Maw, Eye Tyrant, Bone Broodmother, Void Leech, Dread Harvester, and Solar Warden cycle through different pursuit, orbit, charge, fan, radial, and spiral-shot patterns. Later encounters increase boss health, speed, and firing tempo. A warning siren and intense music announce each boss round, and defeating the creature banks an escalating boss bounty through the normal wave recap.
 
 Ricochet Arena seals the playfield with illuminated rails and replaces edge wrapping with wall reflection for the player, enemies, ordinary asteroids, hazards, pickups, comets, debris, particles, and projectiles. Every shot becomes a rotating striped beach ball and bounces until its normal lifetime expires. Bonus-stage fly-through asteroids retain their one-pass exit behavior so the dodge stage can still finish. The arena remains active until the current wave ends.
 
@@ -75,6 +77,6 @@ Scores are shown as dollars and remain pending during play. After a wave, ordina
 
 The game keeps a persistent top-ten pilot table. Qualifying players enter a name after the run; scores are stored under the current Windows user's local application data folder.
 
-Every wave receives a deterministic stereo arrangement with its own tempo, key, progression, melody pattern, bass line, and timbre. Bonus stages use a faster, more intense arrangement. Eight embedded deep-space scenes rotate with per-wave drift, color grading, and later-cycle mirroring while a contrast veil keeps gameplay objects readable.
+Every wave receives a deterministic stereo arrangement with its own tempo, key, progression, melody pattern, bass line, and timbre. Bonus stages use a faster, more intense arrangement. Twelve embedded deep-space scenes rotate with parallax stars, per-wave drift, color grading, and later-cycle mirroring. The Graphics option adjusts lighting, trails, and particle detail. The renderer prepares several texture sizes for ships and asteroids to reduce shimmer during rotation and zoom.
 
 The bundled CC0 tracks remain available as audio fallbacks: "Through The Universe" and "Singularity (Action)" by Vitalezzz, sourced from OpenGameArt.

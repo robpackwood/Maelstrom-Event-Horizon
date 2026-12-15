@@ -39,7 +39,8 @@ internal sealed class GameView : FrameworkElement
     internal static readonly Color[] WaveGrades =
     [
         Color.FromRgb(8, 26, 50), Color.FromRgb(45, 7, 13), Color.FromRgb(4, 38, 27), Color.FromRgb(24, 8, 43),
-        Color.FromRgb(48, 26, 3), Color.FromRgb(5, 31, 42), Color.FromRgb(37, 7, 34), Color.FromRgb(35, 19, 8)
+        Color.FromRgb(48, 26, 3), Color.FromRgb(5, 31, 42), Color.FromRgb(37, 7, 34), Color.FromRgb(35, 19, 8),
+        Color.FromRgb(7, 19, 44), Color.FromRgb(36, 5, 20), Color.FromRgb(2, 26, 34), Color.FromRgb(22, 7, 41)
     ];
 
     internal static readonly Brush VignetteBrush = CreateVignetteBrush();
@@ -112,7 +113,7 @@ internal sealed class GameView : FrameworkElement
     internal readonly BitmapImage? SmartBombSprite;
     internal readonly BitmapImage? TimeFreezeSprite;
     internal readonly BitmapSource VortexCoreSprite;
-    internal readonly BitmapSource?[] WaveBackgrounds = new BitmapSource?[8];
+    internal readonly BitmapSource?[] WaveBackgrounds = new BitmapSource?[WaveGrades.Length];
     internal readonly FrameTimingProfiler FrameTimings = new();
     internal readonly TransparentEffectBudget TransparentEffects = new();
     internal bool FastBonusSampling;
@@ -144,12 +145,16 @@ internal sealed class GameView : FrameworkElement
         ParallelOptions options = new() { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 4) };
 
         Parallel.Invoke(options,
-            () => background = LoadBitmapAsset("deep-space.png"),
+            () => background = LoadBitmapAsset("Space", "event-horizon.png") ?? LoadBitmapAsset("deep-space.png"),
             () => LoadBackgroundAtlas("space-atlas-a.png", 0),
             () => LoadBackgroundAtlas("space-atlas-b.png", 4),
-            () => wisp = LoadSprite("enemy-wisp.png"),
-            () => bulwark = LoadSprite("enemy-bulwark.png"),
-            () => lancer = LoadSprite("enemy-lancer.png"),
+            () => WaveBackgrounds[8] = LoadBitmapAsset("Space", "terminus.png"),
+            () => WaveBackgrounds[9] = LoadBitmapAsset("Space", "ember.png"),
+            () => WaveBackgrounds[10] = LoadBitmapAsset("Space", "verdant.png"),
+            () => WaveBackgrounds[11] = LoadBitmapAsset("Space", "veil.png"),
+            () => wisp = LoadSprite("enemy-wisp.png", 112),
+            () => bulwark = LoadSprite("enemy-bulwark.png", 192),
+            () => lancer = LoadSprite("enemy-lancer.png", 144),
             () =>
             {
                 AsteroidSprites[0] = LoadSprite("asteroid-basalt.png");
@@ -167,20 +172,20 @@ internal sealed class GameView : FrameworkElement
 
         Background = background;
         MetalAsteroidSprite = metal;
-        RaiderSprite = LoadSprite("enemy-raider.png");
-        InterceptorSprite = LoadSprite("enemy-interceptor.png");
+        RaiderSprite = LoadSprite("enemy-raider.png", 128);
+        InterceptorSprite = LoadSprite("enemy-interceptor.png", 96);
         WispSprite = wisp;
         BulwarkSprite = bulwark;
         LancerSprite = lancer;
-        CanisterSprite = LoadSprite("item-canister.png");
-        DollarSprite = LoadSprite("bonus-dollar.png");
-        MultiplierSprite = LoadSprite("bonus-multiplier.png");
-        TimeFreezeSprite = LoadSprite("pickup-time-freeze.png");
-        SmartBombSprite = LoadSprite("pickup-smart-bomb.png");
-        RicochetArenaSprite = LoadSprite("pickup-ricochet-arena.png");
-        PlayerShotSprite = LoadSprite("player-shot-sprite.png");
-        LaserShotSprite = LoadSprite("laser-shot-sprite.png");
-        RicochetShotSprite = LoadSprite("ricochet-shot-sprite.png");
+        CanisterSprite = LoadSprite("item-canister.png", 80);
+        DollarSprite = LoadSprite("bonus-dollar.png", 88);
+        MultiplierSprite = LoadSprite("bonus-multiplier.png", 88);
+        TimeFreezeSprite = LoadSprite("pickup-time-freeze.png", 112);
+        SmartBombSprite = LoadSprite("pickup-smart-bomb.png", 112);
+        RicochetArenaSprite = LoadSprite("pickup-ricochet-arena.png", 112);
+        PlayerShotSprite = LoadSprite("player-shot-sprite.png", 48);
+        LaserShotSprite = LoadSprite("laser-shot-sprite.png", 96);
+        RicochetShotSprite = LoadSprite("ricochet-shot-sprite.png", 56);
 
         PlayerShipSprite =
             LoadOrPrerenderSprite("player-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(
@@ -192,7 +197,7 @@ internal sealed class GameView : FrameworkElement
 
         RescueShipSprite =
             LoadOrPrerenderSprite("rescue-ship.png", 192, 72, dc => DrawDetailedShipHull(dc, 0, Color.FromRgb(
-                74, 255, 145), false));
+                74, 255, 145), false), decodeWidth: 160);
 
         MineBodySprite = LoadOrPrerenderSprite("hazard-mine-v2.png", 160, 54, DrawMineBody);
         VortexCoreSprite = LoadOrPrerenderSprite("hazard-black-hole-core-v2.png", 192, 84, DrawVortexCore);
@@ -200,6 +205,7 @@ internal sealed class GameView : FrameworkElement
         CometTailSprite = LoadSprite("comet-tail-v2.png");
         CometHeadSprites = BuildCometHeadSprites();
         BossSpriteFrames = BuildBossSpriteFrames(options);
+        renderers.PlayerAsteroidRenderer.PrepareTextures(this);
 
         Loaded += (_, _) =>
         {
@@ -548,7 +554,8 @@ internal sealed class GameView : FrameworkElement
         return Renderers.DrawingPrimitiveService.Pen(color, thickness);
     }
 
-    private BitmapImage? LoadSprite(string filename)
+    // Pre-filter large, fine-grained textures at decode time to avoid shimmering as small sprites turn.
+    private BitmapImage? LoadSprite(string filename, int pixelWidth = 0)
     {
         try
         {
@@ -562,6 +569,7 @@ internal sealed class GameView : FrameworkElement
             BitmapImage image = new();
             image.BeginInit();
             image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+            image.DecodePixelWidth = pixelWidth;
             image.CacheOption = BitmapCacheOption.OnLoad;
             image.UriSource = new Uri(path, UriKind.Absolute);
             image.EndInit();
@@ -576,7 +584,7 @@ internal sealed class GameView : FrameworkElement
     }
 
     private BitmapSource LoadOrPrerenderSprite(
-        string filename, int pixelSize, double logicalSize, Action<DrawingContext> draw)
+        string filename, int pixelSize, double logicalSize, Action<DrawingContext> draw, int decodeWidth = 0)
     {
         string? outputDirectory = Environment.GetEnvironmentVariable("MAELSTROM_SPRITE_OUTPUT");
         string? forceScope = Environment.GetEnvironmentVariable("MAELSTROM_SPRITE_FORCE");
@@ -585,7 +593,7 @@ internal sealed class GameView : FrameworkElement
                          (forceScope == "1" ||
                           (forceScope == "boss" && filename.StartsWith("boss-", StringComparison.Ordinal)));
 
-        BitmapImage? loaded = forceBake ? null : LoadSprite(filename);
+        BitmapImage? loaded = forceBake ? null : LoadSprite(filename, decodeWidth);
 
         if (loaded is not null)
         {
@@ -640,6 +648,14 @@ internal sealed class GameView : FrameworkElement
                 return;
             }
 
+            // These bosses animate energy and armour lighting over one detailed base texture.
+            if (kind is AlienBossKind.DreadHarvester or AlienBossKind.SolarWarden &&
+                LoadSprite($"boss-{kind.ToString().ToLowerInvariant()}.png", 384) is { } body)
+            {
+                Array.Fill(frames, body);
+                return;
+            }
+
             for (int frame = 0; frame < frames.Length; frame++)
             {
                 if (LoadSprite(BossFrameName(kind, frame)) is { } sprite)
@@ -674,11 +690,11 @@ internal sealed class GameView : FrameworkElement
     private static string BossFrameName(AlienBossKind kind, int frame) =>
         $"boss-{kind.ToString().ToLowerInvariant()}-{frame:00}.png";
 
-    private BitmapImage? LoadBitmapAsset(string filename)
+    private BitmapImage? LoadBitmapAsset(params string[] pathSegments)
     {
         try
         {
-            string path = Assets.PathFor(filename);
+            string path = Assets.PathFor(pathSegments);
             BitmapImage image = new();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
