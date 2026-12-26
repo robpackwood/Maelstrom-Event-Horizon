@@ -1,78 +1,46 @@
-﻿# Author and Rights-Owner Declaration
+# Author and rights-owner declaration
 
-This document is intentionally unsigned. It must be completed truthfully by
-each actual creator or rights owner. Do not sign on behalf of another person.
+Blank template for **Maelstrom - Event Horizon**. Each creator or rights owner
+can complete a separate copy for the assets they control. Keep the completed
+copy and personal contact details in a private record.
 
-## Product
-
-Product title: Maelstrom - Event Horizon
-
-Version: 1.0.0
-
-Asset set: all rows marked `DECLARATION_REQUIRED` or
-`PROJECT_GENERATED_DERIVATIVE_UNCLEARED_SOURCE` in `asset-manifest.csv`
-
-Manifest SHA-256: ________________________________________________
-
-## Declarant
-
-Legal name: ______________________________________________________
-
-Business/entity, if any: _________________________________________
-
-Email: ___________________________________________________________
-
-Relationship to publisher: ______________________________________
+| Field | Complete for this declaration |
+| --- | --- |
+| Release version or Git revision | |
+| [Manifest](asset-manifest.csv) SHA-256 | |
+| Covered asset paths or attached list | |
+| Legal name and organization, if applicable | |
+| Contact details | |
+| Relationship to publisher | |
 
 ## Declaration
 
-Initial every statement that is accurate. Strike and explain any statement that
-is not accurate.
+Initial each accurate statement. Explain exceptions and any limits on the
+rights you hold or grant. Sign only on your own behalf or as an authorized
+representative.
 
-____ I created the listed assets myself, or I own sufficient written rights to
-license them for this product.
+- ____ I created the identified assets or hold written rights sufficient to license them for this product.
+- ____ I grant the publisher the worldwide right to reproduce, modify, publicly display, distribute, market, sell and sublicense these assets as part of the game, its packages, screenshots, trailers and advertising.
+- ____ I have permission for the third-party material incorporated in the identified assets.
+- ____ For AI-assisted assets, I have attached available service, model, date, prompt, input and applicable commercial-use records.
+- ____ For commissioned, purchased, stock or third-party components, I have attached the relevant contracts, receipts, source links, licenses and credit requirements.
+- ____ I have disclosed all known restrictions, required notices and third-party claims relating to these assets.
 
-____ I grant the publisher the worldwide right to reproduce, modify, publicly
-display, distribute, market, sell, and sublicense the listed assets as part of
-the game, its packages, advertising, and Store listing.
+## Supporting records and exceptions
 
-____ The listed assets do not copy or incorporate third-party game art,
-characters, logos, screenshots, protected trade dress, or other material for
-which permission has not been obtained.
-
-____ For any generative-AI-assisted asset, I have attached the service name,
-model/version if known, creation date, complete prompt/history if available,
-input/reference assets, and the commercial-use terms effective on that date.
-
-____ For any commissioned, purchased, stock, or third-party component, I have
-attached the contract, invoice, source URL, license text, and attribution
-requirements.
-
-____ I have disclosed all known restrictions, required notices, and third-party
-claims relating to the listed assets.
-
-## Attached evidence
-
-List original layered files, sketches, prompts, receipts, contracts, licenses,
-or other supporting records:
+Describe the original working files, receipts, contracts, licenses, permissions
+or other records attached to this declaration. Identify any exceptions to the
+statements above and the files affected.
 
 __________________________________________________________________
 
 __________________________________________________________________
 
-Exceptions or explanations:
+I declare that the information provided is accurate and complete to the best
+of my knowledge.
 
-__________________________________________________________________
-
-__________________________________________________________________
-
-I declare that the information above is true and complete to the best of my
-knowledge.
-
-Signature: _______________________________________________________
-
-Printed name: ____________________________________________________
-
-Date: _____________________________________________________________
-
-This template is a recordkeeping aid and not legal advice.
+| Field | Signature record |
+| --- | --- |
+| Signature | |
+| Printed name | |
+| Date | |

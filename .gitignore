@@ -1,55 +1,34 @@
-# Build output
-*.exe
-[Bb]in/
-[Oo]bj/
-[Dd]ebug/
-[Rr]elease/
-x64/
-x86/
-artifacts/
-
-# User and IDE files
+# Godot, .NET and editor state
+.godot/
+*.translation
+export_credentials.cfg
+*.sln
 .vs/
 .vscode/
 .idea/
 *.suo
 *.user
 *.userosscache
-*.sln.docstates
 *.rsuser
-
-# Test and coverage output
+.DS_Store
+Thumbs.db
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.exe
+*.nupkg
+*.snupkg
 TestResults/
 coverage/
 *.coverage
 *.coveragexml
-
-# Package caches
-packages/
-*.nupkg
-*.snupkg
-
-# Runtime output
 logs/
-Drift.Package/Assets/*.png
-!Drift.Package/Assets/logo.png
-
-# Local secrets
+tmp/
 credentials/
 
-# Generated executable build outputs
-ExecutableBuilds/**
-!ExecutableBuilds/
-!ExecutableBuilds/**/
-!ExecutableBuilds/Regenerate-Executables.ps1
-!ExecutableBuilds/README.md
-
-# Generated Microsoft Store packages
-MaelstromEventHorizon.Package/AppPackages/
-MaelstromEventHorizon.Package/*.assets.cache
-
-# APM dependencies
-apm_modules/
-
-# Local download and conversion scratch space
-tmp/
+# Keep Godot from scanning build trees, including on a fresh clone.
+/artifacts/*
+!/artifacts/.gdignore
+/ExecutableBuilds/*
+!/ExecutableBuilds/.gdignore

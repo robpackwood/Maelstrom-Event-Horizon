@@ -1,99 +1,55 @@
-# Privacy Policy for Maelstrom: Event Horizon
+# Maelstrom - Event Horizon privacy policy
 
-Effective date: July 23, 2026
+Published by mroblivious. Updated December 26, 2026 for the Windows and macOS game.
 
-Maelstrom: Event Horizon is published by mroblivious. This policy explains how
-the game handles information when it is installed and played on Windows.
+Maelstrom - Event Horizon is an offline, single-player game. There are no accounts,
+ads, analytics, telemetry or online leaderboards. The game does not send your
+name, scores, settings or gameplay data to the publisher or third parties.
 
-## Summary
+## What the game saves
 
-Maelstrom: Event Horizon is an offline, single-player game. The game does not
-include advertising, analytics, telemetry, user accounts, or online services.
-It does not transmit personal information or gameplay data to the publisher or
-to third parties.
+| Local file | Contents | Purpose |
+| --- | --- | --- |
+| `highscores.json` | Up to ten pilot names, scores, waves reached and local dates and times | Show the top ten on this device |
+| `controls.json` | Your keyboard bindings | Restore the keys you assigned |
+| `display.json` | Full-screen, graphics and frame-rate settings, music and effects volume, and the bonus and boss stage switches | Restore your preferences |
 
-## Information handled by the game
+Anyone looking at the title screen or game-over screen can see the pilot table.
+Choose a fictional call sign, especially for a child or on a shared device. You
+can leave the name blank and press Enter to save as `PLAYER`. No real name,
+contact details, location, payment details, microphone or camera access are
+needed to play.
 
-The game stores the following information locally on the Windows device:
+## Where the data lives
 
-- A pilot name or call sign entered by the player after earning a qualifying
-  high score.
-- High-score information associated with that name or call sign, including the
-  score, wave reached, and date and time achieved.
-- Control bindings selected by the player.
-- Display and audio preferences, including full-screen mode and volume levels.
+The game uses the current operating system account's [Godot profile](PilotProfile.cs).
 
-Players are encouraged to enter a call sign or nickname rather than a real
-name. The game does not request an email address, postal address, phone number,
-payment information, precise location, contacts, photographs, microphone or
-camera data, or government identifiers.
+| Platform | Profile folder |
+| --- | --- |
+| Windows | `%APPDATA%\MaelstromEventHorizonGodot` |
+| macOS | `~/Library/Application Support/MaelstromEventHorizonGodot` |
 
-## How information is used
+The files are plain JSON. They remain until overwritten or removed. Godot can
+also write local diagnostic logs here. The Windows launcher stores extracted
+program files separately under `%LOCALAPPDATA%\MaelstromEventHorizonGodot\Builds`.
+Deleting that cache does not erase your profile.
 
-Locally stored information is used only to:
+The game does not sync or remotely back up these files. Your own device backups
+or file-sharing settings can still copy them. The publisher has no remote copy
+to retrieve or erase.
 
-- Display the top-ten high-score table on that device.
-- Restore the player's selected controls and display and audio preferences.
+## Inspect, reset or delete
 
-The game does not use this information for advertising, profiling, tracking,
-marketing, or automated decision-making.
-
-## Storage, security, and retention
-
-The game writes its local files to:
-
-`%LOCALAPPDATA%\MaelstromEventHorizon`
-
-These files remain on the device until they are deleted by the user. They are
-stored within the current Windows user's profile and are protected by the
-access controls provided by Windows. The game does not upload or remotely back
-up these files.
-
-For compatibility with earlier versions, the game may copy existing settings
-or scores from:
-
-`%LOCALAPPDATA%\MaelstromDegenerateGreed`
-
-## Sharing and disclosure
-
-The game does not transmit locally stored information and does not share it
-with the publisher, advertisers, analytics providers, or other third parties.
-
-Microsoft may independently process information when the game is acquired,
-downloaded, installed, updated, or reviewed through the Microsoft Store. That
-processing is performed by Microsoft outside the game and is governed by the
-[Microsoft Privacy Statement](https://privacy.microsoft.com/privacystatement).
-
-## Player choices and access
-
-Players may inspect their locally stored information by opening the JSON files
-in `%LOCALAPPDATA%\MaelstromEventHorizon`.
-
-To erase the game's locally stored scores and preferences:
-
-1. Close Maelstrom: Event Horizon.
-2. Delete the `%LOCALAPPDATA%\MaelstromEventHorizon` folder.
-3. If data from an older version exists, also delete the
-   `%LOCALAPPDATA%\MaelstromDegenerateGreed` folder.
-
-Because the game does not receive or transmit this information, the publisher
-does not have a remote copy to access, correct, or delete.
-
-## Children's privacy
-
-The game is not designed to request personal information from children and
-does not transmit player information off the device. A child should use a
-fictional call sign rather than a real name on the local high-score table.
-
-## Changes to this policy
-
-This policy may be updated if the game's features or information practices
-change. The effective date at the top of this page will identify the latest
-revision.
+- Choose **Clear High Scores** on the title screen and press Enter to confirm.
+- Choose **Controls** and press R to restore the default keys.
+- To inspect or remove a specific file, close the game and open the profile
+  folder above. On Windows, paste the path into File Explorer. On macOS, use
+  Finder’s **Go → Go to Folder**.
+- To reset all local game data, close the game and remove that profile folder.
+  You can make a private copy of the JSON files first if you want a backup.
 
 ## Contact
 
-Questions or requests concerning this privacy policy may be submitted through
-the project's public support tracker:
-
-https://github.com/robpackwood/Maelstrom-Event-Horizon/issues
+The [project issue tracker](https://github.com/robpackwood/Maelstrom-Event-Horizon/issues)
+is public. Leave personal information out of reports and review any screenshots
+or logs before posting. This page will be revised if the game's data handling changes.

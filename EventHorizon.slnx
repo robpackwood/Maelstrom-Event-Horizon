@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="ExportDebug" />
+    <BuildType Name="ExportRelease" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="project.godot" />
+    <File Path="export_presets.cfg" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="EventHorizon.csproj" />
+</Solution>

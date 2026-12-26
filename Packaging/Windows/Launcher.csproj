@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>EventHorizonLauncher</AssemblyName>
+    <Product>Maelstrom - Event Horizon</Product>
+    <ApplicationIcon>../../Assets/MaelstromEventHorizon.ico</ApplicationIcon>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- Keep the game's private .NET runtime separate from the launcher's runtime. -->
+  <ItemGroup Condition="'$(ExportDirectory)' != ''">
+    <EmbeddedResource Include="$(BaseIntermediateOutputPath)Game.zip" LogicalName="Game.zip" />
+  </ItemGroup>
+  <Target Name="ArchiveGame" BeforeTargets="PrepareResources" Condition="'$(ExportDirectory)' != ''">
+    <Error Condition="!Exists('$(ExportDirectory)/EventHorizon.exe')" Text="Missing exported EventHorizon.exe" />
+    <ZipDirectory SourceDirectory="$(ExportDirectory)" DestinationFile="$(BaseIntermediateOutputPath)Game.zip"
+                  Overwrite="true" />
+  </Target>
+  <Target Name="RequireGame" BeforeTargets="PrepareForPublish">
+    <Error Condition="'$(ExportDirectory)' == ''" Text="Use Bundle.ps1 to supply the exported game." />
+  </Target>
+</Project>

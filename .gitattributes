@@ -2,12 +2,10 @@
 
 *.cs text eol=crlf
 *.csproj text eol=crlf
-*.wapproj text eol=crlf
 *.slnx text eol=crlf
 *.props text eol=crlf
 *.targets text eol=crlf
 *.xml text eol=crlf
-*.appxmanifest text eol=crlf
 *.json text eol=crlf
 *.md text eol=crlf
 *.txt text eol=crlf
@@ -27,3 +25,9 @@
 *.gif binary
 *.wav binary
 *.mp3 binary
+*.mp4 binary
+*.webp binary
+*.tscn text eol=lf
+*.godot text eol=lf
+*.uid text eol=lf
+*.svg text eol=lf

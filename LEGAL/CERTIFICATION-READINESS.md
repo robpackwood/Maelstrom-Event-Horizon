@@ -1,46 +1,28 @@
-﻿# Microsoft Store Rights Readiness
+# Release rights checklist
 
-Audit date: 2026-07-23
+Use this checklist when reviewing a Windows or macOS release of
+[Maelstrom - Event Horizon](../README.md). It records the evidence currently
+available and the research still open.
 
-Current decision: `NOT READY TO CLAIM COMPLETE RIGHTS CLEARANCE`
+## In the repository
 
-## Blocking items
+- [x] [Asset inventory](asset-manifest.csv) with local SHA-256 values and source records.
+- [x] [Third-party notices](THIRD-PARTY-NOTICES.md) with the recorded music credits, license links and changes.
+- [x] In-game credits and the Godot license available from **F1** on the title screen.
+- [x] [Sound effect sources](AUDIO-SOURCES.md) and [runtime sound implementation](PROCEDURAL-AUDIO.md).
+- [x] [Privacy policy](../PRIVACY.md) covering both platforms.
 
-- [ ] Obtain a truthful signed declaration and supporting evidence for every
-  image row marked `DECLARATION_REQUIRED`.
-- [ ] Establish the provenance of `Assets/maelstrom-icon.png`; all Store package
-  images depend on it.
-- [ ] Perform a title clearance search for `Maelstrom - Event Horizon` and
-  confusingly similar names in every intended market. Retain the search report
-  and counsel's advice or choose a demonstrably original title.
-- [ ] Preserve the original OGG files and exact conversion commands for the six
-  transcoded CC BY tracks, or replace the MP3s with reproducibly generated
-  versions.
-- [ ] Make the CC BY credits reasonably accessible to players. A Store listing
-  credit is useful; an in-game Credits view is stronger.
-- [ ] Retain dated copies of every source page and applicable license.
+## Open evidence
 
-## Verified items
+- [ ] Identify the creator, source and license of `game-over-alone.mp3` and `shield-impact.wav`.
+- [ ] Confirm the source of `ship-explosion-retro.wav` against the provisional TinyWorlds credit.
+- [ ] Record artwork origins and permissions for the images, icons and wordmark. A [declaration template](AUTHOR-ASSET-DECLARATION.md) is available.
+- [ ] Preserve source files, licenses and conversion notes for converted audio where available.
+- [ ] Document any title clearance review, including the markets it covers.
 
-- [x] Every bundled MP3 and WAV has a named source and a CC0 or CC BY 4.0
-  license page.
-- [x] Seven bundled audio files exactly match their source download by SHA-256.
-- [x] CC BY 4.0 authors, source links, license link, and modification notices
-  are recorded in `THIRD-PARTY-NOTICES.md`.
-- [x] Every shipped image/audio file is represented by path, byte length, and
-  SHA-256 in `asset-manifest.csv`.
-- [x] Runtime synthesized sound effects are traceable to project source code.
-- [x] All 28 runtime sound cues are inventoried in `PROCEDURAL-AUDIO.md`.
-- [x] Store package tile images are traceable to their generation script and
-  source icon.
+## Before publishing a new build
 
-## Store policy basis
-
-Microsoft Store Policy 11.2 requires content and metadata to be original,
-appropriately licensed, permitted by the rights holder, or otherwise permitted
-by law. Policy 10.1.1 addresses unique and non-misleading names and metadata.
-
-https://learn.microsoft.com/en-us/windows/apps/publish/store-policies
-
-Passing Store certification is not a legal determination of ownership and does
-not eliminate infringement risk.
+- [ ] Regenerate the [manifest](README.md#maintainers) and review newly added or changed files.
+- [ ] Check the game's **F1** notices, the repository credits and the trailer credits against the actual media.
+- [ ] Check the current [packaging and diagnostic instructions](../README.md) on each target platform.
+- [ ] Keep licenses and signed contributor records with the release evidence. Store personal or confidential records privately.

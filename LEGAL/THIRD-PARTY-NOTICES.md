@@ -1,70 +1,41 @@
-﻿# Third-Party Notices
+# Third-party notices
 
-## MIT License
+On the title screen, press **F1** for music credits and **Left** or **Right**
+for the Godot license. Press **Esc** to return.
 
-- Vortice.Windows 3.8.3, used for the Direct3D playfield renderer.
-  Copyright (c) Amer Koleci and Contributors.
-  Source: https://github.com/amerkoleci/Vortice.Windows
-  License: https://licenses.nuget.org/MIT
+## Engine and runtime
 
-Maelstrom - Event Horizon includes the following third-party audio.
+Maelstrom - Event Horizon uses [Godot Engine](https://godotengine.org/license/)
+under the MIT license. The game displays the engine’s own license text in the
+[credits](../Rendering/Credits.cs). Godot’s [third-party notices](https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt)
+identify its bundled libraries and their licenses.
 
-## CC0 1.0 Universal
+The [C# project](../EventHorizon.csproj) targets .NET 10. See the
+[.NET runtime license](https://github.com/dotnet/runtime/blob/v10.0.0/LICENSE.TXT)
+and [third-party notices](https://github.com/dotnet/runtime/blob/v10.0.0/THIRD-PARTY-NOTICES.TXT).
+The [macOS packaging script](../Packaging/macOS/Sign.ps1) uses
+[rcodesign](https://github.com/indygreg/apple-platform-rs)
+on Windows as a build tool.
 
-The following works were made available under CC0 1.0 Universal:
-https://creativecommons.org/publicdomain/zero/1.0/
+## Music under Creative Commons Attribution 4.0 International
 
-- Through The Universe, by Vitalezzz.
-  Source: https://opengameart.org/content/through-the-universe
-- Singularity (Action), by Vitalezzz.
-  Source: https://opengameart.org/content/singularity-0
-- Muffled Distant Explosion, by NenadSimic.
-  Source: https://opengameart.org/content/muffled-distant-explosion
-- Our Expanse, by Bobjt.
-  Source: https://opengameart.org/content/our-expanse
-- Star On The Horizon, by Vitalezzz.
-  Source: https://opengameart.org/content/star-on-the-horizon
-- Magic Space, by CodeManu.
-  Source: https://opengameart.org/content/magic-space
-- Persevere, by Vitalezzz.
-  Source: https://opengameart.org/content/persevere
-- Virtual Rush, Subspace, and The Rift, by Vitalezzz.
-  Sources: https://opengameart.org/content/virtual-rush,
-  https://opengameart.org/content/subspace, and
-  https://opengameart.org/content/the-rift
-- Space Battle, by MintoDog.
-  Source: https://opengameart.org/content/space-battle
-- Party Sector, by Joth.
-  Source: https://opengameart.org/content/party-sector
-- Outworld, GSF Discovery, and Joining Forces, by Vitalezzz.
-  Sources: https://opengameart.org/content/outworld,
-  https://opengameart.org/content/gsf-discovery, and
-  https://opengameart.org/content/joining-forces
-- Joyful - Hesitant - Nice, by Sadiquecat.
-  Source: https://freesound.org/people/Sadiquecat/sounds/801283/
+The following works are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-## Creative Commons Attribution 4.0 International
+| Music and source | Artist | Changes |
+| --- | --- | --- |
+| [Emergency! and Stillness of Space](https://opengameart.org/content/outer-space-music-pack) | Leonardo Paz | Converted from OGG to MP3. May have been trimmed or prepared for looping. |
+| [The Calm Unknown](https://opengameart.org/content/full-orchestral-soundtrack-8-tracks-1436) | Dizzy Crow / Daniel Michel | Converted from OGG to MP3. May have been trimmed or prepared for looping. |
+| [Anti Entity](https://opengameart.org/content/anti-entity) | TAD | Renamed the original and loop MP3s. |
+| [Robotic](https://opengameart.org/content/robotic-soundtrack) | Fato Shadow | Renamed the MP3. |
+| [Victory Party](https://opengameart.org/content/victory-party) | Of Far Different Nature | Renamed the MP3. |
 
-The following works are used under CC BY 4.0:
-https://creativecommons.org/licenses/by/4.0/
+## Trailer and CC0 audio
 
-- Lift Off, Racing Through Asteroids, Emergency!, and Battle in Outer Space,
-  by Leonardo Paz.
-  Source: https://opengameart.org/content/outer-space-music-pack
-  Changes: selected source OGG tracks were transcoded to MP3 for game playback
-  and may have been trimmed or loop-prepared.
-- The Calm Unknown, by Dizzy Crow / Daniel Michel.
-  Source:
-  https://opengameart.org/content/full-orchestral-soundtrack-8-tracks-1436
-  Changes: the source OGG was transcoded to MP3 for game playback and may have
-  been trimmed or loop-prepared.
-- Anti Entity, by TAD.
-  Source: https://opengameart.org/content/anti-entity
-  Changes: the loopable MP3 is redistributed under a project-specific filename.
-- Robotic, by Fato Shadow, and Stillness of Space, by Leonardo Paz. Sources:
-  https://opengameart.org/content/robotic-soundtrack and
-  https://opengameart.org/content/outer-space-music-pack
-- Victory Party, by Of Far Different Nature.
-  Source: https://opengameart.org/content/victory-party
+The gameplay trailer features [Persevere](https://opengameart.org/content/persevere)
+by Vitalezzz, also heard on wave 1. The source recording is available under
+[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
 
-No author listed above endorses this game or its publisher.
+The [audio source list](AUDIO-SOURCES.md) credits the other CC0 music and
+recordings, including the [sci-fi effects](CC0-SCI-FI-SFX.md). The
+[provenance report](ASSET-PROVENANCE.md) lists recordings still awaiting
+source confirmation. No endorsement by any credited creator is implied.

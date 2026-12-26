@@ -1,114 +1,52 @@
-﻿# Asset Provenance Report
+# Game asset provenance
 
-Audit date: 2026-07-23
+The [inventory](asset-manifest.csv) covers **171 inputs** to the Windows and
+macOS builds of Maelstrom - Event Horizon. The inventory was rebuilt from the
+repository on December 26, 2026.
 
-Product: Maelstrom - Event Horizon 1.0.0
+| Category | Files | What is counted |
+| --- | ---: | --- |
+| Artwork | 106 | 103 PNGs under `Assets/`, the Godot icon, the Windows launcher icon and the SVG wordmark |
+| Music | 27 | 18 wave tracks and nine tracks for other uses or fallbacks |
+| Recorded effects | 38 | 35 WAV and three MP3 files |
+| Total | 171 | Each source file counted once |
 
-Publisher: mroblivious
+[EventHorizon.csproj](../EventHorizon.csproj) and [Audio/Assets.props](../Audio/Assets.props)
+select the embedded game assets. The icons and wordmark are also inputs to
+[Godot](../project.godot), the [renderer](../Rendering/GameScreens.cs) or the
+[Windows launcher](../Packaging/Windows/Launcher.csproj). The inventory excludes
+generated engine caches, executable packages, documentation screenshots and
+the trailer. Those captures show the game using the assets listed here.
+[Runtime synthesis](PROCEDURAL-AUDIO.md) is tracked through source code.
 
-Store product ID: 9NW0R8TS1F5D
+## Reading the evidence
 
-Package identity: mroblivious.MaelstromEventHorizon
+The generator uses the project's earlier reports, file hashes and attribution
+records retained in Git at `13c4d2a`. It hashes local files without contacting
+the download sites. A matching hash establishes file identity. Ownership and
+permission still depend on the original source records.
 
-## Scope
+| Manifest status | Count | Evidence |
+| --- | ---: | --- |
+| `PRIOR_AUDIT_MATCH` | 19 | Current bytes match the SHA-256 previously recorded for an exact source download. |
+| `TRANSCODE` | 3 | The retained MP3 matches the previous conversion record for an OGG source. The exact commands are unavailable. |
+| `SFX_CONVERSION` | 23 | WAV conversions from rubberduck's [sci-fi pack](CC0-SCI-FI-SFX.md). |
+| `SOURCE_RECORDED` | 17 | Project credits name a source. No matching source-download hash is on record. |
+| `INFERRED` | 1 | The “Explosion” credit by TinyWorlds and the file `ship-explosion-retro.wav` entered together in `1f41e9c`. The pairing is provisional. |
+| `UNRESOLVED` | 2 | The records do not identify an author or license for `game-over-alone.mp3` or `shield-impact.wav`. |
+| `DECLARATION_REQUIRED` | 106 | The image is inventoried and still needs a creator declaration or license record. |
 
-The audit covers all image, icon, MP3, and WAV files embedded in the game
-project, plus all Microsoft Store package images. The canonical per-file list
-is `asset-manifest.csv`.
+“Persevere” by Vitalezzz is used in the opening wave and the gameplay trailer.
+The game's source MP3 matches the previously audited file. An edited soundtrack
+in a video is a separate output.
 
-At audit time the game project contained:
+## Artwork and title
 
-- 72 PNG files, 1 ICO file, 12 MP3 files, and 1 WAV file.
-- 6 additional PNG files used by the Microsoft Store package.
-- Runtime sound effects synthesized by project code in
-  `Infrastructure/Audio/SynthAudio.cs` and
-  `Infrastructure/Audio/SynthSoundEffectLibrary.cs`.
+Project history, including commits `1ba4b79` and `c9c70ff`, records earlier
+artwork contributions. The repository does not contain complete working files,
+creation histories, creator declarations or third-party permissions covering
+all sprites, backgrounds, icons and the wordmark. The project also lacks a
+completed title clearance record for **Maelstrom - Event Horizon**.
 
-## Evidence standard
-
-The following labels are used in the manifest:
-
-- `VERIFIED_EXACT`: the local file and source download have the same SHA-256,
-  and the source page identifies the author and license.
-- `LICENSE_VERIFIED_TRANSCODE`: the source page identifies the author and
-  license, and the local filename/use maps to that work, but the shipped MP3 is
-  a transcode of an OGG source and no conversion log was retained.
-- `PROJECT_GENERATED_DERIVATIVE_UNCLEARED_SOURCE`: generated from a local source
-  whose own provenance is unresolved.
-- `DECLARATION_REQUIRED`: a file is hashed and present in Git history, but
-  ownership or license evidence is absent.
-
-## Audio findings
-
-The following local files exactly match their OpenGameArt downloads:
-
-| Local file | SHA-256 | Source |
-| --- | --- | --- |
-| `Assets/through-the-universe.mp3` | `C93C8B5AF8FC7A4748F8321ABBCC8FCD7F1DF51BC260AF28CA1261E540886799` | Through The Universe |
-| `Assets/singularity-action.mp3` | `09C93408A9A4EF47B336D7009B8C8C85E6B8946A4BEBFF17BC43ECE8381DE310` | Singularity (Action) |
-| `Assets/Music/wave-01-our-expanse.mp3` | `A7345B52B309C8B77CC5F245559A60E5FF6A2AE3FF028B775CD2035A77D05DEC` | Our Expanse, loop version |
-| `Assets/Music/wave-04-star-on-the-horizon.mp3` | `4FD203B7DA64F5F40FBC965FA15AE9AC3BFA70E9253744379F0646470D219812` | Star On The Horizon |
-| `Assets/Music/wave-07-magic-space.mp3` | `4B64E483ED54FD2A35B90C47D79403AC72480116BB7C58C958A2A2E7A568DA81` | Magic Space |
-| `Assets/Music/wave-02-persevere.mp3` | `358F712FF35B59CE249D0797CB9BF028B5082C37E9244E4C9B55A0AEAB11A309` | Persevere |
-| `Assets/Music/wave-07-virtual-rush.mp3` | `BE1BEF582464C164F11869291662ED04FA9844AF1921B558853BE7E9B7B0D5E5` | Virtual Rush, loop version |
-| `Assets/Music/wave-10-subspace.mp3` | `7648921D67B43F8125C5F420BE0F28AF272E1DF285D70D4E854F8D448252FD14` | Subspace, loop version |
-| `Assets/Music/wave-13-the-rift.mp3` | `4246D86D68F9CC5F0923E6D4888264328A8E3D35A1FDC7BE99563AD3471A6647` | The Rift, loop version |
-| `Assets/Music/disabled-boss-space-battle.mp3` | `DE0DB250712A4050AF4D4711D5D7EA2A0B100AD51B4D31D740F605CF6C78A974` | Space Battle |
-| `Assets/Music/disabled-bonus-party-sector.mp3` | `77E1AD0BD0A7C5625A12EAA1C8099408EDE6959B2EE2DBF5BACE85D09A602ADA` | Party Sector |
-| `Assets/Music/wave-09-anti-entity.mp3` | `078E82E8DAF3D769CF0EF1540239E203CA03C1A752C9CD3C5BAE684E43F0D562` | Anti Entity, loopable version |
-
-The five tracks from Leonardo Paz's Outer Space Music Pack and The Calm Unknown
-are shipped as MP3 transcodes of OGG sources. Their source pages and CC BY 4.0
-licenses are verified, but this repository does not contain the original OGG
-files or a reproducible conversion log. The notices identify these
-modifications as required by CC BY 4.0.
-
-## Artwork findings
-
-No license file, source URL, layered source file, image-generation prompt,
-generation-service terms snapshot, purchase receipt, work-for-hire agreement,
-or signed author declaration was found for the artwork.
-
-Git history records that the image files were added in commits
-`1ba4b79849f9de04f4a182dd0a2185894925dec6` and
-`c9c70ff03fe48a1129cace54bee1cb2c436785e1`, authored by Rob Packwood. This is
-useful custody evidence, but it does not by itself prove copyright ownership.
-
-The six Store tile and splash images are generated by
-`MaelstromEventHorizon.Package/Generate-StoreAssets.ps1` from
-`Assets/maelstrom-icon.png`. They inherit the unresolved provenance of that
-source icon.
-
-## Title findings
-
-The title `Maelstrom - Event Horizon` appears in assembly metadata, the window
-title, package metadata, and Store reservation. The repository contains no
-trademark clearance search, registration, assignment, license, or legal
-opinion for the title.
-
-Microsoft Store name reservation is not a trademark clearance. Microsoft Store
-Policy 10.1.1 requires a unique, non-misleading product title and prohibits use
-of another product's name or metadata unless it is also published by the same
-provider. Policy 11.2 requires all content, including names, images, and sounds,
-to be original, licensed, or otherwise legally permitted.
-
-Official references:
-
-- Microsoft Store Policies:
-  https://learn.microsoft.com/en-us/windows/apps/publish/store-policies
-- USPTO federal trademark searching:
-  https://www.uspto.gov/trademarks/search/federal-trademark-searching
-- WIPO Global Brand Database:
-  https://www.wipo.int/en/web/global-brand-database
-
-The title remains `NOT CLEARED` until an appropriate clearance review is
-completed for every market in which the game will be offered.
-
-## Audit limitations
-
-This audit verifies repository contents, public license-page statements, and
-selected exact file matches. It cannot establish that an uploader owned every
-right they purported to license, that a trademark is available, or that no
-unregistered/common-law rights exist. Creative Commons licenses also disclaim
-warranties and do not necessarily cover trademark, publicity, privacy, or other
-rights.
+See the [release checklist](CERTIFICATION-READINESS.md) for the outstanding
+evidence and the [audio credits](AUDIO-SOURCES.md) for the recorded sources.

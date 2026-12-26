@@ -1,0 +1,34 @@
+config_version=5
+
+[application]
+
+config/name="Maelstrom - Event Horizon"
+run/main_scene="res://FlightDeck.tscn"
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="MaelstromEventHorizonGodot"
+config/icon="res://icon.png"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.01, 0.025, 0.055, 1)
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[dotnet]
+
+project/assembly_name="EventHorizon"
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=8
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.01, 0.025, 0.055, 1)
+textures/vram_compression/import_etc2_astc=true

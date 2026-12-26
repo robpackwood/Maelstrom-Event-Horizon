@@ -1,82 +1,174 @@
-# Maelstrom - Event Horizon
+# Maelstrom – Event Horizon
 
-An original WPF arcade game inspired by the structure and feel of the classic Macintosh game Maelstrom. It uses original artwork, procedural effects, synthesized sound effects, and per-wave procedural music.
+An offline arcade space shooter for Windows and macOS, built with Godot 4 and C#. Break up asteroid fields, rescue stranded ships and survive four dodge trials and six alien bosses. The waves keep coming as you compete for a place in the local top ten.
 
-## Privacy
+**[Watch the two-minute gameplay trailer](https://raw.githubusercontent.com/robpackwood/Maelstrom-Event-Horizon/master/Media/EventHorizon-Trailer.mp4)** · [Local MP4](Media/EventHorizon-Trailer.mp4) · [Controls](#default-controls) · [Build from source](#build-from-source)
 
-Maelstrom: Event Horizon is an offline game with no advertising, analytics, or
-telemetry. See the [Privacy Policy](PRIVACY.md) for details about locally saved
-high scores and preferences.
+![The title menu, pilot rankings and guide to hazards and pickups](Screenshots/Title.png)
 
-## Build and run
+## Play the packaged game
+
+The [packaging script](Packaging/Build.ps1) produces both files locally. A source checkout includes the trailer and screenshots. Build outputs are excluded from Git.
+
+| Platform | File | How to play |
+| --- | --- | --- |
+| Windows x64 | `ExecutableBuilds/win-x64/EventHorizon.exe` | Double-click the EXE. This single file includes the game and runtime. |
+| macOS on Apple Silicon or Intel | `ExecutableBuilds/macOS/EventHorizon.zip` | Copy the ZIP to a local folder on your Mac. Extract it with Archive Utility and open **Maelstrom - Event Horizon.app**. |
+
+On Windows, the launcher unpacks each new build once into `%LOCALAPPDATA%\MaelstromEventHorizonGodot\Builds\<build-id>`. Later launches reuse that copy. On macOS, extract each new ZIP into an empty folder to avoid mixing versions. The Mac build is ad hoc signed for local testing. See [Mac signing](#mac-signing) for distribution details.
+
+## Start a run
+
+Choose **Play** and press **Enter** or **Return**. On the title screen, move with Up and Down, adjust settings with Left and Right, and confirm with Enter. You can also click a menu row or volume bar. After a minute of inactivity a 30-second autopilot demo starts. Press any key or click to return.
+
+### Default controls
+
+| Keys | Action |
+| --- | --- |
+| Enter / Return | Select a menu item, save a pilot name or return to the title from Game Over |
+| Left / Right | Turn |
+| Space | Thrust |
+| Up | Fire once per press |
+| Down | Hold shield |
+| H | Hyperspace |
+| P | Pause or resume |
+| M | Mute or unmute |
+| F11 | Toggle full screen |
+| Escape | Open the exit prompt during a run or quit from the title |
+| F1 | Open credits from the title |
+
+**At the exit prompt, Enter continues your run and Escape ends it.** In **Controls**, select an action, press Enter and then press the new key. Assigning an occupied key swaps the two bindings. R restores defaults and Escape goes back. A gameplay binding for M or F11 takes priority during flight.
+
+## Waves and upgrades
+
+| Asteroids, fighters and a black hole on wave 13 | Leaving a cleared wave |
+| --- | --- |
+| ![Five fighters and a black hole close in on the ship](Screenshots/Hazards.png) | ![The camera follows the ship past a blue planet](Screenshots/ExitFlight.png) |
+
+Shoot every asteroid fragment, destroy incoming fighters and collapse black holes. Avoid homing mines and shoot supernovas before they detonate. The five fighter types are Raider, Interceptor, Wisp, Bulwark and Lancer. The guide at the bottom of the title screen cycles through their tactics.
+
+- **Shoot** comets, floating cash bonuses and multipliers to claim them.
+- **Fly through** canisters for equipment and collect rare items such as time freeze, smart bombs and Ricochet Arena. In Ricochet Arena, objects bounce off the edges.
+- **Rescue** a spinning ship by touching it. The **Ships** display starts with three reserves and holds up to five. You can still fly with an empty reserve until your current ship is destroyed.
+
+Temporary upgrades last for the rest of the current wave and four full regular waves. The labels turn yellow with two waves left and red with one. Losing a ship clears its equipment.
+
+## Bonus stages and bosses
+
+With **Bonus Stages** and **Boss Fights** enabled, every fifth wave is a dodge trial and the next wave is a boss encounter. Turning either option off replaces those encounters with ordinary asteroid fields.
+
+| Shifting Slalom | Sludge Maw |
+| --- | --- |
+| ![Flying through gaps between rows of asteroids](Screenshots/SlalomGates.png) | ![Sludge Maw firing at the ship in wave six](Screenshots/SludgeMaw.png) |
+
+| Trial wave | Dodge trial | Boss wave | Boss |
+| --- | --- | --- | --- |
+| 5 | Diagonal Metal Storm | 6 | Sludge Maw |
+| 10 | Quad-Cross Crossfire | 11 | Eye Tyrant |
+| 15 | Shifting Slalom | 16 | Bone Broodmother |
+| 20 | Spiral Swarm | 21 | Void Leech |
+| 25 | Diagonal Metal Storm | 26 | Dread Harvester |
+| 30 | Quad-Cross Crossfire | 31 | Solar Warden |
+| 35 | Shifting Slalom | 36 | Sludge Maw rematch |
+
+The game continues past wave 36. The four trials and six bosses keep cycling, with tougher boss rematches. In a trial, guns and shields are offline. Each dodged asteroid earns $500. A collision ends the trial for $0 and preserves your ship. Boss waves begin with a three-second countdown. Watch the health bar and learn each firing pattern.
+
+For practice, type `BONUS` or `BOSS` on the title screen to play only that type of encounter. Practice runs skip the wave recap and the pilot rankings.
+
+## Bank cash and save scores
+
+| Wave recap | Local rankings |
+| --- | --- |
+| ![Wave earnings and bonuses deposited into the bank](Screenshots/Summary.png) | ![Game Over with a new top score for pilot COMET](Screenshots/GameOver.png) |
+
+Some hits and kills credit the score immediately. The wave recap adds **wave earnings + (level bonus + comet cash) × multiplier**. The level bonus starts at $2,000 and drops by $50 every five seconds. When the recap prompts you to continue, press Enter to deposit any remaining cash and start the next wave.
+
+After a regular run, you qualify if there are fewer than ten scores or you beat the lowest score in the full table. Enter up to 12 characters and press Enter to save. A blank name becomes `PLAYER`. Ties favor the earlier entry. To erase the local table, choose **Clear High Scores** and press Enter to confirm or Escape to cancel.
+
+Your key bindings, display and audio settings, stage switches and scores are stored locally in `controls.json`, `display.json` and `highscores.json` under the [Godot user directory](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html). Mute lasts until you quit. Every regular run starts at wave one. See the [privacy policy](PRIVACY.md) for details about local data and how to clear it.
+
+| Platform | Profile directory |
+| --- | --- |
+| Windows | `%APPDATA%\MaelstromEventHorizonGodot` |
+| macOS | `~/Library/Application Support/MaelstromEventHorizonGodot` |
+
+## Sound and credits
+
+Adjust **Music** and **Sound FX** separately. Select **Wave Track** and use Left and Right to preview the 18-track rotation. Moving away restores the title music. The game also uses dedicated boss, victory, recap and game-over tracks, recorded effects and synthesized cues.
+
+Press **F1** on the title screen for the current track and music credits. Use Left or Right for the Godot license and Escape to return. See the [audio catalog](Audio/AudioCatalog.cs), [third-party notices](LEGAL/THIRD-PARTY-NOTICES.md) and [asset records](LEGAL/README.md).
+
+## Build from source
+
+1. Install **Godot 4.7.2 .NET** and the **.NET 10 SDK** for the editor’s architecture.
+2. From the repository root, run `dotnet build EventHorizon.slnx`. Open [EventHorizon.slnx](EventHorizon.slnx) in your IDE to work on the C# code.
+3. Import [project.godot](project.godot) in Godot, open the project and press **F5** to play.
+
+On Windows on ARM with the x64 Godot editor, put the x64 SDK first in the editor process’s path. The packaging script handles this automatically. To do it for an interactive PowerShell session, set these values before starting the editor.
 
 ```powershell
-dotnet build .\MaelstromEventHorizon.slnx
-dotnet run --project .\MaelstromEventHorizon\MaelstromEventHorizon.csproj
+$env:DOTNET_ROOT = 'C:\Program Files\dotnet\x64'
+$env:Path = "$env:DOTNET_ROOT;$env:Path"
 ```
 
-## Performance checks
+### Build both packages
 
-Run the offline benchmark from the repository root on Windows.
+On Windows, install the matching Godot .NET export templates. Run the following in PowerShell from the repository root, using the path to your .NET editor executable.
 
 ```powershell
-dotnet run --project .\tools\FrameBench -c Release
+$env:GODOT4 = 'C:\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe'
+.\Packaging\Build.ps1 -Target Both
 ```
 
-FrameBench reports sound generation and view construction times, then measures 360 frames per scene after a 90-frame warmup. The frame measurements cover animation and WPF drawing commands on the UI thread. They exclude rasterization, display refresh and audio playback. View construction uses the loose assets in the repository and excludes executable extraction.
+Use `-Target Windows` or `-Target macOS` to rebuild one package. You can also pass `-Editor` to override `GODOT4`. The script keeps export logs, the unpacked Windows export and the intermediate Mac ZIP in `artifacts/Godot`. Take the finished packages from `ExecutableBuilds`.
 
-To check visual and audio output across changes, save each run's output and compare the `Pixels` and `Audio` lines on the same machine with the same fonts, runtime and assets. These hashes cover the synthesized clips, representative scenes, viewport resizing, every boss frame and samples from the seeded demo. Run several times under similar load before comparing timing results.
+### Mac signing
 
-To save PNGs of the test scenes, set `$env:MAELSTROM_FRAME_OUTPUT = "artifacts/frames"` before running FrameBench. Use a different folder for each comparison. Image encoding runs outside the timed loops. Clear the variable with `$env:MAELSTROM_FRAME_OUTPUT = $null` to stop saving images.
+The Windows build script runs [Sign.ps1](Packaging/macOS/Sign.ps1) after export to address a [Godot signing issue on macOS 26](https://github.com/godotengine/godot/issues/124317). On first use it downloads [rcodesign 0.29.0](https://github.com/indygreg/apple-platform-rs/releases/tag/apple-codesign%2F0.29.0) and checks the download’s SHA-256. It signs the main executable, checks the encoded entitlements for both architectures and preserves Unix execute permissions in the ZIP.
 
-## Packaged executable
+For a direct export on macOS, use Xcode’s `codesign`. The local ZIP has no Developer ID signature or notarization. Before public distribution, follow [Godot’s macOS signing and notarization guide](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_macos.html) and review the [release checklist](LEGAL/CERTIFICATION-READINESS.md).
 
-The self-contained Windows x64 build is available at
-[`ExecutableBuilds/win-x64/MaelstromEventHorizon.exe`](ExecutableBuilds/win-x64/MaelstromEventHorizon.exe).
-It includes the .NET runtime and game assets, so no separate installation is required.
+## Run diagnostics
 
-Regenerate it from the repository root with:
+Both checks use a temporary profile, so they leave your settings and scores intact.
+
+- `--check-wave` covers flight, firing, shields, pause, hyperspace, asteroid splitting, the departure camera, banking into wave two, respawn, game over and saving a pilot.
+- `--check-game` also checks audio decoding, menus, profile reloads, practice modes, the demo, both trial outcomes, all six bosses and a stronger rematch. Scripted collisions and target clearing accelerate the run through the start of wave 37.
+
+For the packaged Windows game, run this in PowerShell at the repository root.
 
 ```powershell
-dotnet publish .\MaelstromEventHorizon\MaelstromEventHorizon.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishDir=..\ExecutableBuilds\win-x64\
+$exe = '.\ExecutableBuilds\win-x64\EventHorizon.exe'
+$check = Start-Process -FilePath $exe -ArgumentList '--headless -- --check-game' -Wait -PassThru -WindowStyle Hidden
+$check.ExitCode
 ```
 
-## Controls
+For the Mac build, run this in Terminal in the folder containing the extracted app.
 
-- Left Arrow: turn counter-clockwise
-- Right Arrow: turn clockwise
-- Spacebar: thrust forward
-- Up Arrow: fire
-- Down Arrow: shield
-- H: hyperspace jump
-- P: pause
-- Escape: confirm leaving the current run and return to the title screen
-- Enter: start or restart
+```sh
+"./Maelstrom - Event Horizon.app/Contents/MacOS/Maelstrom - Event Horizon" --headless -- --check-game
+```
 
-Choose **Controls** on the title screen to rebind every gameplay action. Bindings are saved for the current Windows user. Use the title screen's **Quit** menu option to close the application.
+Exit code 0 indicates success. The full check writes `Game check passed.` to the Godot log. To refresh the screenshots, run a graphical build from the repository root with `& $env:GODOT4 --path . -- --check-game`. The check writes PNGs to `artifacts/Godot`. Use `--check-wave --capture-exit` to capture the departure sequence at 60 frames per second in `artifacts/Godot/Departure`.
 
-The title screen also provides separate **Music** and **Sound FX** sliders. Select either slider with Up/Down and adjust it with Left/Right; both levels are saved for the current Windows user.
+## Gameplay trailer
 
-## Gameplay
+The [trailer](Media/EventHorizon-Trailer.mp4) opens with asteroid combat and ship upgrades. The four dodge trials start at **0:56**, followed by all six bosses at **1:16** and the departure flight at **1:51**. The soundtrack is **Persevere** by Vitalezzz, mixed with the game’s effects. See the [audio credits](LEGAL/AUDIO-CREDITS.txt).
 
-Clear escalating asteroid waves, fight two classes of pursuing fighters, and survive homing mines, black holes, and supernovas. Homing mines track the ship and require five direct shots to destroy. Black holes have a 12.5% chance to appear after wave 1, gently pull the ship off course, collapse when shot, and destroy the ship on contact. Canisters drift in from the edge and contain rapid fire, air brakes, luck, triple fire, long range, shield energy, enemy freeze, a smart bomb, Ricochet Arena, or Giant Ship. Shoot floating score bonuses, multipliers, and fast bonus comets before they escape.
+The [director](TrailerDirector.cs) sets up each encounter in the running game. A [scripted pilot](TrailerPilot.cs) flies with damage protection for filming. Both tools use a temporary profile and compile only in editor builds.
 
-Giant Ship doubles the player's visual size and collision footprint across wave transitions. The first otherwise lethal non-black-hole hit shrinks the ship to normal size, leaves it alive with brief invulnerability, and plays an original descending transformation jingle. A regular-size ship is destroyed by the next unprotected lethal hit as usual.
+To make a fresh trailer, build the Debug configuration and use the graphical .NET editor. From the repository root, record at 30 fps, then mix and encode with FFmpeg on your path. The extra capture frame lets the director report completion. The [encoder](Packaging/EncodeTrailer.ps1) keeps exactly 3,600 frames.
 
-Every fifth wave is a weapons-off dodge trial. Diagonal Metal Storm, Quad-Cross Crossfire, Shifting Slalom, Spiral Swarm, 3D Warp Tunnel, and 3D Orbital Dive rotate between appearances while their speed and density continue to rise. Firing and shields are unavailable, stored shield energy is preserved, each avoided hazard earns $500, and one collision fails the trial for $0 without costing a ship.
+```powershell
+New-Item -ItemType Directory -Force -Path artifacts/Trailer | Out-Null
+$record = '--disable-vsync --write-movie artifacts/Trailer/trailer.avi --fixed-fps 30 --quit-after 3601 -- --trailer'
+Start-Process -FilePath $env:GODOT4 -ArgumentList $record -Wait -WindowStyle Hidden
+.\Packaging\EncodeTrailer.ps1
+```
 
-Each dodge trial is followed by a dedicated alien boss encounter. The Sludge Maw, Eye Tyrant, Bone Broodmother, Void Leech, Dread Harvester, and Solar Warden cycle through different pursuit, orbit, charge, fan, radial, and spiral-shot patterns. Later encounters increase boss health, speed, and firing tempo. A warning siren and intense music announce each boss round, and defeating the creature banks an escalating boss bounty through the normal wave recap.
+## Project layout
 
-Ricochet Arena seals the playfield with illuminated rails and replaces edge wrapping with wall reflection for the player, enemies, ordinary asteroids, hazards, pickups, comets, debris, particles, and projectiles. Every shot becomes a rotating striped beach ball and bounces until its normal lifetime expires. Bonus-stage fly-through asteroids retain their one-pass exit behavior so the dodge stage can still finish. The arena remains active until the current wave ends.
-
-Waves can also produce a rare spinning rescue ship modeled after the player's craft. Touch it before it leaves to gain an extra life.
-
-Each wave independently has roughly a one-in-three chance to produce one item-canister event, one score multiplier, and one bonus-comet event. Item and comet events each have a 7.5% chance to become a storm with 5-10 arrivals. Standard and storm comets are worth $500, $1,000, $2,000, $3,000, $4,000, or $5,000 and ring up with an on-screen value and cha-ching sound. No event category can trigger more than once in the same wave; Luck of the Irish guarantees any event that has not yet appeared.
-
-Scores are shown as dollars and remain pending during play. After a wave, ordinary earnings and multiplied comet cash are counted into the bank on a summary screen. Deposits over $10,000 trigger a cash-confetti bonus, and every $100,000 in the bank awards an extra life.
-
-The game keeps a persistent top-ten pilot table. Qualifying players enter a name after the run; scores are stored under the current Windows user's local application data folder.
-
-Every wave receives a deterministic stereo arrangement with its own tempo, key, progression, melody pattern, bass line, and timbre. Bonus stages use a faster, more intense arrangement. Twelve embedded deep-space scenes rotate with parallax stars, per-wave drift, color grading, and later-cycle mirroring. The Graphics option adjusts lighting, trails, and particle detail. The renderer prepares several texture sizes for ships and asteroids to reduce shimmer during rotation and zoom.
-
-The bundled CC0 tracks remain available as audio fallbacks: "Through The Universe" and "Singularity (Action)" by Vitalezzz, sourced from OpenGameArt.
+- [FlightDeck.cs](FlightDeck.cs) runs the simulation at 120 Hz. [Application](Application/) handles encounters and input, [Domain](Domain/) defines the game objects, and [Infrastructure](Infrastructure/) provides local storage and randomness.
+- [Rendering](Rendering/) draws the 1280 × 720 playfield, menus and overlays. Twelve backgrounds pan behind layers of drifting stars. At the end of a wave the camera tracks the departing ship.
+- [GameAssets.cs](GameAssets.cs) loads embedded art and audio from [Assets](Assets/). [GameAudio.cs](Audio/GameAudio.cs) handles playback, overlapping effects and synthesized cues.
+- [PilotProfile.cs](PilotProfile.cs) connects the JSON stores to Godot’s user directory. [WaveCheck.cs](WaveCheck.cs) drives the automated checks and screenshots.

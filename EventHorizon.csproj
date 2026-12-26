@@ -1,0 +1,17 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;ExecutableBuilds/**;Packaging/**;Screenshots/**;Media/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <!-- GameAssets reads the original image and audio bytes from the managed assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/Sprites/*.png" LogicalName="Sprites/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/Space/*.png" LogicalName="Space/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/space-atlas-*.png" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Import Project="Audio/Assets.props" />
+</Project>

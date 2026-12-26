@@ -1,0 +1,75 @@
+<Project>
+  <!-- Bundle only the tracks and effects selected by the game. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/through-the-universe.mp3"
+                      LogicalName="through-the-universe.mp3" />
+    <EmbeddedResource Include="
+        Assets/Music/boss-heavy-ominous.mp3;
+        Assets/Music/disabled-bonus-party-sector.mp3;
+        Assets/Music/disabled-boss-space-battle.mp3;
+        Assets/Music/game-over-alone.mp3;
+        Assets/Music/level-complete-victory-party.mp3;
+        Assets/Music/singularity-action.mp3;
+        Assets/Music/summary-calm-space-music.mp3;
+        Assets/Music/summary-celebration-our-expanse.mp3;
+        Assets/Music/wave-02-persevere.mp3;
+        Assets/Music/wave-03-trance-battle.mp3;
+        Assets/Music/wave-04-star-on-the-horizon.mp3;
+        Assets/Music/wave-05-trance-boss-battle.mp3;
+        Assets/Music/wave-06-emergency.mp3;
+        Assets/Music/wave-07-magic-space.mp3;
+        Assets/Music/wave-07-virtual-rush.mp3;
+        Assets/Music/wave-08-the-calm-unknown.mp3;
+        Assets/Music/wave-09-anti-entity.mp3;
+        Assets/Music/wave-10-space-boss-battle.mp3;
+        Assets/Music/wave-10-subspace.mp3;
+        Assets/Music/wave-11-outworld.mp3;
+        Assets/Music/wave-12-gsf-discovery.mp3;
+        Assets/Music/wave-13-joining-forces.mp3;
+        Assets/Music/wave-13-the-rift.mp3;
+        Assets/Music/wave-18-robotic-soundtrack.mp3;
+        Assets/Music/wave-19-anti-entity-original.mp3;
+        Assets/Music/wave-20-stillness-of-space.mp3"
+        LogicalName="Music/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="
+        Assets/SoundEffects/bonus-coin-jingle.wav;
+        Assets/SoundEffects/bonus-male-voice.wav;
+        Assets/SoundEffects/comet-arrival-fire-crackle.wav;
+        Assets/SoundEffects/enemy-arrival-danger-alarm.wav;
+        Assets/SoundEffects/enemy-mechanical-explosion.wav;
+        Assets/SoundEffects/extra-ship-fanfare.wav;
+        Assets/SoundEffects/powerup-celebration.wav;
+        Assets/SoundEffects/rescue-thank-you.wav;
+        Assets/SoundEffects/ricochet-boing.mp3;
+        Assets/SoundEffects/sfx_01b.wav;
+        Assets/SoundEffects/sfx_01c.wav;
+        Assets/SoundEffects/sfx_02b.wav;
+        Assets/SoundEffects/sfx_02c.wav;
+        Assets/SoundEffects/sfx_02d.wav;
+        Assets/SoundEffects/sfx_05b.wav;
+        Assets/SoundEffects/sfx_05c.wav;
+        Assets/SoundEffects/sfx_06b.wav;
+        Assets/SoundEffects/sfx_09a.wav;
+        Assets/SoundEffects/sfx_09b.wav;
+        Assets/SoundEffects/sfx_12b.wav;
+        Assets/SoundEffects/sfx_12c.wav;
+        Assets/SoundEffects/sfx_13b.wav;
+        Assets/SoundEffects/sfx_13c.wav;
+        Assets/SoundEffects/sfx_15b.wav;
+        Assets/SoundEffects/sfx_17a.wav;
+        Assets/SoundEffects/sfx_18a.wav;
+        Assets/SoundEffects/sfx_20a.wav;
+        Assets/SoundEffects/sfx_20b.wav;
+        Assets/SoundEffects/sfx_20c.wav;
+        Assets/SoundEffects/sfx_21a.wav;
+        Assets/SoundEffects/sfx_21b.wav;
+        Assets/SoundEffects/sfx_22a.wav;
+        Assets/SoundEffects/shield-activation.wav;
+        Assets/SoundEffects/shield-impact.wav;
+        Assets/SoundEffects/shield-save-nice.mp3;
+        Assets/SoundEffects/ship-explosion-retro.wav;
+        Assets/SoundEffects/sludge-maw-gastric-hit.wav;
+        Assets/SoundEffects/supernova-detonation.mp3"
+        LogicalName="SoundEffects/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

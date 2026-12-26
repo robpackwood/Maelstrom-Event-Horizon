@@ -1,53 +1,29 @@
-﻿# Procedural Audio Inventory
+# Runtime sound effects
 
-Audit date: 2026-07-23
+Windows and macOS share the same C# sound library. The game defines
+[76 sound cues](../Domain/Enums/SoundCue.cs). The [audio catalog](../Audio/AudioCatalog.cs)
+maps 39 cues to 38 recordings. Two Solar Warden cues share one
+[recording](CC0-SCI-FI-SFX.md). The remaining 37 cues use synthesis directly.
 
-The game defines 28 sound cues. Twenty-seven are normally generated from
-mathematical oscillators, envelopes, deterministic noise, filters, and
-project-authored mixing code. The bundled recording takes precedence at
-runtime when one is available.
+## Synthesis
 
-## Sound cues
+[SynthSoundEffectLibrary](../Infrastructure/Audio/SynthSoundEffectLibrary.cs)
+builds 48 kHz, 16-bit stereo buffers from oscillators, envelopes, filters and
+deterministic noise. Examples include player fire, engine thrust and
+asteroid breakup. Announcer cues reuse existing synthesized sounds.
 
-- Fire
-- EnemyFire
-- EnemyWarning
-- BossAlarm
-- MenuMove
-- Thrust
-- Explosion
-- AsteroidExplosion
-- SteelHit
-- Pickup
-- Shield
-- ShieldImpact
-- Nova
-- Wave
-- Life
-- Mine
-- Vortex
-- CashRegister
-- Coin
-- CashBonus
-- ChaChing
-- CometCelebration
-- MultiplierWoohoo
-- ShipCrash
-- ShipBlast
-- BonusFailed
-- GiantGrow
-- GiantShrink
+## Playback
 
-## Source evidence
+[GameAudio](../Audio/GameAudio.cs) loads a recording when a cue has one
+and falls back to synthesis if loading fails. The supernova detonation uses
+the nova buffer as its fallback. The player caches decoded buffers and
+recordings so repeated effects can reuse them.
 
-| File | SHA-256 | Purpose |
-| --- | --- | --- |
-| `Domain/Enums/SoundCue.cs` | `9D07EC414D3F39CD41E8A8D5F96C475FF3DB11E20B49F3A6415B82DB5ABEC660` | Canonical cue inventory |
-| `Infrastructure/Audio/SynthSoundEffectLibrary.cs` | `399A9E4D1B09FE1A4E64095140FE771BDD42B2DB80C4B1CD2BF6D0CDAF43F086` | Waveform construction and ShipCrash fallback |
-| `Infrastructure/Audio/SynthAudio.cs` | `6C38ACE27B2E8DABD60A20C13CE83BFDB805DFD14CAE67E09D6F874182C26203` | Playback, layering, volume, and music routing |
+Godot mixes up to 24 one-shot effects at once. When all 24 players are
+busy, the oldest sound gives way to the next one. Engine thrust loops on
+a separate player and changes volume with thrust intensity. Music has its
+own player and volume control.
 
-The synthesis source is present in Git history under the project's contributor
-identity. That is technical provenance and custody evidence, not a substitute
-for a contributor ownership declaration. Complete
-`AUTHOR-ASSET-DECLARATION.md` truthfully if stronger ownership evidence is
-required.
+See the [audio sources](AUDIO-SOURCES.md) for the recordings. The
+[asset manifest](asset-manifest.csv) lists files shipped as game assets.
+The synthesized sounds are generated at runtime from the code linked above.
